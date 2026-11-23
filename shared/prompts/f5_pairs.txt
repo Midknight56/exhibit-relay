@@ -1,0 +1,2 @@
+These records may describe the same object twice. List pairs that look like the same object. Quote the matching words from each. Do not decide; a person will.
+{records}

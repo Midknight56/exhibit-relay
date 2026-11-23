@@ -1,0 +1,148 @@
+{
+  "cases": [
+    {
+      "name": "One plain sentence",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish has a glazed rim."},
+      "expected": {"draft":"The dish has a glazed rim.","state":"draft"}
+    },
+    {
+      "name": "Two counts already present",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish has 2 chips and sits on Shelf 6."},
+      "expected": {"draft":"The dish has 2 chips and sits on Shelf 6.","state":"draft"}
+    },
+    {
+      "name": "Second sentence starts with a capital",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The rim is glazed. Chips mark the rim."},
+      "expected": {"draft":"The rim is glazed. Chips mark the rim.","state":"draft"}
+    },
+    {
+      "name": "Accession number from the input",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish is numbered 1987.4.8."},
+      "expected": {"draft":"The dish is numbered 1987.4.8.","state":"draft"}
+    },
+    {
+      "name": "Day month and year copied",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish was received on 4 June 1987."},
+      "expected": {"draft":"The dish was received on 4 June 1987.","state":"draft"}
+    },
+    {
+      "name": "ISO date copied",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"1987-06-04","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish was received on 1987-06-04."},
+      "expected": {"draft":"The dish was received on 1987-06-04.","state":"draft"}
+    },
+    {
+      "name": "Month first with a comma",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"June 4, 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish was received on June 4, 1987."},
+      "expected": {"draft":"The dish was received on June 4, 1987.","state":"draft"}
+    },
+    {
+      "name": "Coated with a named glaze from the input",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Lumevel glaze","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish has Lumevel glaze."},
+      "expected": {"draft":"The dish has Lumevel glaze.","state":"draft"}
+    },
+    {
+      "name": "Spelled count copied",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with two chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish has two chips."},
+      "expected": {"draft":"The dish has two chips.","state":"draft"}
+    },
+    {
+      "name": "Decimal copied",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Rim 3.5 cm wide","location_note":"Shelf 6"},
+      "answer": {"draft":"The rim is 3.5 cm wide."},
+      "expected": {"draft":"The rim is 3.5 cm wide.","state":"draft"}
+    },
+    {
+      "name": "Capital inside a sentence matches the input",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Label reads RIM DISH","location_note":"Shelf 6"},
+      "answer": {"draft":"The label reads RIM DISH."},
+      "expected": {"draft":"The label reads RIM DISH.","state":"draft"}
+    },
+    {
+      "name": "Quoted first word of the next sentence",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The rim is glazed. “Chips are visible.”"},
+      "expected": {"draft":"The rim is glazed. “Chips are visible.”","state":"draft"}
+    },
+    {
+      "name": "Invented count",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish has 9 chips."},
+      "expected": {"reason":"new_number"}
+    },
+    {
+      "name": "Changed accession number",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish is numbered 1987.4.80."},
+      "expected": {"reason":"new_number"}
+    },
+    {
+      "name": "New decimal with a known leading digit",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The rim measures 6.5 cm."},
+      "expected": {"reason":"new_number"}
+    },
+    {
+      "name": "New spelled count",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish has seven chips."},
+      "expected": {"reason":"new_number"}
+    },
+    {
+      "name": "Invented compound with known parts",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Twenty dishes and four chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish has twenty four chips."},
+      "expected": {"reason":"new_number"}
+    },
+    {
+      "name": "Invented day using a known number",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish was received on 6 June 1987."},
+      "expected": {"reason":"new_date"}
+    },
+    {
+      "name": "Invented month",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"July 4, 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish was received on june 4, 1987."},
+      "expected": {"reason":"new_date"}
+    },
+    {
+      "name": "Changed ISO date",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"1987-06-04","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish was received on 1987-06-05."},
+      "expected": {"reason":"new_date"}
+    },
+    {
+      "name": "New capitalised word in a sentence",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The dish came from Lumevel."},
+      "expected": {"reason":"new_name"}
+    },
+    {
+      "name": "New capitalised word in the second sentence",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":"The rim is glazed. Made in Nivrel."},
+      "expected": {"reason":"new_name"}
+    },
+    {
+      "name": "Word cannot borrow the start of an input word",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Lumevel mark","location_note":"Shelf 6"},
+      "answer": {"draft":"The mark reads Lum."},
+      "expected": {"reason":"new_name"}
+    },
+    {
+      "name": "Blank draft",
+      "fields": {"number":"1987.4.8","object_name":"Rim dish","date_received":"4 June 1987","description":"Glazed rim with 2 chips","location_note":"Shelf 6"},
+      "answer": {"draft":" \n"},
+      "expected": {"reason":"invalid_answer"}
+    }
+  ]
+}

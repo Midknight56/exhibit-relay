@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "name": "Short card",
+      "answer": {"text":"Clay cup"},
+      "expected": {"proposal":{"text":"Clay cup"}}
+    },
+    {
+      "name": "Number and label",
+      "answer": {"text":"No. 1987.4.8\nRim dish"},
+      "expected": {"proposal":{"text":"No. 1987.4.8\nRim dish"}}
+    },
+    {
+      "name": "Retains outer spaces",
+      "answer": {"text":"  Short wedge  "},
+      "expected": {"proposal":{"text":"  Short wedge  "}}
+    },
+    {
+      "name": "Retains line breaks",
+      "answer": {"text":"Flat clamp\r\nShelf 6\r\n"},
+      "expected": {"proposal":{"text":"Flat clamp\r\nShelf 6\r\n"}}
+    },
+    {
+      "name": "Retains punctuation",
+      "answer": {"text":"Left tab: worn; right tab: flat."},
+      "expected": {"proposal":{"text":"Left tab: worn; right tab: flat."}}
+    },
+    {
+      "name": "Retains accented text",
+      "answer": {"text":"Pâte mate\nBord rond"},
+      "expected": {"proposal":{"text":"Pâte mate\nBord rond"}}
+    },
+    {
+      "name": "Retains blank lines",
+      "answer": {"text":"Loop handle\n\nBox 5"},
+      "expected": {"proposal":{"text":"Loop handle\n\nBox 5"}}
+    },
+    {
+      "name": "Empty text",
+      "answer": {"text":""},
+      "expected": null
+    },
+    {
+      "name": "Whitespace only",
+      "answer": {"text":" \n\t"},
+      "expected": null
+    },
+    {
+      "name": "Text has the wrong type",
+      "answer": {"text":42},
+      "expected": null
+    },
+    {
+      "name": "Text is missing",
+      "answer": {},
+      "expected": null
+    },
+    {
+      "name": "Answer claims approval",
+      "answer": {"text":"Clay cup","state":"approved"},
+      "expected": null
+    }
+  ]
+}

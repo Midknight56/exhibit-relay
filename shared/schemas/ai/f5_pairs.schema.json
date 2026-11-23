@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ai/f5_pairs.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pairs"],
+  "properties": {
+    "pairs": { "type": "array", "items": { "$ref": "#/$defs/pair" } }
+  },
+  "$defs": {
+    "pair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["a", "b", "quote_a", "quote_b", "why"],
+      "properties": {
+        "a": { "$ref": "../domain_enums.json#/$defs/record_id" },
+        "b": { "$ref": "../domain_enums.json#/$defs/record_id" },
+        "quote_a": { "$ref": "#/$defs/quote" },
+        "quote_b": { "$ref": "#/$defs/quote" },
+        "why": { "type": "string" }
+      }
+    },
+    "quote": { "type": "string", "minLength": 1, "maxLength": 2000 }
+  }
+}
