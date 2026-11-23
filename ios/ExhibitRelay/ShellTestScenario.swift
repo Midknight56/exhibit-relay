@@ -64,13 +64,13 @@ enum ShellTestScenario: String {
       // too long for any row at 360 pt, and each chip alone at its ideal width.
       VStack(alignment: .leading, spacing: T.gap) {
         ForEach([360, 375, 402], id: \.self) { width in
-          TopBar(title: "Count My Hours", showStatus: {}, openLedger: {})
+          TopBar(title: "Exhibit Relay", showStatus: {}, openLedger: {})
             .frame(width: CGFloat(width))
             .clipped()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("test.bar.\(width)")
         }
-        TopBar(title: "Count My Hours for the Night Shift Team", showStatus: {}, openLedger: {})
+        TopBar(title: "Exhibit Relay for the Night Shift Team", showStatus: {}, openLedger: {})
           .frame(width: 360)
           .clipped()
           .accessibilityElement(children: .contain)
