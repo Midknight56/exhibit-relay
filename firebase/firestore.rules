@@ -40,6 +40,51 @@ service cloud.firestore {
       return d.id == old.id && d.schema_version == old.schema_version && d.created_at == old.created_at
         && d.kind == old.kind && d.device_id == old.device_id && d.payload_ref == old.payload_ref;
     }
+    function recordId(v) { return v is string && v.matches('^[A-Za-z0-9_-]{1,64}$'); }
+    function meta(d) { return ts(d.created_at) && ts(d.updated_at) && intIn(d.revision, 1, 1000000); }
+    function recStepped(d, old) {
+      return d.id == old.id && d.created_at == old.created_at && d.revision == old.revision + 1;
+    }
+    function validSettings(d, docId) {
+      return keysExact(d, ['id','pattern','created_at','updated_at','revision'])
+        && docId == 'numbering' && d.id == 'numbering' && str(d.pattern, 1, 40) && meta(d);
+    }
+    function validField(f) {
+      // Every value keeps the card's own words: a value with an empty quote is refused.
+      return f is map && keysExact(f, ['value','quote']) && str(f.value, 0, 500) && str(f.quote, 0, 500)
+        && (f.value.size() == 0 || f.quote.size() > 0);
+    }
+    function validCard(d, docId) {
+      // Card pictures and the donor lines are device only and never listed.
+      return keysExact(d, ['id','transcript','fields','donor_present','state','side','model','at',
+                           'created_at','updated_at','revision'])
+        && recordId(d.id) && d.id == docId && str(d.transcript, 0, 4000)
+        && d.fields is map && keysExact(d.fields, ['number','object_name','date_received','description','location_note'])
+        && validField(d.fields.number) && validField(d.fields.object_name) && validField(d.fields.date_received)
+        && validField(d.fields.description) && validField(d.fields.location_note)
+        && d.donor_present is bool && d.state in ['new', 'read', 'approved'] && d.side in ['device', 'cloud', 'typed']
+        && (d.model == null || str(d.model, 1, 80)) && ts(d.at) && meta(d);
+    }
+    function validObject(d, docId) {
+      // unknowns is code output and stays null. Each card id's shape is checked by the shared schema on the device.
+      return keysExact(d, ['id','number','name','description','description_state','status','card_ids','place_id',
+                           'unknowns','created_at','updated_at','revision'])
+        && recordId(d.id) && d.id == docId && str(d.number, 1, 40) && str(d.name, 1, 120)
+        && str(d.description, 0, 2000) && d.description_state in ['none', 'draft', 'approved']
+        && d.status in ['draft', 'reviewed', 'approved']
+        && d.card_ids is list && d.card_ids.size() <= 20 && d.card_ids.toSet().size() == d.card_ids.size()
+        && (d.place_id == null || recordId(d.place_id)) && d.unknowns == null && meta(d);
+    }
+    function validPlace(d, docId) {
+      return keysExact(d, ['id','label','parent_id','created_at','updated_at','revision'])
+        && recordId(d.id) && d.id == docId && str(d.label, 1, 80)
+        && (d.parent_id == null || (recordId(d.parent_id) && d.parent_id != d.id)) && meta(d);
+    }
+    function validHistory(d, docId) {
+      return keysExact(d, ['id','target','action','old','new','at'])
+        && recordId(d.id) && d.id == docId && str(d.target, 1, 80) && str(d.action, 1, 40)
+        && str(d.old, 0, 2000) && str(d['new'], 0, 2000) && ts(d.at);
+    }
     function workspacePath(uid, wsId) {
       return /databases/$(database)/documents/users/$(uid)/workspaces/$(wsId);
     }
@@ -60,6 +105,35 @@ service cloud.firestore {
       allow update: if writer(uid) && validWorkspace(request.resource.data)
         && stepped(request.resource.data, resource.data);
 
+      match /settings/{docId} {
+        allow read, delete: if owner(uid);
+        allow create: if writer(uid) && validSettings(request.resource.data, docId);
+        allow update: if writer(uid) && validSettings(request.resource.data, docId)
+          && recStepped(request.resource.data, resource.data);
+      }
+      match /cards/{docId} {
+        allow read, delete: if owner(uid);
+        allow create: if writer(uid) && validCard(request.resource.data, docId);
+        allow update: if writer(uid) && validCard(request.resource.data, docId)
+          && recStepped(request.resource.data, resource.data);
+      }
+      match /objects/{docId} {
+        allow read, delete: if owner(uid);
+        allow create: if writer(uid) && validObject(request.resource.data, docId);
+        allow update: if writer(uid) && validObject(request.resource.data, docId)
+          && recStepped(request.resource.data, resource.data);
+      }
+      match /places/{docId} {
+        allow read, delete: if owner(uid);
+        allow create: if writer(uid) && validPlace(request.resource.data, docId);
+        allow update: if writer(uid) && validPlace(request.resource.data, docId)
+          && recStepped(request.resource.data, resource.data);
+      }
+      match /history/{docId} {
+        // Append only: a history row is never changed after it is written.
+        allow read, delete: if owner(uid);
+        allow create: if writer(uid) && validHistory(request.resource.data, docId);
+      }
       match /jobs/{jobId} {
         allow read, delete: if owner(uid);
         allow create: if writer(uid) && validJob(request.resource.data) && request.resource.data.id == jobId

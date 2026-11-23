@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "history.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "target",
+    "action",
+    "old",
+    "new",
+    "at"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "domain_enums.json#/$defs/record_id"
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "action": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "old": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 2000
+    },
+    "new": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 2000
+    },
+    "at": {
+      "$ref": "domain_enums.json#/$defs/stamp"
+    }
+  }
+}

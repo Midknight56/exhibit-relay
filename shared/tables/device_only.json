@@ -1,1 +1,6 @@
-[]
+[
+  "photo_local_id",
+  "image",
+  "picture",
+  "donor_text"
+]

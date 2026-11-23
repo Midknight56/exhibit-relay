@@ -1,0 +1,75 @@
+{
+  "settings": {
+    "id": "numbering",
+    "pattern": "year.lot.item",
+    "created_at": "2026-11-20T15:00:00.000Z",
+    "updated_at": "2026-11-20T15:00:00.000Z",
+    "revision": 1
+  },
+  "cards": {
+    "id": "card-1",
+    "transcript": "No. 1987.12.3 Brass ship lantern. Received 4 June 1987. Shelf B2.",
+    "fields": {
+      "number": {
+        "value": "1987.12.3",
+        "quote": "No. 1987.12.3"
+      },
+      "object_name": {
+        "value": "Brass ship lantern",
+        "quote": "Brass ship lantern"
+      },
+      "date_received": {
+        "value": "1987-06-04",
+        "quote": "Received 4 June 1987"
+      },
+      "description": {
+        "value": "",
+        "quote": ""
+      },
+      "location_note": {
+        "value": "Shelf B2",
+        "quote": "Shelf B2"
+      }
+    },
+    "donor_present": true,
+    "state": "approved",
+    "side": "device",
+    "model": "on-device",
+    "at": "2026-11-20T15:00:00.000Z",
+    "created_at": "2026-11-20T15:00:00.000Z",
+    "updated_at": "2026-11-20T15:00:00.000Z",
+    "revision": 1
+  },
+  "objects": {
+    "id": "obj-1",
+    "number": "1987.12.3",
+    "name": "Brass ship lantern",
+    "description": "",
+    "description_state": "none",
+    "status": "reviewed",
+    "card_ids": [
+      "card-1"
+    ],
+    "place_id": "shelf-b2",
+    "unknowns": null,
+    "created_at": "2026-11-20T15:00:00.000Z",
+    "updated_at": "2026-11-20T15:00:00.000Z",
+    "revision": 1
+  },
+  "places": {
+    "id": "shelf-b2",
+    "label": "Shelf B2",
+    "parent_id": "room-b",
+    "created_at": "2026-11-20T15:00:00.000Z",
+    "updated_at": "2026-11-20T15:00:00.000Z",
+    "revision": 1
+  },
+  "history": {
+    "id": "hist-1",
+    "target": "obj-1",
+    "action": "status",
+    "old": "draft",
+    "new": "reviewed",
+    "at": "2026-11-20T15:00:00.000Z"
+  }
+}

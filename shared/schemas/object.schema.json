@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "object.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "number",
+    "name",
+    "description",
+    "description_state",
+    "status",
+    "card_ids",
+    "place_id",
+    "created_at",
+    "updated_at",
+    "revision",
+    "unknowns"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "domain_enums.json#/$defs/record_id"
+    },
+    "number": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 2000
+    },
+    "description_state": {
+      "$ref": "domain_enums.json#/$defs/description_state"
+    },
+    "status": {
+      "$ref": "domain_enums.json#/$defs/object_status"
+    },
+    "card_ids": {
+      "type": "array",
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "domain_enums.json#/$defs/record_id"
+      }
+    },
+    "place_id": {
+      "anyOf": [
+        {
+          "$ref": "domain_enums.json#/$defs/record_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "domain_enums.json#/$defs/stamp"
+    },
+    "updated_at": {
+      "$ref": "domain_enums.json#/$defs/stamp"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "unknowns": {
+      "anyOf": [
+        {
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Derived by code. The cloud copy is always null."
+    }
+  }
+}

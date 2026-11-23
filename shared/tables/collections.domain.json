@@ -1,1 +1,20 @@
-{}
+{
+  "settings": {
+    "schema": "settings.schema.json"
+  },
+  "cards": {
+    "schema": "card.schema.json"
+  },
+  "objects": {
+    "schema": "object.schema.json",
+    "derived": [
+      "unknowns"
+    ]
+  },
+  "places": {
+    "schema": "place.schema.json"
+  },
+  "history": {
+    "schema": "history.schema.json"
+  }
+}
