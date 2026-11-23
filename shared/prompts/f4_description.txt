@@ -1,0 +1,1 @@
+Write one or two plain sentences that describe the object for a register. Use only these fields: {fields}. Add no fact, date, name or number.

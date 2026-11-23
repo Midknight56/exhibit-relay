@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "name": "Name and description on different records",
+      "records": [{"id":"dish-a","number":"1987.4.8","name":"Rim dish","description":"Glazed rim"},{"id":"dish-b","number":"1987.4.9","name":"Clay dish","description":"Round dish with glazed rim"}],
+      "answer": {"pairs":[{"a":"dish-a","b":"dish-b","quote_a":"Glazed rim","quote_b":"glazed rim","why":"Matching rim"},{"a":"dish-a","b":"dish-a","quote_a":"Rim dish","quote_b":"Rim dish","why":"Same id"}]},
+      "expected": {"pairs":[{"a":"dish-a","b":"dish-b","quote_a":"Glazed rim","quote_b":"glazed rim","why":"Matching rim","kind":"candidate"}]}
+    },
+    {
+      "name": "Number evidence and unknown id",
+      "records": [{"id":"clamp-a","number":"1987.5.2","name":"Small clamp","description":"Flat jaw"},{"id":"clamp-b","number":"1987.5.2","name":"Clamp","description":"Wide jaw"}],
+      "answer": {"pairs":[{"a":"clamp-a","b":"missing","quote_a":"Small clamp","quote_b":"Clamp","why":"Similar names"},{"a":"clamp-a","b":"clamp-b","quote_a":"1987.5.2","quote_b":"1987.5.2","why":"Same number"}]},
+      "expected": {"pairs":[{"a":"clamp-a","b":"clamp-b","quote_a":"1987.5.2","quote_b":"1987.5.2","why":"Same number","kind":"candidate"}]}
+    },
+    {
+      "name": "Quote belongs to the specified record",
+      "records": [{"id":"tray-a","number":"1988.2.1","name":"Wood tray","description":"Round notch"},{"id":"tray-b","number":"1988.2.2","name":"Wide tray","description":"Wide top"}],
+      "answer": {"pairs":[{"a":"tray-a","b":"tray-b","quote_a":"Wide top","quote_b":"Round notch","why":"Swapped evidence"},{"a":"tray-a","b":"tray-b","quote_a":"tray","quote_b":"tray","why":"Shared name word"}]},
+      "expected": {"pairs":[{"a":"tray-a","b":"tray-b","quote_a":"tray","quote_b":"tray","why":"Shared name word","kind":"candidate"}]}
+    },
+    {
+      "name": "Text cannot be joined across fields",
+      "records": [{"id":"lid-a","number":"1988.3.1","name":"Rim lid","description":"Bent tab"},{"id":"lid-b","number":"1988.3.2","name":"Flat lid","description":"Rim lid shows a worn tab"}],
+      "answer": {"pairs":[{"a":"lid-a","b":"lid-b","quote_a":"Rim lid Bent tab","quote_b":"worn tab","why":"Joined fields"},{"a":"lid-a","b":"lid-b","quote_a":"Rim lid","quote_b":"Rim lid","why":"Exact name words"}]},
+      "expected": {"pairs":[{"a":"lid-a","b":"lid-b","quote_a":"Rim lid","quote_b":"Rim lid","why":"Exact name words","kind":"candidate"}]}
+    },
+    {
+      "name": "Case and spaces must match",
+      "records": [{"id":"cup-a","number":"1988.4.1","name":"Small cup","description":"Rim  uneven"},{"id":"cup-b","number":"1988.4.2","name":"Clay cup","description":"Rim uneven"}],
+      "answer": {"pairs":[{"a":"cup-a","b":"cup-b","quote_a":"small cup","quote_b":"Clay cup","why":"Changed case"},{"a":"cup-a","b":"cup-b","quote_a":"Rim uneven","quote_b":"Rim uneven","why":"Changed spacing"},{"a":"cup-a","b":"cup-b","quote_a":"Rim  uneven","quote_b":"Rim uneven","why":"Same observation"}]},
+      "expected": {"pairs":[{"a":"cup-a","b":"cup-b","quote_a":"Rim  uneven","quote_b":"Rim uneven","why":"Same observation","kind":"candidate"}]}
+    },
+    {
+      "name": "Blank and malformed evidence",
+      "records": [{"id":"pin-a","number":"1988.6.2","name":"Padded pin","description":""},{"id":"pin-b","number":"1988.6.3","name":"Pin sleeve","description":"Pocket on side"}],
+      "answer": {"pairs":[{"a":"pin-a","b":"pin-b","quote_a":"","quote_b":"Pocket","why":"Blank quote"},{"a":"pin-a","b":"pin-b","quote_a":"Padded pin","quote_b":7,"why":"Wrong type"},{"a":"pin-a","b":"pin-b","quote_a":"pin","quote_b":"Pin","why":"Same object word"}]},
+      "expected": {"pairs":[{"a":"pin-a","b":"pin-b","quote_a":"pin","quote_b":"Pin","why":"Same object word","kind":"candidate"}]}
+    }
+  ]
+}

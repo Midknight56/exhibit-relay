@@ -1,0 +1,184 @@
+{
+  "cases": [
+    {
+      "name": "All five fields have proof",
+      "transcript": "No. 1987.4.8\nRim dish\n4 June 1987\nGlazed rim with 2 chips\nShelf 6\nGiven by A. Sample",
+      "answer": {"number":{"value":"1987.4.8","quote":"No. 1987.4.8"},"object_name":{"value":"Rim dish","quote":"Rim dish"},"date_received":{"value":"1987-06-04","quote":"4 June 1987"},"description":{"value":"Glazed rim with 2 chips","quote":"Glazed rim with 2 chips"},"location_note":{"value":"Shelf 6","quote":"Shelf 6"},"donor_present":true},
+      "expected": {"number":{"value":"1987.4.8","quote":"No. 1987.4.8"},"object_name":{"value":"Rim dish","quote":"Rim dish"},"date_received":{"value":"1987-06-04","quote":"4 June 1987"},"description":{"value":"Glazed rim with 2 chips","quote":"Glazed rim with 2 chips"},"location_note":{"value":"Shelf 6","quote":"Shelf 6"},"donor_present":true}
+    },
+    {
+      "name": "No fields stated",
+      "transcript": "Intake card",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Wrong case in quote",
+      "transcript": "Loop handle",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"loop handle","quote":"loop handle"},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Value differs from the exact quote",
+      "transcript": "Loop handle",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"Wire handle","quote":"Loop handle"},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "A quote of spaces gives no proof",
+      "transcript": "Cup  \n",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"Clay cup","quote":"  "},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "A blank quote gives no proof",
+      "transcript": "Small latch",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"Small latch","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Number sign removed",
+      "transcript": "#1987.5.2",
+      "answer": {"number":{"value":"1987.5.2","quote":"#1987.5.2"},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"1987.5.2","quote":"#1987.5.2"},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Number label with a tab",
+      "transcript": "no.\t1987.5.3",
+      "answer": {"number":{"value":"1987.5.3","quote":"no.\t1987.5.3"},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"1987.5.3","quote":"no.\t1987.5.3"},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Number label inside a longer quote",
+      "transcript": "Tag No. 1987.5.4",
+      "answer": {"number":{"value":"1987.5.4","quote":"Tag No. 1987.5.4"},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Named month converts to a date",
+      "transcript": "Received 12 July 1991",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"1991-07-12","quote":"12 July 1991"},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"1991-07-12","quote":"12 July 1991"},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Month first with a comma",
+      "transcript": "October 3, 1992",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"1992-10-03","quote":"October 3, 1992"},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"1992-10-03","quote":"October 3, 1992"},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Unchanged rough date",
+      "transcript": "early summer",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"early summer","quote":"early summer"},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"early summer","quote":"early summer"},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "A guessed date has no quote",
+      "transcript": "Short wedge",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"1993-05-15","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Changed date",
+      "transcript": "5 June 1987",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"1987-06-06","quote":"5 June 1987"},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Description spans two lines",
+      "transcript": "Flat face\nNotch on rim\nBox 2",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"Flat face\nNotch on rim","quote":"Flat face\nNotch on rim"},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"Flat face\nNotch on rim","quote":"Flat face\nNotch on rim"},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Missing punctuation in quote",
+      "transcript": "Rim, slightly bent",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"Rim slightly bent","quote":"Rim slightly bent"},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Punctuation copied exactly",
+      "transcript": "Lid's [inner] tab",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"Lid's [inner] tab","quote":"Lid's [inner] tab"},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"Lid's [inner] tab","quote":"Lid's [inner] tab"},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Part of a word is no quote",
+      "transcript": "Dishcloth",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"Dish","quote":"Dish"},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Location copied exactly",
+      "transcript": "Put in Tray 8",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"Tray 8","quote":"Tray 8"},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"Tray 8","quote":"Tray 8"},"donor_present":false}
+    },
+    {
+      "name": "Location guessed",
+      "transcript": "Stack tray",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"Shelf 2","quote":"Shelf 2"},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Empty transcript cannot keep donor flag",
+      "transcript": "",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":true},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Only blank lines cannot keep donor flag",
+      "transcript": "\r\n \t\n",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":true},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "A nonempty transcript can keep donor flag",
+      "transcript": "\nGiven by B. Sample",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":true},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":true}
+    },
+    {
+      "name": "False donor flag stays false",
+      "transcript": "Given by C. Sample",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Donor flag must be boolean",
+      "transcript": "Given by D. Sample",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":"true"},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Missing fields stay blank",
+      "transcript": "1987.5.8",
+      "answer": {"number":{"value":"1987.5.8","quote":"1987.5.8"}},
+      "expected": {"number":{"value":"1987.5.8","quote":"1987.5.8"},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Malformed field does not erase a valid field",
+      "transcript": "Metal wedge\n1987.5.9",
+      "answer": {"number":{"value":1987,"quote":"1987.5.9"},"object_name":{"value":"Metal wedge","quote":"Metal wedge"},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"Metal wedge","quote":"Metal wedge"},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Ordinal day and short month",
+      "transcript": "4th Jun. 1987",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"1987-06-04","quote":"4th Jun. 1987"},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"1987-06-04","quote":"4th Jun. 1987"},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "ISO date pads single digits",
+      "transcript": "1987-6-4",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"1987-06-04","quote":"1987-6-4"},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"1987-06-04","quote":"1987-6-4"},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}
+    },
+    {
+      "name": "Impossible date does not roll over",
+      "transcript": "29 February 1987\nBare edge",
+      "answer": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"1987-03-01","quote":"29 February 1987"},"description":{"value":"Bare edge","quote":"Bare edge"},"location_note":{"value":"","quote":""},"donor_present":false},
+      "expected": {"number":{"value":"","quote":""},"object_name":{"value":"","quote":""},"date_received":{"value":"","quote":""},"description":{"value":"Bare edge","quote":"Bare edge"},"location_note":{"value":"","quote":""},"donor_present":false}
+    }
+  ]
+}
