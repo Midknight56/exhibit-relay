@@ -1,0 +1,106 @@
+{
+  "object_number_min": {
+    "value": 1,
+    "source": "object.schema.json properties.number: \"minLength\": 1"
+  },
+  "object_number_max": {
+    "value": 40,
+    "source": "object.schema.json properties.number: \"maxLength\": 40"
+  },
+  "object_name_min": {
+    "value": 1,
+    "source": "object.schema.json properties.name: \"minLength\": 1"
+  },
+  "object_name_max": {
+    "value": 120,
+    "source": "object.schema.json properties.name: \"maxLength\": 120"
+  },
+  "object_description_min": {
+    "value": 0,
+    "source": "object.schema.json properties.description: \"minLength\": 0"
+  },
+  "object_description_max": {
+    "value": 2000,
+    "source": "object.schema.json properties.description: \"maxLength\": 2000"
+  },
+  "object_card_ids_max": {
+    "value": 20,
+    "source": "object.schema.json properties.card_ids: \"maxItems\": 20"
+  },
+  "place_label_min": {
+    "value": 1,
+    "source": "place.schema.json properties.label: \"minLength\": 1"
+  },
+  "place_label_max": {
+    "value": 80,
+    "source": "place.schema.json properties.label: \"maxLength\": 80"
+  },
+  "object_revision_min": {
+    "value": 1,
+    "source": "object.schema.json properties.revision: \"minimum\": 1"
+  },
+  "object_revision_max": {
+    "value": 1000000,
+    "source": "object.schema.json properties.revision: \"maximum\": 1000000"
+  },
+  "place_revision_min": {
+    "value": 1,
+    "source": "place.schema.json properties.revision: \"minimum\": 1"
+  },
+  "place_revision_max": {
+    "value": 1000000,
+    "source": "place.schema.json properties.revision: \"maximum\": 1000000"
+  },
+  "history_target_min": {
+    "value": 1,
+    "source": "history.schema.json properties.target: \"minLength\": 1"
+  },
+  "history_target_max": {
+    "value": 80,
+    "source": "history.schema.json properties.target: \"maxLength\": 80"
+  },
+  "history_action_min": {
+    "value": 1,
+    "source": "history.schema.json properties.action: \"minLength\": 1"
+  },
+  "history_action_max": {
+    "value": 40,
+    "source": "history.schema.json properties.action: \"maxLength\": 40"
+  },
+  "history_old_min": {
+    "value": 0,
+    "source": "history.schema.json properties.old: \"minLength\": 0"
+  },
+  "history_old_max": {
+    "value": 2000,
+    "source": "history.schema.json properties.old: \"maxLength\": 2000"
+  },
+  "history_new_min": {
+    "value": 0,
+    "source": "history.schema.json properties.new: \"minLength\": 0"
+  },
+  "history_new_max": {
+    "value": 2000,
+    "source": "history.schema.json properties.new: \"maxLength\": 2000"
+  },
+  "card_field_value_min": {
+    "value": 0,
+    "source": "domain_enums.json $defs.field.properties.value: \"minLength\": 0"
+  },
+  "card_field_value_max": {
+    "value": 500,
+    "source": "domain_enums.json $defs.field.properties.value: \"maxLength\": 500"
+  },
+  "card_field_quote_min": {
+    "value": 0,
+    "source": "domain_enums.json $defs.field.properties.quote: \"minLength\": 0"
+  },
+  "card_field_quote_max": {
+    "value": 500,
+    "source": "domain_enums.json $defs.field.properties.quote: \"maxLength\": 500"
+  },
+  "csv_rows_max": {
+    "value": 500,
+    "source": "SPEC-EXHIBIT-RELAY.md section 3 (S12): \"Column map; Preview; Import\"; size from EXHIBIT-RELAY-FIREBASE-PLAN.md section 11: \"How the CSV import (S12) writes 500 rows\""
+  }
+}

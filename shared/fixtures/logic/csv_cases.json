@@ -1,0 +1,101 @@
+{
+  "mapped": {
+    "csv": "Title,Where,Accession,Notes\r\n\"Paper, folded\",Shelf B2,2026.14.3,\"First line\r\nSecond \"\"line\"\"\"\r\nSimilar,,2026-014-03,\r\nMissing,,,\r\nWrong,Unknown room,2026.14.4,\r\nCube,shelf-b2,2026.14.5,\r\n",
+    "columns": {
+      "name": 0,
+      "place": 1,
+      "number": 2,
+      "description": 3
+    },
+    "good": [
+      {
+        "number": "2026.14.3",
+        "name": "Paper, folded",
+        "description": "First line\r\nSecond \"line\"",
+        "place_id": "shelf-b2"
+      },
+      {
+        "number": "2026.14.5",
+        "name": "Cube",
+        "description": "",
+        "place_id": "shelf-b2"
+      }
+    ],
+    "bad": [
+      {
+        "line": 4,
+        "reason": "duplicate_in_file"
+      },
+      {
+        "line": 5,
+        "reason": "missing_number"
+      },
+      {
+        "line": 6,
+        "reason": "unknown_place"
+      }
+    ]
+  },
+  "escaped": {
+    "csv": "number,name,description,place\r\n2026.14.3,\"Paper, \"\"folded\"\"\",\"First line\r\nSecond line\",shelf-b2\r\n2026.14.4,Cube,,\r\n",
+    "columns": {
+      "number": 0,
+      "name": 1,
+      "description": 2,
+      "place": 3
+    },
+    "good": [
+      {
+        "number": "2026.14.3",
+        "name": "Paper, \"folded\"",
+        "description": "First line\r\nSecond line",
+        "place_id": "shelf-b2"
+      },
+      {
+        "number": "2026.14.4",
+        "name": "Cube",
+        "description": "",
+        "place_id": null
+      }
+    ]
+  },
+  "invalid": {
+    "csv": "number,name,description,place\n77777777777777777777777777777777777777777,Number too long,,\n2026.14.4,,,\n2026.14.5,xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,,\n2026.14.6,Cube,xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,\n2026.14.7,x\"y,,\n\n2026.14.8,\"never closed",
+    "columns": {
+      "number": 0,
+      "name": 1,
+      "description": 2,
+      "place": 3
+    },
+    "bad": [
+      {
+        "line": 2,
+        "reason": "number_too_long"
+      },
+      {
+        "line": 3,
+        "reason": "name_missing"
+      },
+      {
+        "line": 4,
+        "reason": "name_too_long"
+      },
+      {
+        "line": 5,
+        "reason": "description_too_long"
+      },
+      {
+        "line": 6,
+        "reason": "malformed_csv"
+      },
+      {
+        "line": 7,
+        "reason": "missing_number"
+      },
+      {
+        "line": 8,
+        "reason": "malformed_csv"
+      }
+    ]
+  }
+}

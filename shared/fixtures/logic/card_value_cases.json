@@ -1,0 +1,182 @@
+[
+  {
+    "name": "keeps an exact object name",
+    "transcript": "Object: Folded paper fan",
+    "proposed": {
+      "value": "Folded paper fan",
+      "quote": "Folded paper fan"
+    },
+    "expected": {
+      "value": "Folded paper fan",
+      "quote": "Folded paper fan"
+    }
+  },
+  {
+    "name": "leaves a model invention blank",
+    "transcript": "Object: Folded paper fan",
+    "proposed": {
+      "value": "Folded silk fan",
+      "quote": "Folded paper fan"
+    },
+    "expected": {
+      "value": "",
+      "quote": ""
+    }
+  },
+  {
+    "name": "refuses changed quote casing",
+    "transcript": "Object: Folded paper fan",
+    "proposed": {
+      "value": "Folded Paper Fan",
+      "quote": "Folded Paper Fan"
+    },
+    "expected": {
+      "value": "",
+      "quote": ""
+    }
+  },
+  {
+    "name": "refuses a quote cut from inside a word",
+    "transcript": "Object: Stage cube",
+    "proposed": {
+      "value": "age cube",
+      "quote": "age cube"
+    },
+    "expected": {
+      "value": "",
+      "quote": ""
+    }
+  },
+  {
+    "name": "refuses a value with an empty quote",
+    "transcript": "Object: Folded paper fan",
+    "proposed": {
+      "value": "Folded paper fan",
+      "quote": ""
+    },
+    "expected": {
+      "value": "",
+      "quote": ""
+    }
+  },
+  {
+    "name": "allows an empty value and quote",
+    "transcript": "Object: Folded paper fan",
+    "proposed": {
+      "value": "",
+      "quote": ""
+    },
+    "expected": {
+      "value": "",
+      "quote": ""
+    }
+  },
+  {
+    "name": "accepts an English date",
+    "transcript": "Received 4 June 1987.",
+    "proposed": {
+      "value": "1987-06-04",
+      "quote": "4 June 1987"
+    },
+    "expected": {
+      "value": "1987-06-04",
+      "quote": "4 June 1987"
+    }
+  },
+  {
+    "name": "accepts the received prefix in the sample",
+    "transcript": "Received 4 June 1987.",
+    "proposed": {
+      "value": "1987-06-04",
+      "quote": "Received 4 June 1987"
+    },
+    "expected": {
+      "value": "1987-06-04",
+      "quote": "Received 4 June 1987"
+    }
+  },
+  {
+    "name": "refuses an impossible date",
+    "transcript": "Received 31 April 1987.",
+    "proposed": {
+      "value": "1987-04-31",
+      "quote": "31 April 1987"
+    },
+    "expected": {
+      "value": "",
+      "quote": ""
+    }
+  },
+  {
+    "name": "refuses a non-English month",
+    "transcript": "Received 4 juin 1987.",
+    "proposed": {
+      "value": "1987-06-04",
+      "quote": "4 juin 1987"
+    },
+    "expected": {
+      "value": "",
+      "quote": ""
+    }
+  },
+  {
+    "name": "refuses an altered ISO date",
+    "transcript": "Received 1987-06-04.",
+    "proposed": {
+      "value": "1987-6-4",
+      "quote": "1987-06-04"
+    },
+    "expected": {
+      "value": "",
+      "quote": ""
+    }
+  },
+  {
+    "name": "accepts an accession number with No. and OCR letters",
+    "transcript": "No. 2O26-014-03",
+    "proposed": {
+      "value": "2026.14.3",
+      "quote": "No. 2O26-014-03"
+    },
+    "expected": {
+      "value": "2026.14.3",
+      "quote": "No. 2O26-014-03"
+    }
+  },
+  {
+    "name": "accepts an accession number with a hash",
+    "transcript": "Intake #2026/014/03",
+    "proposed": {
+      "value": "2026.14.3",
+      "quote": "#2026/014/03"
+    },
+    "expected": {
+      "value": "2026.14.3",
+      "quote": "#2026/014/03"
+    }
+  },
+  {
+    "name": "refuses a different accession number",
+    "transcript": "Intake #2026/014/03",
+    "proposed": {
+      "value": "2026.14.30",
+      "quote": "#2026/014/03"
+    },
+    "expected": {
+      "value": "",
+      "quote": ""
+    }
+  },
+  {
+    "name": "refuses changed case and spaces in a title",
+    "transcript": "Object: Folded paper fan",
+    "proposed": {
+      "value": "foldedpaperfan",
+      "quote": "Folded paper fan"
+    },
+    "expected": {
+      "value": "",
+      "quote": ""
+    }
+  }
+]
