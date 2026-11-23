@@ -1,0 +1,240 @@
+package com.midknightltd.exhibitrelay.logic
+
+import com.midknightltd.hybridkit.guard.SchemaGuard
+import java.text.BreakIterator
+import java.time.Month
+import java.util.Locale
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.*
+
+internal val cardFieldNames = listOf("number", "object_name", "date_received", "description", "location_note")
+internal val batchFieldNames = listOf("id", "number", "name", "description")
+
+@Serializable
+data class ApprovedFields(
+    val number: String,
+    val object_name: String,
+    val date_received: String,
+    val description: String,
+    val location_note: String,
+) {
+    internal fun values(): List<String> = listOf(number, object_name, date_received, description, location_note)
+}
+
+@Serializable
+data class BatchRecord(
+    override val id: String,
+    override val number: String,
+    val name: String,
+    val description: String,
+) : NumberedRecord
+
+private const val CARD_TEXT_SCHEMA = "ai/f1_card_text.schema.json"
+private const val FIELDS_SCHEMA = "ai/f2_fields.schema.json"
+private const val DRAFT_SCHEMA = "ai/f4_description.schema.json"
+private const val PAIRS_SCHEMA = "ai/f5_pairs.schema.json"
+private const val FIELD_SCHEMA = "ai/f2_field.schema.json"
+
+private fun aiSchema(file: String): JsonObject {
+    if (file == FIELD_SCHEMA) return buildJsonObject { put("\$ref", "f2_fields.schema.json#/\$defs/field") }
+    val schema = Shared.json("schemas/$file")
+
+    fun boundProperties(node: JsonObject, vararg caps: Pair<String, String>): JsonObject {
+        val properties = node.schemaObject("properties")
+        val overrides = caps.associate { (key, rule) ->
+            key to properties.schemaObject(key).withLimits("maxLength" to RegisterRules.aiLimit(rule))
+        }
+        return node.withSchema("properties", JsonObject(properties + overrides))
+    }
+
+    return when (file) {
+        CARD_TEXT_SCHEMA -> boundProperties(schema, "text" to "card_text_max_length")
+        DRAFT_SCHEMA -> boundProperties(schema, "draft" to "description_max_length")
+        FIELDS_SCHEMA -> {
+            val defs = schema.schemaObject("\$defs")
+            val field = boundProperties(defs.schemaObject("field"),
+                "value" to "field_value_max_length", "quote" to "field_quote_max_length")
+            schema.withSchema("\$defs", defs.withSchema("field", field))
+        }
+        PAIRS_SCHEMA -> {
+            val defs = schema.schemaObject("\$defs")
+            val quote = defs.schemaObject("quote").withLimits("maxLength" to RegisterRules.aiLimit("description_max_length"))
+            schema.withSchema("\$defs", defs.withSchema("quote", quote))
+        }
+        else -> schema
+    }
+}
+
+private fun aiGuard(): SchemaGuard = SchemaGuard { file -> aiSchema(file).toString() }
+
+private val fullMonths = Month.entries.map { it.name.lowercase() }
+private val monthWord = (fullMonths + fullMonths.map { it.take("Jan".length) } + "sept").distinct().joinToString("|")
+private const val DAY_WORD = "[0-9]+(?:st|nd|rd|th)?"
+private const val YEAR_WORD = "[0-9]{4}"
+private val dayFirst = Regex("($DAY_WORD)[$JS_SPACE]+($monthWord)\\.?[$JS_SPACE]+($YEAR_WORD)", RegexOption.IGNORE_CASE)
+private val monthFirst = Regex("($monthWord)\\.?[$JS_SPACE]+($DAY_WORD)[$JS_SPACE,]+($YEAR_WORD)", RegexOption.IGNORE_CASE)
+private val shortIso = Regex("($YEAR_WORD)-([0-9]{1,2})-([0-9]{1,2})")
+private val ordinal = Regex("(?:st|nd|rd|th)$", RegexOption.IGNORE_CASE)
+
+private fun normalizeDate(value: String): String {
+    val text = value.trimJs()
+    val dayMatch = dayFirst.matchEntire(text)?.destructured
+    val monthMatch = monthFirst.matchEntire(text)?.destructured
+    val isoMatch = shortIso.matchEntire(text)?.destructured
+    val (year, month, day) = when {
+        dayMatch != null -> Triple(dayMatch.component3(), dayMatch.component2(), dayMatch.component1())
+        monthMatch != null -> Triple(monthMatch.component3(), monthMatch.component1(), monthMatch.component2())
+        isoMatch != null -> Triple(isoMatch.component1(), isoMatch.component2(), isoMatch.component3())
+        else -> return text
+    }
+    val monthNumber = month.toIntOrNull() ?: (fullMonths.indexOfFirst { it.startsWith(month.lowercase()) } + 1)
+    val monthText = monthNumber.toString().padStart("MM".length, '0')
+    val dayText = day.replace(ordinal, "").padStart("DD".length, '0')
+    val normalized = "$year-$monthText-$dayText"
+    return if (validIsoDate(normalized)) normalized else text
+}
+
+private val quoteEdge = Regex("[\\p{L}\\p{M}\\p{N}]")
+private fun isQuoteEdge(point: Int): Boolean = quoteEdge.matches(String(Character.toChars(point)))
+
+private fun exactQuote(source: String, quote: String): Boolean {
+    if (quote.trimJs().isEmpty()) return false
+    val startsWithWord = isQuoteEdge(quote.codePointAt(0))
+    val endsWithWord = isQuoteEdge(quote.codePointBefore(quote.length))
+    var start = source.indexOf(quote)
+    while (start >= 0) {
+        val end = start + quote.length
+        val cutsStart = startsWithWord && start > 0 && isQuoteEdge(source.codePointBefore(start))
+        val cutsEnd = endsWithWord && end < source.length && isQuoteEdge(source.codePointAt(end))
+        if (!cutsStart && !cutsEnd) return true
+        start = source.indexOf(quote, start + 1)
+    }
+    return false
+}
+
+fun checkF1(answer: JsonElement): JsonElement {
+    if (!aiGuard().check(CARD_TEXT_SCHEMA, answer).ok) return JsonNull
+    if (answer.jsonObject.stringValue("text").orEmpty().trimJs().isEmpty()) return JsonNull
+    return buildJsonObject { put("proposal", answer) }
+}
+
+fun checkF2(answer: JsonElement, transcript: String): JsonObject {
+    val supplied = answer as? JsonObject
+    val guard = aiGuard()
+    return buildJsonObject {
+        for (name in cardFieldNames) {
+            val proposal = supplied?.get(name)
+            val field = if (proposal != null && guard.check(FIELD_SCHEMA, proposal).ok) {
+                Json.decodeFromJsonElement<CardField>(proposal)
+            } else {
+                blankCardField
+            }
+            val (value, quote) = field
+            val hasProof = value.trimJs().isNotEmpty() && exactQuote(transcript, quote)
+            val matches = hasProof && when (name) {
+                "date_received" -> normalizeDate(value) == normalizeDate(quote)
+                "number" -> value == quote.trimJs().replace(numberPrefix, "")
+                else -> value == quote
+            }
+            put(name, Json.encodeToJsonElement(if (matches) field else blankCardField))
+        }
+        put("donor_present", supplied?.get("donor_present") == JsonPrimitive(true) && transcript.trimJs().isNotEmpty())
+    }
+}
+
+private const val WORD_START = "(?<![A-Za-z0-9_])"
+private const val WORD_END = "(?![A-Za-z0-9_])"
+private val datePattern = Regex(listOf(
+    "$YEAR_WORD[-/][0-9]{1,2}[-/][0-9]{1,2}",
+    "[0-9]{1,2}[-/][0-9]{1,2}[-/](?:$YEAR_WORD|[0-9]{2})",
+    "$DAY_WORD[$JS_SPACE]+(?:$monthWord)(?:\\.?[$JS_SPACE,]+$YEAR_WORD)?",
+    "(?:$monthWord)\\.?[$JS_SPACE]+(?:$YEAR_WORD|$DAY_WORD(?:[$JS_SPACE,]+$YEAR_WORD)?)",
+).joinToString("|", "$WORD_START(?:", ")$WORD_END"), RegexOption.IGNORE_CASE)
+
+private val numberPattern = Regex(
+    "[+\\-−]?(?:\\p{N}+(?:[.,/:-]\\p{N}+)*|[.,]\\p{N}+)(?:e[+\\-]?[0-9]+)?",
+    RegexOption.IGNORE_CASE,
+)
+private val numberWords = listOf(
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+    "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+    "hundred", "thousand", "million", "billion",
+    "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
+    "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth",
+    "eighteenth", "nineteenth", "twentieth", "thirtieth", "fortieth", "fiftieth", "sixtieth", "seventieth",
+    "eightieth", "ninetieth",
+).joinToString("|", "(?:", ")")
+private val writtenNumberPattern = Regex(
+    "$WORD_START$numberWords(?:[$JS_SPACE-]+$numberWords)*$WORD_END", RegexOption.IGNORE_CASE,
+)
+private val wordPattern = Regex("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*")
+private val capital = Regex("^[\\p{Lu}\\p{Lt}]")
+
+private fun factKey(value: String): String = value.lowercase().replace(jsSpaces, " ")
+
+private fun facts(values: List<String>, vararg patterns: Regex): Set<String> = buildSet {
+    for (value in values) {
+        for (pattern in patterns) {
+            for (match in pattern.findAll(value)) add(factKey(match.value))
+        }
+    }
+}
+
+private fun hasNewName(draft: String, inputWords: Set<String>): Boolean {
+    val boundaries = BreakIterator.getSentenceInstance(Locale.ENGLISH)
+    boundaries.setText(draft)
+    var start = boundaries.first()
+    var end = boundaries.next()
+    while (end != BreakIterator.DONE) {
+        val sentence = draft.substring(start, end)
+        if (wordPattern.findAll(sentence).drop(1).any {
+                capital.containsMatchIn(it.value) && it.value.lowercase() !in inputWords
+            }) return true
+        start = end
+        end = boundaries.next()
+    }
+    return false
+}
+
+fun checkF4(answer: JsonElement, fields: ApprovedFields): JsonObject {
+    fun refuse(reason: String) = buildJsonObject { put("reason", reason) }
+
+    if (!aiGuard().check(DRAFT_SCHEMA, answer).ok) return refuse("invalid_answer")
+    val draft = answer.jsonObject.stringValue("draft").orEmpty()
+    if (draft.trimJs().isEmpty()) return refuse("invalid_answer")
+    val input = fields.values()
+    val dateSources = input.map(::factKey)
+    if (facts(listOf(draft), datePattern).any { date -> dateSources.none { exactQuote(it, date) } }) {
+        return refuse("new_date")
+    }
+
+    val inputNumbers = facts(input, numberPattern, writtenNumberPattern)
+    if (facts(listOf(draft), numberPattern, writtenNumberPattern).any { it !in inputNumbers }) {
+        return refuse("new_number")
+    }
+
+    if (hasNewName(draft, facts(input, wordPattern))) return refuse("new_name")
+    return buildJsonObject {
+        put("draft", draft)
+        put("state", "draft")
+    }
+}
+
+private fun quotesRecord(record: BatchRecord, quote: String): Boolean =
+    listOf(record.number, record.name, record.description).any { exactQuote(it, quote) }
+
+fun checkF5(answer: JsonElement, batch: List<BatchRecord>): JsonObject {
+    val records = batch.take(RegisterRules.aiLimit("batch_max")).associateBy { it.id }
+    val validPairs = aiGuard().checkItems(PAIRS_SCHEMA, answer, "pairs").kept
+    val candidates = validPairs.mapNotNull { item ->
+        val pair = item.jsonObject
+        val a = records[pair.stringValue("a")] ?: return@mapNotNull null
+        val b = records[pair.stringValue("b")] ?: return@mapNotNull null
+        if (a.id == b.id || !quotesRecord(a, pair.stringValue("quote_a").orEmpty()) ||
+            !quotesRecord(b, pair.stringValue("quote_b").orEmpty())
+        ) return@mapNotNull null
+        JsonObject(pair + ("kind" to JsonPrimitive("candidate")))
+    }
+    return buildJsonObject { put("pairs", JsonArray(candidates)) }
+}
