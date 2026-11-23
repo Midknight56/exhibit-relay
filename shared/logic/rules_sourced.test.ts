@@ -29,7 +29,7 @@ it('fails a rules row with a missing or blank source', () => {
 it('matches each schema quote and the CSV row cap citation', () => {
   for (const [key, { value, source }] of Object.entries(rules)) {
     if (key === 'csv_rows_max') {
-      expect(source).toContain('SPEC-EXHIBIT-RELAY.md section 3 (S12)');
+      expect(source).toContain('Product spec section 3 (S12)');
       expect(source).toContain(`How the CSV import (S12) writes ${value} rows`);
       continue;
     }

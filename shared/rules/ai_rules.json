@@ -1,7 +1,7 @@
 {
   "batch_max": {
     "value": 60,
-    "source": "SPEC-EXHIBIT-RELAY.md section 5, F5: up to 60 approved records: number, name, description"
+    "source": "Product spec section 5, F5: up to 60 approved records: number, name, description"
   },
   "card_text_max_length": {
     "value": 4000,

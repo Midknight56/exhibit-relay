@@ -101,6 +101,6 @@
   },
   "csv_rows_max": {
     "value": 500,
-    "source": "SPEC-EXHIBIT-RELAY.md section 3 (S12): \"Column map; Preview; Import\"; size from EXHIBIT-RELAY-FIREBASE-PLAN.md section 11: \"How the CSV import (S12) writes 500 rows\""
+    "source": "Product spec section 3 (S12): \"Column map; Preview; Import\"; size from Firebase plan section 11: \"How the CSV import (S12) writes 500 rows\""
   }
 }
