@@ -58,6 +58,21 @@ Event names and their allowed values follow.
 - `sign_out_end` carries ok (0, 1).
 - `delete_data_start` carries ok (0, 1).
 - `delete_data_end` carries ok (0, 1).
+- `setup_save` has no values.
+- `card_add` carries source (picture, typed), count_bucket (none, single, few, many).
+- `card_read` carries side (device, cloud), outcome (read, refused).
+- `field_approve` has no values.
+- `donor_line_mark` has no values.
+- `object_approve` has no values.
+- `description_draft` carries outcome (kept, refused).
+- `duplicate_action` carries action (keep, merge, renumber).
+- `place_add` has no values.
+- `move` has no values.
+- `csv_import` carries rows_bucket (none, single, few, many), bad_rows_bucket (none, single, few, many).
+- `export` carries format (csv, json, pdf).
+- `history_open` has no values.
+- `copy_save` has no values.
+- `copy_open` has no values.
 - `check_reject` carries feature (a feature name of this app), reason (schema, not_json, empty, ids, digits, personal, length, paragraphs, words, unknown_slot, missing_slot, forbidden, stale, offline, http_429, http_503, http_401, http_403, http_413, check_failed, unknown).
 - `error_shown` carries code (offline, http_429, http_503, http_401, http_403, http_413, check_failed, unknown, device_busy, device_quota, save_failed).
 - `workspace_create_start` has no values.

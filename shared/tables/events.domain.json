@@ -1,1 +1,32 @@
-{}
+{
+  "setup_save": {},
+  "card_add": {
+    "source": ["picture", "typed"],
+    "count_bucket": ["none", "single", "few", "many"]
+  },
+  "card_read": {
+    "side": ["device", "cloud"],
+    "outcome": ["read", "refused"]
+  },
+  "field_approve": {},
+  "donor_line_mark": {},
+  "object_approve": {},
+  "description_draft": {
+    "outcome": ["kept", "refused"]
+  },
+  "duplicate_action": {
+    "action": ["keep", "merge", "renumber"]
+  },
+  "place_add": {},
+  "move": {},
+  "csv_import": {
+    "rows_bucket": ["none", "single", "few", "many"],
+    "bad_rows_bucket": ["none", "single", "few", "many"]
+  },
+  "export": {
+    "format": ["csv", "json", "pdf"]
+  },
+  "history_open": {},
+  "copy_save": {},
+  "copy_open": {}
+}
