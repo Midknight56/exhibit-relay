@@ -1,0 +1,10 @@
+{
+  "kit_commit": "fbdc47b7eee5db169ae14a4aa76a03c77fb6b3e5",
+  "name": "Exhibit Relay",
+  "short": "Exhibit Relay",
+  "slug": "exhibit-relay",
+  "pkg": "exhibitrelay",
+  "class": "ExhibitRelay",
+  "project": "hybrid-ios-proof-mk",
+  "ios": true
+}
