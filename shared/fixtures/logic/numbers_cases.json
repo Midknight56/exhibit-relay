@@ -1,0 +1,47 @@
+{
+  "normalised": [
+    {
+      "input": " 2O26 / 00l4- O3  ",
+      "expected": "2026.14.3"
+    },
+    {
+      "input": "0O.OO/00",
+      "expected": "0.0.0"
+    },
+    {
+      "input": " Ab-00I-aB ",
+      "expected": "ab.1.ab"
+    },
+    {
+      "input": "20 26.14.03",
+      "expected": "2026.14.3"
+    }
+  ],
+  "pairs": [
+    {
+      "left": "2026.14.3",
+      "right": "2026-014-03",
+      "match": true
+    },
+    {
+      "left": "2026.14.3",
+      "right": "2026.14.30",
+      "match": false
+    },
+    {
+      "left": "2O26.14.3",
+      "right": "2026.14.3",
+      "match": true
+    },
+    {
+      "left": "2026.14.3",
+      "right": "2026.1.43",
+      "match": false
+    },
+    {
+      "left": "2026/l/I",
+      "right": "2026.1.1",
+      "match": true
+    }
+  ]
+}

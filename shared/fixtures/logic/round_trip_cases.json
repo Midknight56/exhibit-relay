@@ -1,0 +1,12 @@
+{
+  "device_only": {
+    "photo_local_id": "local-photo",
+    "image": "local-image",
+    "picture": "local-picture",
+    "donor_text": "Given by A. Sample"
+  },
+  "unknowns": [
+    "no_place"
+  ],
+  "canonical": "{\"cards\":[{\"at\":\"2026-11-20T15:00:00.000Z\",\"created_at\":\"2026-11-20T15:00:00.000Z\",\"donor_present\":true,\"fields\":{\"date_received\":{\"quote\":\"Received 4 June 1987\",\"value\":\"1987-06-04\"},\"description\":{\"quote\":\"\",\"value\":\"\"},\"location_note\":{\"quote\":\"Shelf B2\",\"value\":\"Shelf B2\"},\"number\":{\"quote\":\"No. 1987.12.3\",\"value\":\"1987.12.3\"},\"object_name\":{\"quote\":\"Brass ship lantern\",\"value\":\"Brass ship lantern\"}},\"id\":\"card-1\",\"model\":\"on-device\",\"revision\":1,\"side\":\"device\",\"state\":\"approved\",\"transcript\":\"No. 1987.12.3 Brass ship lantern. Received 4 June 1987. Shelf B2.\",\"updated_at\":\"2026-11-20T15:00:00.000Z\"}],\"history\":[{\"action\":\"status\",\"at\":\"2026-11-20T15:00:00.000Z\",\"id\":\"hist-1\",\"new\":\"reviewed\",\"old\":\"draft\",\"target\":\"obj-1\"},{\"action\":\"status\",\"at\":\"2026-11-20T15:01:00.000Z\",\"id\":\"hist-z\",\"new\":\"approved\",\"old\":\"draft\",\"target\":\"obj-1\"}],\"objects\":[{\"card_ids\":[\"card-1\"],\"created_at\":\"2026-11-20T15:00:00.000Z\",\"description\":\"\",\"description_state\":\"none\",\"id\":\"obj-1\",\"name\":\"Brass ship lantern\",\"number\":\"1987.12.3\",\"place_id\":\"shelf-b2\",\"revision\":1,\"status\":\"reviewed\",\"updated_at\":\"2026-11-20T15:00:00.000Z\"},{\"card_ids\":[\"card-1\"],\"created_at\":\"2026-11-20T15:00:00.000Z\",\"description\":\"\",\"description_state\":\"none\",\"id\":\"obj-z\",\"name\":\"Brass ship lantern\",\"number\":\"1987.12.3\",\"place_id\":\"shelf-b2\",\"revision\":1,\"status\":\"reviewed\",\"updated_at\":\"2026-11-20T15:00:00.000Z\"}],\"places\":[{\"created_at\":\"2026-11-20T15:00:00.000Z\",\"id\":\"shelf-b2\",\"label\":\"Shelf B2\",\"parent_id\":\"room-b\",\"revision\":1,\"updated_at\":\"2026-11-20T15:00:00.000Z\"}],\"settings\":[{\"created_at\":\"2026-11-20T15:00:00.000Z\",\"id\":\"numbering\",\"pattern\":\"year.lot.item\",\"revision\":1,\"updated_at\":\"2026-11-20T15:00:00.000Z\"}]}"
+}

@@ -1,0 +1,93 @@
+{
+  "places": [
+    {
+      "id": "room",
+      "label": "Room",
+      "parent_id": null
+    },
+    {
+      "id": "shelf",
+      "label": "Shelf",
+      "parent_id": "room"
+    },
+    {
+      "id": "box",
+      "label": "Box",
+      "parent_id": "shelf"
+    },
+    {
+      "id": "tray",
+      "label": "Tray",
+      "parent_id": "box"
+    },
+    {
+      "id": "existing-loop-a",
+      "label": "Loop A",
+      "parent_id": "existing-loop-b"
+    },
+    {
+      "id": "existing-loop-b",
+      "label": "Loop B",
+      "parent_id": "existing-loop-a"
+    }
+  ],
+  "moves": [
+    {
+      "place_id": "shelf",
+      "change": {
+        "id": "move-1",
+        "at": "2026-11-20T15:01:00.000Z"
+      },
+      "history": {
+        "id": "move-1",
+        "at": "2026-11-20T15:01:00.000Z",
+        "target": "obj-1",
+        "action": "move",
+        "old": "",
+        "new": "shelf"
+      }
+    },
+    {
+      "place_id": "box",
+      "change": {
+        "id": "move-2",
+        "at": "2026-11-20T15:02:00.000Z"
+      },
+      "history": {
+        "id": "move-2",
+        "at": "2026-11-20T15:02:00.000Z",
+        "target": "obj-1",
+        "action": "move",
+        "old": "shelf",
+        "new": "box"
+      }
+    }
+  ],
+  "refusals": [
+    {
+      "id": "room",
+      "parent_id": "room",
+      "reason": "place_loop"
+    },
+    {
+      "id": "room",
+      "parent_id": "tray",
+      "reason": "place_loop"
+    },
+    {
+      "id": "room",
+      "parent_id": "existing-loop-b",
+      "reason": "place_loop"
+    },
+    {
+      "id": "room",
+      "parent_id": "missing",
+      "reason": "unknown_place"
+    },
+    {
+      "id": "missing",
+      "parent_id": null,
+      "reason": "unknown_place"
+    }
+  ]
+}

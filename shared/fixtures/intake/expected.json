@@ -1,0 +1,190 @@
+{
+  "duplicates": [
+    {
+      "number": "2026.13.1",
+      "kind": "exact",
+      "object_ids": [
+        "object-01",
+        "object-02"
+      ]
+    },
+    {
+      "number": "2026.14.3",
+      "kind": "near",
+      "object_ids": [
+        "object-07",
+        "object-08"
+      ]
+    },
+    {
+      "number": "2026.15.4",
+      "kind": "near",
+      "object_ids": [
+        "object-09",
+        "object-10"
+      ]
+    },
+    {
+      "number": "2026.16.5",
+      "kind": "exact",
+      "object_ids": [
+        "object-11",
+        "object-12"
+      ]
+    },
+    {
+      "number": "2026.17.6",
+      "kind": "near",
+      "object_ids": [
+        "object-13",
+        "object-14"
+      ]
+    },
+    {
+      "number": "2026.18.7",
+      "kind": "exact",
+      "object_ids": [
+        "object-15",
+        "object-16"
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "id": "object-03",
+      "missing": [
+        "no_date"
+      ]
+    },
+    {
+      "id": "object-21",
+      "missing": [
+        "no_card",
+        "no_date",
+        "no_donor_line"
+      ]
+    },
+    {
+      "id": "object-22",
+      "missing": [
+        "no_card",
+        "no_date",
+        "no_donor_line"
+      ]
+    },
+    {
+      "id": "object-23",
+      "missing": [
+        "no_card",
+        "no_date",
+        "no_donor_line"
+      ]
+    },
+    {
+      "id": "object-24",
+      "missing": [
+        "no_card",
+        "no_date",
+        "no_donor_line"
+      ]
+    },
+    {
+      "id": "object-25",
+      "missing": [
+        "no_date"
+      ]
+    },
+    {
+      "id": "object-26",
+      "missing": [
+        "no_date"
+      ]
+    },
+    {
+      "id": "object-27",
+      "missing": [
+        "no_date"
+      ]
+    },
+    {
+      "id": "object-28",
+      "missing": [
+        "no_date"
+      ]
+    },
+    {
+      "id": "object-29",
+      "missing": [
+        "no_place"
+      ]
+    },
+    {
+      "id": "object-30",
+      "missing": [
+        "no_place"
+      ]
+    },
+    {
+      "id": "object-31",
+      "missing": [
+        "no_place"
+      ]
+    },
+    {
+      "id": "object-32",
+      "missing": [
+        "no_place"
+      ]
+    },
+    {
+      "id": "object-33",
+      "missing": [
+        "no_donor_line"
+      ]
+    },
+    {
+      "id": "object-34",
+      "missing": [
+        "no_donor_line"
+      ]
+    },
+    {
+      "id": "object-35",
+      "missing": [
+        "no_donor_line"
+      ]
+    },
+    {
+      "id": "object-36",
+      "missing": [
+        "no_donor_line"
+      ]
+    }
+  ],
+  "journey": {
+    "card_ids": [
+      "card-01",
+      "card-02",
+      "card-03",
+      "card-04",
+      "card-05",
+      "card-06"
+    ],
+    "object_ids": [
+      "object-01",
+      "object-02",
+      "object-03",
+      "object-04",
+      "object-05",
+      "object-06"
+    ],
+    "duplicate_ids": [
+      "object-01",
+      "object-02"
+    ],
+    "undated_ids": [
+      "object-03"
+    ],
+    "fixed_number": "2026.13.2"
+  }
+}
