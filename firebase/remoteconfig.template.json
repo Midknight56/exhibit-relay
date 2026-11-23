@@ -47,6 +47,20 @@
       "description": "Ordered models for heavy requests.",
       "valueType": "STRING"
     },
+    "android_model_option": {
+      "defaultValue": {
+        "value": "PREVIEW"
+      },
+      "description": "On device model category on Android: PREVIEW, PREVIEW_FAST or STABLE.",
+      "valueType": "STRING"
+    },
+    "batch_max": {
+      "defaultValue": {
+        "value": "60"
+      },
+      "description": "Most records in one cloud batch compare.",
+      "valueType": "NUMBER"
+    },
     "queue_min_gap_ms": {
       "defaultValue": {
         "value": "4000"
