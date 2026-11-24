@@ -86,9 +86,11 @@ struct RootView: View {
       }
     }
     .background(T.p.background.ignoresSafeArea())
-    .frame(maxWidth: Launch.value("-width").flatMap(Double.init).map { CGFloat($0) } ?? .infinity)
+    .frame(maxWidth: testWidth)
     .fullScreenCover(item: $nav.sheet) { sheet in
       SheetHost(sheet: sheet)
+        // The cover is laid out outside the root frame, so the test width is set again here.
+        .frame(maxWidth: testWidth)
         .environment(app).environment(nav)
         .preferredColorScheme(T.p.hasDark ? nil : .light)
         .tint(T.p.accent)
@@ -100,6 +102,9 @@ struct RootView: View {
     }
   }
 }
+
+/// A test launch with -width lays the app out that many points wide.
+private let testWidth = Launch.value("-width").flatMap(Double.init).map { CGFloat($0) } ?? .infinity
 
 struct MainTabs: View {
   let workspace: Workspace
