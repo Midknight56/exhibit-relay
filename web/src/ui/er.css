@@ -80,13 +80,6 @@ button.list-row:disabled { background: var(--raised); color: var(--second-on-rai
    layout gate's gap) with the hairline in the gap. */
 .register-controls .list-item { padding-block: 6px; }
 
-/* A long title word at large text breaks with a hyphen where the browser knows how (the page language is set);
-   overflow-wrap stays as the last resort so nothing runs off the screen. */
-.head-title { hyphens: auto; }
 
 /* The title takes focus (tabindex -1) so a screen reader starts at it; it is not a control, so no focus ring. */
 .head-title:focus, .head-title:focus-visible { outline: none; }
-
-/* Public Sans is taller than the system font the kit was measured with: with the kit's 4 px the icon and label sat
-   6 px from the top and 7 px from the bottom of a tab; the rule is 8. A tab grows by 3 px, never shrinks. */
-.tabbar .tab { padding-block: 8px; }

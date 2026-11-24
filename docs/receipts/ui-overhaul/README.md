@@ -75,3 +75,11 @@ The full set in final/ was retaken: chips that wrap under the app name start at 
 the kit's down arrow (11 selects on web), the chosen chip shows a check icon, the app mark is a tile, icons are 11 + 11
 x the text size. The Android pictures use touch mode, no press ripple and no keyboard focus, so a tab shows no grey
 patch left by the test runner's last press.
+
+## Kit ea5b6cc carried (branch title-fit)
+
+The kit's title fit (a title shrinks until its longest word fits) replaces the ER-only rules: no title breaks inside a
+word at 320 wide with text at 200%. The tab padding comes from the kit too. The full set in final/ was retaken.
+Checked by walking every screen: web `web/tests/e2e/er-title-words.spec.ts` (Range of each title word, one line) and
+Android `TitleWordsTest` (no line of a large text ends inside a word, 18 screens at font scale 2.0). The web test failed
+first with "workspace", "Duplicates" and "Unknowns" before the fit.

@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { home, review, setup } from './er-seed';
 
 // The screen title (ScreenHead): Review moves focus to it for screen readers, so it takes focus without being a
-// control: no focus box on it. A long title word at 200% text breaks with a hyphen where the browser can (hyphens).
-test('the screen title takes focus with no focus box and breaks long words with a hyphen', async ({ page }) => {
+// control: no focus box on it. A title never hyphenates: a long word shrinks to fit instead (er-title-words.spec.ts).
+test('the screen title takes focus with no focus box and never hyphenates', async ({ page }) => {
   await setup(page);
   await home(page).getByRole('button', { name: 'Add cards', exact: true }).click();
   const capture = page.locator('[data-screen="S4"]');
@@ -20,5 +20,5 @@ test('the screen title takes focus with no focus box and breaks long words with 
     const s = getComputedStyle(el);
     return { outline: s.outlineStyle, hyphens: s.hyphens };
   });
-  expect(look).toEqual({ outline: 'none', hyphens: 'auto' });
+  expect(look).toEqual({ outline: 'none', hyphens: 'manual' });
 });
