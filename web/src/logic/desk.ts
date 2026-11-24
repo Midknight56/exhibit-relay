@@ -20,6 +20,8 @@ export function reviewFields(answer: unknown, transcript: string) {
 }
 
 export const transcriptLines = (text: string) => text.split(/\r\n|[\r\n\u0085\u2028\u2029]/u);
+/** The same line breaks, for walking a text with each line's place in it. */
+export const lineBreaks = /\r\n|[\r\n\u0085\u2028\u2029]/gu;
 
 export function recordSources(object: ObjectRecord, cards: readonly CardRecord[]) {
   const linked = object.card_ids.map((id) => cards.find((card) => card.id === id))

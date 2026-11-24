@@ -83,13 +83,15 @@ function Group({ id, title, records, history, pair }: {
 
   return <article class="card stack">
     <h2 class="flush">{title}</h2>
-    <ul class="list duplicate-records">
-      {records.map((record) => <li key={record.id}>
-      <button class="rowlink" onClick={() => go(objectRoute(record.id))}>
-        <span class="grow register-wrap">
-          <TaggedName number={record.number} name={record.name} duplicate />
-        </span>
-      </button>
+    {/* The similar tags hang on one string that runs through their rings (er.css .strung). */}
+    <ul class="strung duplicate-records">
+      {records.map((record) => <li key={record.id} class="strung-item">
+        <span aria-hidden="true" class="string-piece" />
+        <button class="strung-row" onClick={() => go(objectRoute(record.id))}>
+          <span class="register-wrap">
+            <TaggedName number={record.number} name={record.name} duplicate />
+          </span>
+        </button>
       </li>)}
     </ul>
     {pair && <div class="stack-s">

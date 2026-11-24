@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { CardRecord, ObjectRecord, WorkspaceRecords } from '@shared/logic/records';
 import objectSchema from '@shared/schemas/object.schema.json';
@@ -8,11 +9,11 @@ import { proposeCardFields } from '../ai/features';
 import { app, guarded } from '../app/core';
 import { cardRoute, go, sourceRoute } from '../app/route';
 import { usePhotoUrl } from '../data/registerView';
-import { cardFields, type FieldName, transcriptLines } from '../logic/desk';
+import { cardFields, type FieldName, lineBreaks, transcriptLines } from '../logic/desk';
 import { Button, Field, Reading, SourceChip, t } from '../ui/parts';
 import { useMedia } from '../ui/theme';
 
-function MarkedTranscript({ text, fields }: { text: string; fields: CardRecord['fields'] }) {
+function MarkedTranscript({ text, fields, donor }: { text: string; fields: CardRecord['fields']; donor: string[] }) {
   const ranges: [number, number][] = [];
   for (const { quote } of Object.values(fields)) {
     if (!quote) continue;
@@ -26,13 +27,33 @@ function MarkedTranscript({ text, fields }: { text: string; fields: CardRecord['
     if (last && last[1] > start) last[1] = Math.max(last[1], end);
     else merged.push([start, end]);
   }
-  let pos = 0;
-  const spans = merged.map(([start, end]) => {
-    const prior = text.slice(pos, start);
-    pos = end;
-    return <span key={start}>{prior}<mark class="chip wait">{text.slice(start, end)}</mark></span>;
-  });
-  return <p class="quote payload">{spans}{text.slice(pos)}</p>;
+  // The card text as an index card: one ruled line per card line, the words a field came from marked, and a donor line
+  // tinted with a lock (it stays on this device).
+  const lines: Array<[number, number]> = [];
+  let at = 0;
+  for (const m of text.matchAll(lineBreaks)) {
+    lines.push([at, m.index]);
+    at = m.index + m[0].length;
+  }
+  lines.push([at, text.length]);
+  return <div class="index-card">{lines.map(([start, end]) => {
+    const line = text.slice(start, end);
+    const isDonor = line.trim() !== '' && donor.includes(line);
+    const parts: ComponentChildren[] = [];
+    let pos = start;
+    for (const [from, to] of merged) {
+      const a = Math.max(from, start);
+      const b = Math.min(to, end);
+      if (a >= b) continue;
+      if (a > pos) parts.push(text.slice(pos, a));
+      parts.push(<mark key={a} class="index-mark">{text.slice(a, b)}</mark>);
+      pos = b;
+    }
+    if (pos < end) parts.push(text.slice(pos, end));
+    return <p key={start} class={`index-line${isDonor ? ' donor' : ''}`} data-donor={isDonor ? '' : undefined}>
+      {parts}{isDonor && <span aria-hidden="true" class="lock-mark" />}
+    </p>;
+  })}</div>;
 }
 
 export function Review({ id, rows }: { id?: string; rows: WorkspaceRecords }) {
@@ -200,7 +221,7 @@ function ReviewCard({ card, object, previous, next }: {
         <div class="stack">
           <div class="card">
             <h2 class="title">{t('card_review.transcript')}</h2>
-            <MarkedTranscript text={card.transcript} fields={shown} />
+            <MarkedTranscript text={card.transcript} fields={shown} donor={marked} />
             {!approved && <Button aria-expanded={marking} onClick={() => setMarking(!marking)}>{t('card_review.mark_donor_line')}</Button>}
             {!approved && marking && <div class="stack">
               {lines.map((line, index) => line.trim() && <label key={index} class="check">

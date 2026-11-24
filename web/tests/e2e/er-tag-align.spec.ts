@@ -1,46 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import type { app } from '../../src/app/core';
+import { ER_ROLES, home, setup, theme } from './er-seed';
 
 // His point (24 Nov 2026): the number on a tag ran left into the ring and dot instead of lining up. On every screen with
 // a tag: the ring starts at or after the content edge, the ring, dot and number do not overlap, the number is centred on
 // the ring, and a name under a tag starts where the number starts (within 2 px).
-
-const intake: typeof import('../../../shared/fixtures/intake/box.json') = JSON.parse(
-  readFileSync(new URL('../../../shared/fixtures/intake/box.json', import.meta.url), 'utf8'),
-);
-const theme = JSON.parse(readFileSync(new URL('../../../shared/tables/theme.json', import.meta.url), 'utf8'));
-const ER_ROLES = ['hair', 'tag_paper', 'tag_ink', 'tag_device', 'duplicate', 'approved'];
-const home = (page: Page) => page.locator('[data-screen="S3"]');
-const review = (page: Page) => page.locator('[data-screen="S5"]');
-type FakeWindow = Window & { __shell: typeof app };
-
-async function setup(page: Page) {
-  await page.goto('/?fake=1&device=available#/setup');
-  await page.getByLabel('Workspace name').fill('East gallery');
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(home(page)).toBeVisible();
-  const cards = intake.cards.slice(0, 6);
-  await page.evaluate((examples) => {
-    const { demo } = (window as FakeWindow).__shell;
-    for (const card of examples) demo!.scripts.push({
-      match: card.fields.object_name.quote,
-      steps: [{ text: JSON.stringify({ ...card.fields, donor_present: card.donor_present }) }],
-    });
-  }, cards);
-  for (const card of cards) {
-    await home(page).getByRole('button', { name: 'Add cards', exact: true }).click();
-    const capture = page.locator('[data-screen="S4"]');
-    await capture.getByRole('button', { name: 'Type', exact: true }).click();
-    await capture.getByLabel('Card text').fill(card.transcript);
-    await capture.getByRole('button', { name: 'Save card' }).click();
-    await review(page).getByRole('button', { name: 'Find fields in card text' }).click();
-    await expect(review(page).getByLabel('Object name')).toHaveValue(card.fields.object_name.value);
-    await review(page).getByRole('button', { name: 'Approve card', exact: true }).click();
-    await expect(review(page).getByRole('button', { name: 'View sources' })).toBeVisible();
-    await page.getByRole('navigation').getByRole('button', { name: 'Home', exact: true }).click();
-  }
-}
 
 /** Faults on the screen's tags, and how many tags were measured. */
 function tagFaults(page: Page) {
@@ -78,7 +41,7 @@ function tagFaults(page: Page) {
       if (clear(getComputedStyle(dot).backgroundColor)) faults.push(`${label}: no dot colour`);
       const ringStyle = getComputedStyle(ring);
       if (parseFloat(ringStyle.borderLeftWidth) < 1 || clear(ringStyle.borderLeftColor)) faults.push(`${label}: no ring line`);
-      const name = tag.closest('.tagged')?.querySelector('.record-tag-name');
+      const name = tag.closest('.tagged, .ledger-row')?.querySelector('.record-tag-name');
       if (name) {
         const gap = textLeft(name) - nx;
         if (Math.abs(gap) > 2) faults.push(`${label}: name starts ${gap.toFixed(1)} px from the number`);

@@ -4,13 +4,12 @@ import { guarded } from '../app/core';
 import { exportCopy } from '../app/copy';
 import { deskRoutes, go, objectRoute } from '../app/route';
 import { csvForRegister, jsonForRegister } from '../logic/registerActions';
-import { Button, Field, t } from '../ui/parts';
+import { Button, Field, StatusPill, t } from '../ui/parts';
 import { useMedia } from '../ui/theme';
-import { RecordTag, TaggedName } from './S06Object';
+import { RecordTag } from './S06Object';
 
 const registerCss = `
 .register-wrap { overflow-wrap: anywhere; }
-.duplicate-records { border-inline-start: thin solid var(--wait-text); padding-inline-start: var(--gap); }
 .place-tree { padding-inline-start: var(--gap); }
 .register-record-button { padding-inline: var(--gap); }
 .register-print { display: none; }
@@ -109,14 +108,18 @@ export function Register({ rows, reviewOnly = false }: { rows: WorkspaceRecords;
     </div>
     <div class="register-screen-rows stack">
       {table.length === 0 ? <p>{empty}</p> : wide ? <RegisterTable columns={columns} rows={table} /> :
-        <ul class="list" aria-label={t('register.rows')}>{table.map(({ object, cells }) => <li key={object.id} class="card">
-          <button class="rowlink" onClick={() => go(objectRoute(object.id))}>
-            <span class="grow register-wrap">
-              <TaggedName number={object.number} name={object.name} />
+        // A ruled ledger: the rows sit in one card, divided by a hairline. Line 1 is the tag with the status beside it.
+        <ul class="ledger" aria-label={t('register.rows')}>{table.map(({ object, cells }) => <li key={object.id} class="ledger-item">
+          <button class="ledger-row" onClick={() => go(objectRoute(object.id))}>
+            <span class="tag-line">
+              <RecordTag number={object.number} />
+              <span class="tag-status"><span class="small">{columns[3]}</span>
+                <StatusPill tone={object.status === 'approved' ? 'ok' : 'plain'}>{cells[3]}</StatusPill></span>
             </span>
+            <span class="record-tag-name ledger-name register-wrap">{object.name}</span>
           </button>
-          <dl class="table-record register-wrap">{cells.slice(2).map((cell, index) =>
-            <div key={columns[index + 2]}><dt>{columns[index + 2]}</dt><dd>{cell}</dd></div>)}</dl>
+          <dl class="table-record register-wrap">{[2, 4].map((index) =>
+            <div key={columns[index]}><dt>{columns[index]}</dt><dd>{cells[index]}</dd></div>)}</dl>
         </li>)}</ul>}
     </div>
     <article class="register-print">

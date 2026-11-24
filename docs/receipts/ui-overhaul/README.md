@@ -17,3 +17,14 @@ content edge, the paper starts 4 under the ring, and the name starts where the n
 
 The headers, chips, tab bar and buttons in these pictures are still the old shell. They change when the kit's shared
 parts land.
+
+## Exhibit Relay parts (branch ui-er-parts)
+
+| Picture | What |
+| --- | --- |
+| parts-web-phone-light-S5-indexcard.png, parts-web-phone-dark-S5-indexcard.png | Review card: the card text as a ruled index card, the donor line tinted with a lock |
+| parts-web-phone-light-S11-ledger.png, parts-web-phone-dark-S11-ledger.png | Register: one ruled card, tag and status on one line |
+| parts-web-phone-light-S8-string.png, parts-web-phone-dark-S8-string.png | Duplicates: the tags on one string through their rings |
+
+Full page pictures: the fixed tab bar shows once, at the first screen height. Check: web/tests/e2e/er-ledger.spec.ts
+(red on main 018a9f5: 8 of 8 failed; green after).
