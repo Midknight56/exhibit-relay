@@ -11,6 +11,18 @@ final class RegisterWalkTests: XCTestCase {
 
   /// TAB-320: the same walk at the largest text on a 320 point screen. Every word and button on each screen
   /// stays inside the 320 points, so nothing is cut at the side.
+  /// After the tour, setup opens with its name field and a Start that waits for a name.
+  func testSetupOpensAfterTheTour() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-fresh", "-fakeModel", "-offline"]
+    app.launch()
+    let skip = app.buttons["Skip"]
+    if skip.waitForExistence(timeout: 5) { skip.tap() }
+    XCTAssertTrue(app.textFields["setup.name"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["setup.start"].isEnabled)
+    shot("S02 Setup")
+  }
+
   func testWalkFitsAt320PointsWithTheLargestText() {
     continueAfterFailure = false
     let app = XCUIApplication()
@@ -111,6 +123,8 @@ final class RegisterWalkTests: XCTestCase {
   private var suffixName = ""
 
   private func walk(_ app: XCUIApplication) {
+    XCTAssertTrue(app.buttons["workspace.add_cards"].waitForExistence(timeout: 5))
+    shot("S03 Home")
     tap("workspace.add_cards", in: app)
     tap("capture.type", in: app)
     let text = app.textViews["capture.card_text"]
