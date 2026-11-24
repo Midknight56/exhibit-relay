@@ -63,3 +63,8 @@ Every screen, light and dark, at a normal phone width and at 320 wide with text 
 Checked in these pictures: the header with Back and the status chips, serif titles, the Register file actions as rows
 in one card with a dashed edge when off, the Register status dropping whole under the tag on a narrow phone with large
 text (it was squeezed to "Sta tus" before the fix), and the Review title without a focus box.
+
+## Chip check and tour (branch chip-check)
+
+final/android/{393,320-text200}/{light,dark}/01-tour.png and 17-what-goes-up.png were retaken: the chosen chip
+shows a check icon (it was the letter v), and the tour's first page has no small app mark above its title, as on web.

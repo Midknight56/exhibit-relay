@@ -85,7 +85,6 @@ fun TourScreen(
         ) {
             when (card) {
                 0 -> {
-                    AppMark(size = 64.dp, modifier = Modifier.padding(bottom = Tokens.gap * 2))
                     Text(
                         text = S.tourCopy(1, title = true),
                         style = Type.title,

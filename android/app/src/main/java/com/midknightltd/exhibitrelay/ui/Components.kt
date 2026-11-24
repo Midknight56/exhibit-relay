@@ -554,11 +554,15 @@ fun <T> ChoiceRow(
                         .padding(horizontal = 14.dp, vertical = Tokens.inner),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = (if (chosen) "v  " else "") + title,
-                        style = Type.smallBold,
-                        color = if (chosen) Tokens.p.mainText else Tokens.p.text
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // The chosen chip: a check icon before its words (the state is also spoken as "selected").
+                        if (chosen) AppIcon("check", tint = Tokens.p.mainText, modifier = Modifier.testTag("chip-check"), size = 16.sp)
+                        Text(
+                            text = title,
+                            style = Type.smallBold,
+                            color = if (chosen) Tokens.p.mainText else Tokens.p.text
+                        )
+                    }
                 }
             }
         }
@@ -627,6 +631,6 @@ fun AppMark(size: Dp = 28.dp, modifier: Modifier = Modifier) {
     androidx.compose.foundation.Image(
         painter = androidx.compose.ui.res.painterResource(com.midknightltd.exhibitrelay.R.drawable.ic_launcher_foreground),
         contentDescription = null,
-        modifier = modifier.size(size),
+        modifier = modifier.size(size).testTag("app-mark"),
     )
 }
