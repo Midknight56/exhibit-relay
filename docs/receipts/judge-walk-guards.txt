@@ -1,0 +1,17 @@
+Judge walk guards switched off one at a time, 2026-11-23 22:27, at afa72d4. Each walk must FAIL with its guard off and PASS with it on.
+1. A typed value not on the card is refused (web/src/screens/S05Review.tsx, approve): FAILS with the guard off (proved)
+    stops at: > 30 |   await expect(words(page, 'That value does not match the words on the card.')).toBeVisible();
+2. An old list row with an unknown place is listed to fix (shared/logic/csv.ts): FAILS with the guard off (proved)
+    stops at: > 44 |   await expect(words(page, 'Rows ready to import: 2')).toBeVisible();
+3. Near same numbers (2026.14.3 and 2026-014-03) are grouped as duplicates (shared/logic/numbers.ts): FAILS with the guard off (proved)
+    stops at: > 163 |     await expect(button(page, /^Duplicates to check/)).toContainText('1');
+Guards back on:
+     4 passed (15.0s) 
+Android (Robolectric):
+4. Android: a typed value not on the card is refused (ui/ScreensReview.kt, Approve card): FAILS with the guard off (proved)
+    stops at: step 2 (a value not on the card): Condition (Text + InputText + EditableText contains 'That value does not match the words on the card.' (ignoreCase: true) as subst
+5. Android: near same numbers are grouped as duplicates (logic/Numbers.kt): FAILS with the guard off (proved)
+    stops at: step 8 (duplicates): Condition (Text + InputText + EditableText contains 'Similar numbers' (ignoreCase: true) as substring) still not satisfied after 2
+Android guards back on:
+    offlineWithNoModelATypedValueNotOnTheCardIsRefused PASS
+    twoCardsANearSameNumberADraftAShelfAndTheRegister PASS
