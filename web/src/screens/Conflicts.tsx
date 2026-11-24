@@ -2,12 +2,13 @@
 import { t, Button, Sheet } from '../ui/parts';
 import { app, useApp, refreshWaiting, kickSync } from '../app/core';
 import { keepLocal, takeCloud } from '../data/journal';
+import { ScreenHead } from '../ui/frame';
 
 export function Conflicts() {
   const s = useApp();
   const first = s.conflicts.find((c) => c.change.state === 'conflict');
   if (!first) return location.hash === '#/conflicts' ? (
-    <section data-screen="Conflicts" class="stack"><h1 class="title">{t('conflict.title')}</h1><p>{t('conflict.none')}</p></section>
+    <section data-screen="Conflicts" class="stack"><ScreenHead title={t('conflict.title')} /><p>{t('conflict.none')}</p></section>
   ) : null;
   const after = first.change.after as Record<string, unknown> | null;
   const name = (after?.name as string) ?? '';

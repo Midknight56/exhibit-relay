@@ -4,6 +4,7 @@ import { guarded } from '../app/core';
 import { deskRoutes, go } from '../app/route';
 import { importRegisterCsv, previewRegisterCsv } from '../logic/registerActions';
 import { Button, Field, t } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 
 const fields = ['number', 'name', 'description', 'place'] as const;
 type Column = typeof fields[number];
@@ -72,8 +73,7 @@ export function ImportRegister() {
   }
 
   return <section class="stack" data-screen="S12">
-    <h1 class="title">{t('import.title')}</h1>
-    <Button small class="backbtn" onClick={() => go(deskRoutes.register)}>{t('common.back')}</Button>
+    <ScreenHead title={t('import.title')} back={() => go(deskRoutes.register)} />
     <Field id="import-csv" label={t('import.choose_csv')}>
       <input id="import-csv" type="file" class="input" accept=".csv,text/csv" disabled={busy}
         onChange={(event) => {

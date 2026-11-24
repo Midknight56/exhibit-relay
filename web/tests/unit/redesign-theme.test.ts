@@ -64,3 +64,14 @@ it('the new text pairs meet 4.5 to 1 in both modes', () => {
     }
   }
 });
+
+// The lead's 24 Nov 2026 look: the Approved chip's dot was almost invisible (device green on the pale chip fill).
+// A status dot is a graphic, so it needs 3 to 1 against the chip fill (raised), light and dark.
+it('the Approved chip dot uses the approved colour, at 3 to 1 on the chip fill', () => {
+  const css = readFileSync(new URL('../../src/ui/er.css', import.meta.url), 'utf8');
+  expect(css).toMatch(/\.status-pill\.ok \.dot \{ background: var\(--approved/);
+  for (const mode of ['light', 'dark'] as const) {
+    const ratio = contrast(palette[mode].approved, palette[mode].raised);
+    expect(ratio, `${mode} approved on raised is ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(3);
+  }
+});

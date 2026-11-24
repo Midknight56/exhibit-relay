@@ -7,6 +7,7 @@ import { csvForRegister, jsonForRegister } from '../logic/registerActions';
 import { Button, Field, StatusPill, t } from '../ui/parts';
 import { useMedia } from '../ui/theme';
 import { RecordTag } from './S06Object';
+import { ScreenHead } from '../ui/frame';
 
 const registerCss = `
 .register-wrap { overflow-wrap: anywhere; }
@@ -86,8 +87,7 @@ export function Register({ rows, reviewOnly = false }: { rows: WorkspaceRecords;
 
   return <section class="stack" data-screen="S11">
     <div class="register-controls stack">
-      <h1 class="title">{title}</h1>
-      <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
+      <ScreenHead title={title} back={() => go('home')} />
       <div class="row-btns">
         {reviewOnly ? <Button onClick={() => go(deskRoutes.register)}>{t('register.title')}</Button> : <>
           <Button onClick={() => go(deskRoutes.import)}>{t('import.title')}</Button>

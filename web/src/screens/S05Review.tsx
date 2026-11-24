@@ -12,6 +12,7 @@ import { usePhotoUrl } from '../data/registerView';
 import { cardFields, type FieldName, lineBreaks, transcriptLines } from '../logic/desk';
 import { Button, Field, Reading, SourceChip, t } from '../ui/parts';
 import { useMedia } from '../ui/theme';
+import { ScreenHead } from '../ui/frame';
 
 function MarkedTranscript({ text, fields, donor }: { text: string; fields: CardRecord['fields']; donor: string[] }) {
   const ranges: [number, number][] = [];
@@ -67,7 +68,7 @@ export function Review({ id, rows }: { id?: string; rows: WorkspaceRecords }) {
   const waiting = rows.cards.filter((row) => row.state !== 'approved');
   return (
     <section data-screen="S5" class="stack">
-      <h1 class="title">{t('card_review.title')}</h1>
+      <ScreenHead title={t('card_review.title')} />
       {waiting.length === 0 ? <p>{t('card_review.empty')}</p> : (
         <ul class="list">
           {waiting.map((row) => <li key={row.id}>
@@ -86,7 +87,6 @@ function ReviewCard({ card, object, previous, next }: {
 }) {
   const wide = useMedia('wide');
   const photo = usePhotoUrl(card.photo_local_id);
-  const title = useRef<HTMLHeadingElement>(null);
   const running = useRef<AbortController | undefined>(undefined);
   const writing = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -106,7 +106,10 @@ function ReviewCard({ card, object, previous, next }: {
   const nameError = nameLength > objectSchema.properties.name.maxLength ? t('reason.name_too_long') : undefined;
 
   useEffect(() => {
-    title.current?.focus();
+    // Focus the screen title (ScreenHead draws it): a keyboard user starts at the top of the card.
+    const heading = document.querySelector<HTMLElement>('[data-screen="S5"] [data-head-title]');
+    heading?.setAttribute('tabindex', '-1');
+    heading?.focus();
     return () => running.current?.abort();
   }, []);
   useEffect(() => {
@@ -208,7 +211,7 @@ function ReviewCard({ card, object, previous, next }: {
   const shown = approved ? card.fields : fields;
   return (
     <section data-screen="S5" class="stack">
-      <h1 class="title" ref={title} tabIndex={-1}>{t('card_review.title')}</h1>
+      <ScreenHead title={t('card_review.title')} />
       {(previous || next) && <div class="row-btns">
         <Button disabled={!previous || writing.current} onClick={() => previous && go(cardRoute(previous))}>{t('common.back')}</Button>
         <Button disabled={!next || writing.current} onClick={() => next && go(cardRoute(next))}>{t('common.next')}</Button>

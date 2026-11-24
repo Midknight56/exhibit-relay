@@ -28,3 +28,13 @@ parts land.
 
 Full page pictures: the fixed tab bar shows once, at the first screen height. Check: web/tests/e2e/er-ledger.spec.ts
 (red on main 018a9f5: 8 of 8 failed; green after).
+
+## The kit frame (branch kit-frame)
+
+| Picture | What |
+| --- | --- |
+| frame-web-phone-{light,dark}-{S3-home,S11-register,S6-object,S19-more,S22-ledger}.png | Web: the two-row header (Back or the app name, with the two chips and their icons), the large title, the tab bar with icons |
+| walk-android-light/step-1.png to step-14.png, walk-android-dark/step-1.png to step-14.png | Android: the whole judge walk, light and dark |
+
+Still to come on Android: the index card, the ruled Register list and the Duplicates string (web has them), and the More
+rows as list rows.

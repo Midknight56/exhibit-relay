@@ -2,8 +2,9 @@
 import { render } from 'preact';
 import 'virtual:app-theme.css';
 import './ui/tokens.css';
+import './app/fonts.css'; // Exhibit Relay's fonts (bundled): Newsreader, Public Sans, Courier Prime
 import 'virtual:er-colours.css';
-import './ui/er.css'; // Exhibit Relay's fonts (bundled), colours and the number tag
+import './ui/er.css'; // Exhibit Relay's colours, the number tag, the index card, the ledger and the string
 import './ui/tapGuard';
 import { start } from './app/core';
 import { t } from './app/copy';

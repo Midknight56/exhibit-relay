@@ -3,13 +3,14 @@ import { cardRoute, go } from '../app/route';
 import { cardFields, recordSources } from '../logic/desk';
 import { Button, t } from '../ui/parts';
 import { RecordTag } from './S06Object';
+import { ScreenHead } from '../ui/frame';
 
 export function Source({ id, rows }: { id?: string; rows: WorkspaceRecords }) {
   const object = rows.objects.find((row) => row.id === id);
   const sources = object && recordSources(object, rows.cards);
   return (
     <section data-screen="S7" class="stack">
-      <h1 class="title">{t('source.title')}</h1>
+      <ScreenHead title={t('source.title')} />
       {object && sources ? <>
         <div><RecordTag number={object.number} /></div>
         <dl class="stack list">

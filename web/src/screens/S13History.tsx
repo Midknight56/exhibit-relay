@@ -3,6 +3,7 @@ import type { WorkspaceRecords } from '@shared/logic/records';
 import { savedText, time } from '../app/format';
 import { deskRoutes, go } from '../app/route';
 import { Button, Field, t } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 
 const actions: Readonly<Record<string, string>> = {
   approve: 'object.approve', approve_description: 'object.approve', link_card: 'object.link_card',
@@ -27,8 +28,7 @@ export function History({ rows, initial }: { rows: WorkspaceRecords; initial?: s
     .sort((left, right) => right.at.localeCompare(left.at) || left.id.localeCompare(right.id));
 
   return <section class="stack" data-screen="S13">
-    <h1 class="title">{t('history.title')}</h1>
-    <Button small class="backbtn" onClick={() => go(deskRoutes.register)}>{t('common.back')}</Button>
+    <ScreenHead title={t('history.title')} back={() => go(deskRoutes.register)} />
     <Field id="history-record" label={t('history.filter_by_record')}>
       <select id="history-record" class="input" value={record} onChange={(event) => setRecord(event.currentTarget.value)}>
         <option value="">{t('history.list')}</option>

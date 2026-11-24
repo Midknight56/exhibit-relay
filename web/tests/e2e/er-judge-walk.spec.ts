@@ -232,7 +232,7 @@ test('a judge can follow the web walk from the tour to More', async ({ page }, i
     await expect(main(page).getByText('Done', { exact: false }).first()).toBeVisible();
   });
   await step(13, 'Export the register', async (picture) => {
-    await press('Back');
+    await page.locator('header.topbar').getByRole('button', { name: 'Back', exact: true }).click(); // Back sits in header row 1 (kit frame)
     await check('Register');
     await expect(button(page, row(walk.newNumber))).toBeVisible();
     const [download] = await Promise.all([page.waitForEvent('download'), press('Export CSV')]);
@@ -254,9 +254,9 @@ test('a judge can follow the web walk from the tour to More', async ({ page }, i
     await press('What goes up');
     await check('What goes up');
     await picture();
-    await press('Back');
+    await page.locator('header.topbar').getByRole('button', { name: 'Back', exact: true }).click(); // Back sits in header row 1 (kit frame)
     await press('Ledger');
     await check('Ledger');
-    await press('Back');
+    await page.locator('header.topbar').getByRole('button', { name: 'Back', exact: true }).click(); // Back sits in header row 1 (kit frame)
   });
 });

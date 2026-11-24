@@ -3,13 +3,13 @@ import type { WorkspaceRecords } from '@shared/logic/records';
 import { go, objectRoute } from '../app/route';
 import { Button, t } from '../ui/parts';
 import { TaggedName } from './S06Object';
+import { ScreenHead } from '../ui/frame';
 
 export function Unknowns({ rows }: { rows: WorkspaceRecords }) {
   const proof = checkObjectProof(rows.cards, rows.places);
   const missing = rows.objects.map((object) => ({ object, kinds: proof(object) })).filter(({ kinds }) => kinds.length);
   return <section class="stack" data-screen="S10">
-    <h1 class="title">{t('unknowns.title')}</h1>
-    <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
+    <ScreenHead title={t('unknowns.title')} back={() => go('home')} />
     {missing.length ? <ul class="list stack-s" aria-label={t('unknowns.list')}>
       {missing.map(({ object, kinds }) => <li key={object.id} class="card stack-s register-wrap">
         <TaggedName number={object.number} name={object.name} />

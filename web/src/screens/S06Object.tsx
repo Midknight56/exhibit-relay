@@ -4,6 +4,7 @@ import { guarded } from '../app/core';
 import { cardRoute, deskRoutes, go, sourceRoute } from '../app/route';
 import { approveDescription, approveObject, linkCard, requestDescription } from '../logic/registerActions';
 import { Button, Field, Reading, StatusPill, t } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 
 /** The number on a manila tag with its string ring (er.css). The whole tag starts at the content edge. */
 export function RecordTag({ number, duplicate = false }: { number: string; duplicate?: boolean }) {
@@ -27,8 +28,7 @@ export function TaggedName({ number, name, duplicate = false, heading = false }:
 export function ObjectScreen({ id, rows }: { id?: string; rows: WorkspaceRecords }) {
   const object = rows.objects.find((row) => row.id === id);
   return <section class="stack" data-screen="S6">
-    <h1 class="title">{t('object.title')}</h1>
-    <Button small class="backbtn" onClick={() => go(deskRoutes.register)}>{t('common.back')}</Button>
+    <ScreenHead title={t('object.title')} back={() => go(deskRoutes.register)} />
     {object ? <ObjectDetails key={object.id} object={object} rows={rows} /> : <p>{t('object.empty')}</p>}
   </section>;
 }

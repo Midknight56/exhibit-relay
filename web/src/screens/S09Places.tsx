@@ -4,6 +4,7 @@ import { guarded } from '../app/core';
 import { go } from '../app/route';
 import { addPlace, assignPlace, reparentPlace } from '../logic/registerActions';
 import { Button, Field, t } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 
 const placeError = new Set(['invalid_label', 'unknown_place', 'place_loop', 'revision_limit']);
 
@@ -76,8 +77,7 @@ export function Places({ rows }: { rows: WorkspaceRecords }) {
   }
 
   return <section class="stack" data-screen="S9">
-    <h1 class="title">{t('locations.title')}</h1>
-    <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
+    <ScreenHead title={t('locations.title')} back={() => go('home')} />
     <section class="card stack-s">
       <h2 class="flush">{t('locations.tree')}</h2>
       {places.length ? <PlaceTree places={places} /> : <p class="flush">{t('locations.empty')}</p>}

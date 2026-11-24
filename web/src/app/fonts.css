@@ -1,0 +1,12 @@
+/* Exhibit Relay's fonts, bundled with the app (SIL OFL 1.1, listed in NOTICE). Loaded after ui/tokens.css. */
+@font-face { font-family: 'Newsreader'; font-style: normal; font-weight: 500 600; font-display: swap; src: url('../ui/fonts/newsreader-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Public Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('../ui/fonts/publicsans-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Courier Prime'; font-style: normal; font-weight: 400; font-display: swap; src: url('../ui/fonts/courierprime-400-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Courier Prime'; font-style: normal; font-weight: 700; font-display: swap; src: url('../ui/fonts/courierprime-700-latin.woff2') format('woff2'); }
+
+:root {
+  --serif: 'Newsreader', Georgia, serif;
+  --font: 'Public Sans', system-ui, sans-serif;
+  --type: 'Courier Prime', 'Courier New', monospace;
+  --mono: var(--type);
+}

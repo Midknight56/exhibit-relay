@@ -6,6 +6,7 @@ import { go, objectRoute } from '../app/route';
 import { duplicateReview, resolveDuplicate, returnedCandidates, type Candidate, type DuplicateAction } from '../logic/registerActions';
 import { Button, Field, t } from '../ui/parts';
 import { TaggedName } from './S06Object';
+import { ScreenHead } from '../ui/frame';
 
 export function Duplicates({ rows }: { rows: WorkspaceRecords }) {
   const { jobs } = useApp();
@@ -27,8 +28,7 @@ export function Duplicates({ rows }: { rows: WorkspaceRecords }) {
     }
   }
   return <section class="stack" data-screen="S8">
-    <h1 class="title">{t('duplicates.title')}</h1>
-    <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
+    <ScreenHead title={t('duplicates.title')} back={() => go('home')} />
     <Button disabled={busy || approved.length < 2 || !!pending?.approved} onClick={() => void compare()}>
       {t('up.feature_f5_pairs')}
     </Button>
