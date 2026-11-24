@@ -346,14 +346,16 @@ struct ScreenFrame<Content: View, Bar: View>: View {
   var title: String
   var close: (() -> Void)?
   var closeLabel: String
+  var titleId: String?
   @ViewBuilder var content: () -> Content
   @ViewBuilder var bar: () -> Bar
 
-  init(title: String, close: (() -> Void)? = nil, closeLabel: String = S.t("common.close"),
+  init(title: String, close: (() -> Void)? = nil, closeLabel: String = S.t("common.close"), titleId: String? = nil,
        @ViewBuilder content: @escaping () -> Content, @ViewBuilder bar: @escaping () -> Bar) {
     self.title = title
     self.close = close
     self.closeLabel = closeLabel
+    self.titleId = titleId
     self.content = content
     self.bar = bar
   }
@@ -362,6 +364,7 @@ struct ScreenFrame<Content: View, Bar: View>: View {
     VStack(spacing: T.space.none) {
       HStack(spacing: T.gap) {
         Text(title).font(T.title).foregroundStyle(T.p.text).accessibilityAddTraits(.isHeader)
+          .accessibilityIdentifier(titleId ?? title)
         Spacer(minLength: 0)
         if let close { Button(closeLabel, action: close).buttonStyle(QuietButtonStyle()) }
       }
@@ -381,8 +384,8 @@ struct ScreenFrame<Content: View, Bar: View>: View {
 }
 
 extension ScreenFrame where Bar == EmptyView {
-  init(title: String, close: (() -> Void)? = nil, closeLabel: String = S.t("common.close"), @ViewBuilder content: @escaping () -> Content) {
-    self.init(title: title, close: close, closeLabel: closeLabel, content: content, bar: { EmptyView() })
+  init(title: String, close: (() -> Void)? = nil, closeLabel: String = S.t("common.close"), titleId: String? = nil, @ViewBuilder content: @escaping () -> Content) {
+    self.init(title: title, close: close, closeLabel: closeLabel, titleId: titleId, content: content, bar: { EmptyView() })
   }
 }
 

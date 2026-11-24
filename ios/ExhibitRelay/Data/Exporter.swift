@@ -24,18 +24,27 @@ enum Exporter {
 extension AppModel {
   func copyJSON() -> JSONValue? {
     guard let record = store.records["workspace/\(Self.workspaceId)"], validWorkspace(record) else { return nil }
-    return .object([
+    var copy: [String: JSONValue] = [
       "format": .string(Exporter.format), "version": .number(1),
       "app_version": .string(AppInfo.version), "made_on": .string(today()),
       "workspace": record,
-    ])
+    ]
+    if let register = registerCopyJSON() {
+      copy["register"] = register
+      copy["register_sha256"] = .string(Self.sha(register.serialized()))
+    }
+    return .object(copy)
   }
 
   func makeArchive() -> URL? {
     act("archive", ["action": "save"], {
       guard let copy = copyJSON() else { return nil }
       let url = exportFolder.appending(path: "exhibit-relay-\(today()).json")
-      do { try Exporter.write(copy, to: url); return url } catch { return nil }
+      do {
+        try Exporter.write(copy, to: url)
+        log("copy_save")
+        return url
+      } catch { return nil }
     }) { $0 == nil ? "failed" : "success" }
   }
 }

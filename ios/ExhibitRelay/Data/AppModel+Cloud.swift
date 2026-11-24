@@ -70,6 +70,7 @@ extension AppModel {
     let text: String
     /// Pictures that go up with the text. The send sheet shows each one, and Send waits for the image tick.
     var files: [FilePart] = []
+    var allowOffline = false
   }
 
   func recordSend(_ request: SendRequest) -> Bool {
