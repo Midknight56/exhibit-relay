@@ -16,6 +16,10 @@ nonisolated enum TagMetrics {
   static let ringLine: CGFloat = 1.5
   static let ringLineDuplicate: CGFloat = 2
 
+  /// The role behind the ring's stroke where the ring overlaps the paper. The paper itself, or a punched hole in the
+  /// colour of the surface.
+  static let ringBackingRole = "surface"
+
   /// Where the number starts, from the ring's left edge: 4 + 16 + 7 + 8 = 35.
   static var numberInset: CGFloat { ring - underRing + padLead + dot + dotGap }
 }
@@ -74,7 +78,7 @@ struct TagView: View {
   private var ring: some View {
     Circle()
       .strokeBorder(duplicate ? T.p.duplicate : T.p.line, lineWidth: duplicate ? TagMetrics.ringLineDuplicate : TagMetrics.ringLine)
-      .background(Circle().fill(duplicate ? T.p.surface : .clear))
+      .background(Circle().fill(T.p.surface))
       .frame(width: TagMetrics.ring, height: TagMetrics.ring)
       .modifier(TagProbe(id: "tag.ring"))
       .accessibilityHidden(true)
@@ -91,13 +95,13 @@ struct TagView: View {
   }
 }
 
-/// The tag test screen reads each part's frame by id; no other screen exposes them.
-private struct TagProbe: ViewModifier {
+/// The tag and row test screens read each part's frame by id; no other screen exposes them.
+struct TagProbe: ViewModifier {
   let id: String
 
   func body(content: Content) -> some View {
     #if DEBUG
-    if ShellTestScenario.launched == .tagRows {
+    if ShellTestScenario.launched == .tagRows || ShellTestScenario.launched == .rowRows {
       content.accessibilityElement(children: .ignore).accessibilityIdentifier(id).accessibilityLabel(id)
     } else {
       content

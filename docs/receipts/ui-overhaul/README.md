@@ -104,17 +104,23 @@ Android files, with their licences); the brass dark palette; the accession tag; 
 the donor line tinted and locked; two tags on one string; the Register as one ruled list with the status as a chip, and
 its file actions as rows.
 
-Checks: `FontTests` (red first: 13 issues) and `TagAlignmentTests` (red first: 4 of 4 failed) in the iPhone targets.
+Checks: `FontTests` (red first: 13 issues), `TagAlignmentTests` (red first: 4 of 4 failed), `SectionTitleTests`,
+`TagRingTests` (the ring on its backing, 3 to 1, light and dark), `ReviewScreenTests` and `RegisterLayoutTests` in the
+iPhone targets. All were red before the fix.
 The tag rules are the web and Android ones: the ring at the content edge, the paper 4 in, the number on the ring's centre
 line, the name 35 in and within 2 pt of the number.
 
 What differs from the board, on purpose:
 
-- The header's lead is Close on the first register screen and Back on the deeper ones, with Close kept beside Back (the
-  register's walk taps it).
-- The Review card has no filled Approve on a proposed field: the build approves a field only after Edit, and approving a
-  card needs no new control. The field cards show Proposed and Edited as chips.
-- The Object record keeps its editable Number, Object name and Description fields under the tag, and shows Move beside View
-  sources (the board shows History there; History is a Register button).
+- The donor line shows at the end of the card text, with its tint and lock. Marking a donor line takes it out of the
+  card text and keeps it on the phone, so its place in the card is not kept.
+- The hint "Tab moves to the next control. Enter approves the field in focus." is not on the iPhone: it has no keyboard
+  focus ring to explain.
+- On a proposed field, Approve saves the field as proposed, which is what Edit then Approve does with the words
+  unchanged (the same `reviewField` call). The seed for these pictures runs Find fields (`-findFields`).
+- The header's lead is Back everywhere. On the register's first screen it closes the register; on deeper screens Close is
+  kept beside Back (the register walk taps it).
+- The Object record keeps its editable Number, Object name and Description fields under the tag, and shows Move beside
+  View sources (the board shows History there; History is a Register button).
 - The Home and More tabs keep the kit's mark in the header until the app icon branch lands.
-
+- Tapping a tab on the Register or the Object record leaves the register for that tab.

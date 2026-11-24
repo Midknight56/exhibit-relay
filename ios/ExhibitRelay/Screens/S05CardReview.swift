@@ -34,6 +34,12 @@ struct CardReviewScreen: View {
         }
       }
     }
+    #if DEBUG
+    .task {
+      // A test launch can run Find fields on the open card, so the proposed state is on screen.
+      if ProcessInfo.processInfo.arguments.contains("-findFields"), let cardId { await propose(cardId) }
+    }
+    #endif
     .sheet(item: $send) { request in
       SendSheet(request: request, onSend: {
         send = nil
@@ -49,22 +55,26 @@ struct CardReviewScreen: View {
     return VStack(alignment: .leading, spacing: T.gap) {
       if card.state == .approved {
         ChipView(text: S.t("card_review.approved"), kind: .device)
-      } else {
-        RegisterButton("up.feature_f2_fields") { Task { await propose(card.id) } }
-          .disabled(working)
-        if working { ProgressView(S.t("capture.reading")) }
-        if proposal != nil {
-          Text(S.t("card_review.proposal")).font(T.bodyBold).accessibilityIdentifier("card_review.proposal")
-        }
       }
       if let issue { ErrorLine(text: S.t(issue)) }
+      // The board's order: the picture, the card text, then the Fields heading with Find fields under it.
       layout {
-        picture(card)
         VStack(alignment: .leading, spacing: T.gap) {
+          picture(card)
           transcript(card)
+        }
+        VStack(alignment: .leading, spacing: T.gap) {
           HStack(spacing: T.gap) {
             SectionTitle(S.t("card_review.fields"))
             if let side = proposal?.side, side != .typed { SourceChip(side: side == .device ? .device : .cloud) }
+          }
+          if card.state != .approved {
+            RegisterButton("up.feature_f2_fields", icon: T.icon.search) { Task { await propose(card.id) } }
+              .disabled(working)
+            if working { ProgressView(S.t("capture.reading")) }
+            if proposal != nil {
+              Text(S.t("card_review.proposal")).font(T.bodyBold).accessibilityIdentifier("card_review.proposal")
+            }
           }
           ForEach(RegisterField.allCases, id: \.self) { field in
             fieldRow(field, card: card)
@@ -86,8 +96,17 @@ struct CardReviewScreen: View {
         Image(uiImage: photo).resizable().scaledToFit()
           .frame(maxHeight: T.size.photoPreview)
           .accessibilityLabel(S.t("card_review.picture"))
+          .accessibilityIdentifier("card_review.picture_box")
       } else {
-        Text(S.t("card_review.no_picture")).font(T.small).foregroundStyle(T.p.secondText)
+        // No picture: a dashed box with its icon and the words.
+        Label { Text(S.t("card_review.no_picture")).font(T.small) } icon: { SymbolIcon(T.icon.image) }
+          .foregroundStyle(T.p.secondText)
+          .padding(T.gap)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(RoundedRectangle(cornerRadius: T.radius.field).fill(T.p.surface))
+          .overlay(RoundedRectangle(cornerRadius: T.radius.field).strokeBorder(T.p.line, style: StrokeStyle(lineWidth: T.stroke.hairline, dash: T.stroke.dash)))
+          .accessibilityElement(children: .combine)
+          .accessibilityIdentifier("card_review.picture_box")
       }
     }
   }
@@ -184,10 +203,29 @@ struct CardReviewScreen: View {
             Text(field.quote).font(T.typed).foregroundStyle(T.p.secondText)
           }
           if card.state != .approved {
-            RegisterButton("card_review.edit", id: "card_review.edit.\(key.rawValue)", icon: T.icon.edit) {
+            let editButton = RegisterButton("card_review.edit", id: "card_review.edit.\(key.rawValue)", icon: T.icon.edit) {
               value = field.value
               quote = field.quote
               edit = key
+            }
+            if proposed {
+              // Approve does what Edit then Approve does with the words unchanged: it saves the field as proposed.
+              ButtonPair {
+                editButton
+              } second: {
+                Button {
+                  if app.reviewField(key, value: field.value, quote: field.quote, on: card.id) {
+                    edited.insert(key)
+                    refused.remove(key)
+                  } else {
+                    refused.insert(key)
+                  }
+                } label: { Label { Text(S.t("card_review.approve")) } icon: { SymbolIcon(T.icon.check) } }
+                .buttonStyle(.sandbag)
+                .accessibilityIdentifier("card_review.approve.\(key.rawValue)")
+              }
+            } else {
+              editButton
             }
           }
         }

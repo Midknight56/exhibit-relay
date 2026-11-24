@@ -1,4 +1,5 @@
 #if DEBUG
+import ExhibitRelayLogic
 import HybridKit
 import HybridKitTesting
 import SwiftUI
@@ -9,6 +10,8 @@ enum ShellTestScenario: String {
   case unknownSource, deviceSource, cloudSource, topBars, imageSend, tabLayout
   /// Two tags on their own screen, for the tag alignment test.
   case tagRows
+  /// Two register rows on their own screen, for the status on the tag's line.
+  case rowRows
   /// A card, an approved record, a near duplicate and a third record: what the board's four screens show.
   case boardData
 
@@ -19,6 +22,12 @@ enum ShellTestScenario: String {
   static var launched: Self? {
     guard Launch.fresh else { return nil }
     return Launch.value("-uiTest").flatMap(Self.init(rawValue:))
+  }
+
+  /// A register record made only to be drawn.
+  static func sampleRow(number: String, name: String, status: ObjectStatus) -> ObjectRecord {
+    ObjectRecord(id: number, number: number, name: name, description: "", descriptionState: .none, status: status,
+                 cardIds: [], placeId: nil, unknowns: nil, createdAt: "", updatedAt: "", revision: 1)
   }
 
   func prepare(_ app: AppModel) -> AppModel {
@@ -32,8 +41,8 @@ enum ShellTestScenario: String {
       app.startWorkspace(name: "Studio", fields: WorkspaceSample.fields)
       if let card = app.captureCard("2026.14.3\nBrass ship compass\nReceived 20 November 2026\nGiven by Ada Moreau\nShelf B2") {
         Self.boardCard = card
-        _ = app.reviewField(.number, value: "2026.14.3", quote: "2026.14.3", on: card)
-        _ = app.reviewField(.objectName, value: "Brass ship compass", quote: "Brass ship compass", on: card)
+        // The donor line is marked, so the card shows its tint and lock.
+        _ = app.markDonorLine("Given by Ada Moreau", on: card)
       }
       if let first = app.addObject(number: "2026.14.3", name: "Brass ship compass") {
         Self.boardObject = first
@@ -60,7 +69,7 @@ enum ShellTestScenario: String {
       app.remoteFresh = true
       app.answerEligibility(adult: true, country: app.cloudCountries.first)
       app.setCloudHelp(true)
-    case .finishTour, .clashCard, .topBars, .tagRows:
+    case .finishTour, .clashCard, .topBars, .tagRows, .rowRows:
       break
     }
     return app
@@ -120,6 +129,14 @@ enum ShellTestScenario: String {
       RootView()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("test.tabs.viewport")
+    case .rowRows:
+      ListCard {
+        RegisterRowContent(object: Self.sampleRow(number: "2026.14.3", name: "Brass ship compass", status: .approved))
+        RegisterRowContent(object: Self.sampleRow(number: "2025.3.1", name: "Tin lantern", status: .reviewed))
+      }
+      .padding(T.edge)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background(T.p.background)
     case .tagRows:
       // The content edge is the left of an empty marker; the tags sit at it, as on a screen.
       VStack(alignment: .leading, spacing: T.gap) {

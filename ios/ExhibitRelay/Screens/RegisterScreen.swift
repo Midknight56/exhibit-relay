@@ -36,6 +36,8 @@ struct RegisterScreen: View {
 struct RegisterFrame<Content: View>: View {
   @Environment(Nav.self) private var nav
   let title: String
+  /// The tab bar under the screen, as the board shows on the Object record and the Register.
+  var tabBar = false
   @ViewBuilder var content: () -> Content
 
   var body: some View {
@@ -43,9 +45,15 @@ struct RegisterFrame<Content: View>: View {
     let deeper = nav.registerPath.count > 1
     let lead: () -> Void = deeper ? { nav.back() } : { nav.close() }
     let extra: (() -> Void)? = deeper ? { nav.close() } : nil
-    ScreenFrame(title: S.t(title), close: lead, closeLabel: S.t(deeper ? "common.back" : "common.close"), titleId: title,
+    ScreenFrame(title: S.t(title), close: lead, closeLabel: S.t("common.back"), titleId: title,
                 closeId: deeper ? "register.back" : "register.close", alsoClose: extra, alsoCloseId: "register.close") {
       content()
+    }
+    .safeAreaInset(edge: .bottom, spacing: T.space.none) {
+      if tabBar {
+        // A tap on a tab leaves the register for that tab.
+        BottomBar(tab: Binding(get: { nav.tab }, set: { nav.tab = $0; nav.close() }))
+      }
     }
   }
 }
@@ -54,20 +62,28 @@ struct RegisterButton: View {
   let key: String
   var id: String?
   var icon: String?
+  /// Tight padding and a small gap after the icon, for three buttons in one row.
+  var compact = false
   var action: () -> Void
 
-  init(_ key: String, id: String? = nil, icon: String? = nil, action: @escaping () -> Void) {
+  init(_ key: String, id: String? = nil, icon: String? = nil, compact: Bool = false, action: @escaping () -> Void) {
     self.key = key
     self.id = id
     self.icon = icon
+    self.compact = compact
     self.action = action
   }
 
   var body: some View {
     Button(action: action) {
-      if let icon { Label { Text(S.t(key)) } icon: { SymbolIcon(icon) } } else { Text(S.t(key)) }
+      if let icon {
+        HStack(spacing: compact ? T.space.tight : T.space.cozy) {
+          SymbolIcon(icon, scale: compact ? T.iconSize.chip : 1)
+          Text(S.t(key))
+        }
+      } else { Text(S.t(key)) }
     }
-      .buttonStyle(.sandbagSecond)
+      .buttonStyle(SandbagButtonStyle(kind: .second, compact: compact))
       .accessibilityIdentifier(id ?? key)
   }
 }
@@ -85,49 +101,57 @@ struct RegisterEditor: View {
   }
 }
 
-/// A register row: the number on its tag, the status as a chip with a word and an icon, the object name, and the
-/// description. Rows sit in one ruled list.
+/// A register row: the number on its tag with the status on the same line, the object name, and the description.
+/// Rows sit in one ruled list.
 struct RegisterObjectLink: View {
   @Environment(Nav.self) private var nav
   let object: ObjectRecord
 
   var body: some View {
-    Button { nav.show(.object(object.id)) } label: {
-      VStack(alignment: .leading, spacing: T.space.snug) {
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: T.gap) { TagView(number: object.number, name: object.name); Spacer(minLength: 0); status(stacked: false) }
-          VStack(alignment: .leading, spacing: T.space.snug) { TagView(number: object.number, name: object.name); status(stacked: false) }
-          VStack(alignment: .leading, spacing: T.space.snug) { TagView(number: object.number, name: object.name); status(stacked: true) }
-        }
-        if !object.description.isEmpty {
-          Text(S.t("field.description")).font(T.smallBold).foregroundStyle(T.p.secondText)
-          Text(object.description).font(T.body).foregroundStyle(T.p.text).multilineTextAlignment(.leading)
-            .padding(.leading, TagMetrics.numberInset)
-        }
+    Button { nav.show(.object(object.id)) } label: { RegisterRowContent(object: object) }
+      .buttonStyle(.plain)
+      .accessibilityElement(children: .ignore)
+      .accessibilityAddTraits(.isButton)
+      .accessibilityLabel(RegisterRowContent.label(object))
+      .accessibilityIdentifier("object.\(object.id)")
+  }
+}
+
+struct RegisterRowContent: View {
+  let object: ObjectRecord
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: T.space.snug) {
+      // The tag and the status share a line; at the largest text the status drops under the tag, and its word over it.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: T.gap) { TagView(number: object.number); Spacer(minLength: 0); status(stacked: false) }
+        VStack(alignment: .leading, spacing: T.space.snug) { TagView(number: object.number); status(stacked: false) }
+        VStack(alignment: .leading, spacing: T.space.snug) { TagView(number: object.number); status(stacked: true) }
       }
-      .padding(.horizontal, T.edge)
-      .padding(.vertical, T.gap)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .contentShape(Rectangle())
+      Text(object.name).font(T.objectName).foregroundStyle(T.p.text).multilineTextAlignment(.leading)
+        .padding(.leading, TagMetrics.numberInset)
+      if !object.description.isEmpty {
+        Text(S.t("field.description")).font(T.label).foregroundStyle(T.p.text)
+        Text(object.description).font(T.body).foregroundStyle(T.p.text).multilineTextAlignment(.leading)
+          .padding(.leading, TagMetrics.numberInset)
+      }
     }
-    .buttonStyle(.plain)
-    .accessibilityElement(children: .ignore)
-    .accessibilityAddTraits(.isButton)
-    .accessibilityLabel(label)
-    .accessibilityIdentifier("object.\(object.id)")
+    .padding(.horizontal, T.edge)
+    .padding(.vertical, T.gap)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .contentShape(Rectangle())
   }
 
   private var statusWord: String { S.t("object.\(object.status.rawValue)") }
 
   /// The number, the status, the name and the description, in the order the board lists them.
-  private var label: String {
-    var parts = [S.t("object.number_tag", ["number": object.number]), S.t("object.status"), statusWord, object.name]
+  static func label(_ object: ObjectRecord) -> String {
+    var parts = [S.t("object.number_tag", ["number": object.number]), S.t("object.status"), S.t("object.\(object.status.rawValue)"), object.name]
     if !object.description.isEmpty { parts += [S.t("field.description"), object.description] }
     return parts.joined(separator: " · ")
   }
 
-  /// "Status" and the status as a chip: green and a check circle when approved, sky and an eye when reviewed. At the
-  /// largest text the word goes over the chip.
+  /// "Status" and the status as a chip: green and a check circle when approved, sky and an eye when reviewed.
   @ViewBuilder private func status(stacked: Bool) -> some View {
     let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: T.space.tight))
                          : AnyLayout(HStackLayout(spacing: T.space.tight))
@@ -140,6 +164,7 @@ struct RegisterObjectLink: View {
       }
     }
     .fixedSize(horizontal: !stacked, vertical: false)
+    .modifier(TagProbe(id: "row.status"))
   }
 }
 

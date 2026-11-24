@@ -13,7 +13,7 @@ struct ObjectScreen: View {
   @State private var send: AppModel.SendRequest?
 
   var body: some View {
-    RegisterFrame(title: "object.title") {
+    RegisterFrame(title: "object.title", tabBar: true) {
       if let object = app.object(objectId) {
         record(object)
       } else {

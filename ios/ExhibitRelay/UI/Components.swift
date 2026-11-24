@@ -79,6 +79,8 @@ enum SandbagKind { case main, second, danger }
 /// second text colour, so its shape says "off" as well as its colour.
 struct SandbagButtonStyle: ButtonStyle {
   var kind: SandbagKind = .main
+  /// Tight side padding, for three buttons in one row.
+  var compact = false
   @Environment(\.isEnabled) private var enabled
 
   func makeBody(configuration: Configuration) -> some View {
@@ -90,7 +92,7 @@ struct SandbagButtonStyle: ButtonStyle {
       .font(T.button)
       .foregroundStyle(ink)
       .multilineTextAlignment(.center)
-      .padding(.horizontal, T.pad * 2)
+      .padding(.horizontal, compact ? T.space.snug : T.pad * 2)
       .padding(.vertical, T.pad)
       .frame(minHeight: T.buttonHeight)
       .frame(maxWidth: .infinity)
@@ -220,12 +222,20 @@ struct ErrorLine: View {
   }
 }
 
+/// How a section label looks: set in capitals as the shell did, or in bold sentence case as the board does.
+struct SectionLook: Equatable {
+  var uppercased: Bool
+  var bold: Bool
+}
+
 struct SectionTitle: View {
   var text: String
+  static let look = SectionLook(uppercased: false, bold: true)
   init(_ text: String) { self.text = text }
 
   var body: some View {
-    Text(text).font(T.smallBold).foregroundStyle(T.p.secondText).textCase(.uppercase)
+    Text(text).font(Self.look.bold ? T.label : T.small).foregroundStyle(T.p.text)
+      .textCase(Self.look.uppercased ? .uppercase : nil)
       .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
   }
 }
@@ -633,35 +643,44 @@ struct ButtonPair<A: View, B: View>: View {
   }
 }
 
+/// Controls in equal shares of the row when the widest one's words fit in its share; else one above the other.
+struct ButtonRow<Content: View>: View {
+  var gap: CGFloat = T.gap
+  @ViewBuilder var content: () -> Content
+
+  var body: some View { EqualPair(gap: gap) { content() } }
+}
+
 struct EqualPair: Layout {
   var gap: CGFloat
 
   private func sideBySide(_ width: CGFloat, _ views: Subviews) -> Bool {
-    guard views.count == 2 else { return false }
-    let widest = max(views[0].sizeThatFits(.unspecified).width, views[1].sizeThatFits(.unspecified).width)
-    return widest * 2 + gap <= width
+    guard views.count >= 2 else { return false }
+    let widest = views.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+    return widest * CGFloat(views.count) + gap * CGFloat(views.count - 1) <= width
   }
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    guard subviews.count == 2 else { return .zero }
+    guard subviews.count >= 2 else { return subviews.first?.sizeThatFits(proposal) ?? .zero }
     let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }
-    let width = proposal.width ?? (ideal[0] + ideal[1] + gap)
+    let width = proposal.width ?? (ideal.reduce(0, +) + gap * CGFloat(subviews.count - 1))
     if sideBySide(width, subviews) {
-      let each = (width - gap) / 2
+      let each = (width - gap * CGFloat(subviews.count - 1)) / CGFloat(subviews.count)
       let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: each, height: nil)).height }.max() ?? 0
       return CGSize(width: width, height: height)
     }
     let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
-    return CGSize(width: width, height: heights.reduce(0, +) + gap)
+    return CGSize(width: width, height: heights.reduce(0, +) + gap * CGFloat(subviews.count - 1))
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    guard subviews.count == 2 else { return }
+    guard subviews.count >= 2 else { subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)); return }
     if sideBySide(bounds.width, subviews) {
-      let each = (bounds.width - gap) / 2
-      let height = bounds.height
-      subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: each, height: height))
-      subviews[1].place(at: CGPoint(x: bounds.minX + each + gap, y: bounds.minY), proposal: ProposedViewSize(width: each, height: height))
+      let each = (bounds.width - gap * CGFloat(subviews.count - 1)) / CGFloat(subviews.count)
+      for (index, view) in subviews.enumerated() {
+        view.place(at: CGPoint(x: bounds.minX + CGFloat(index) * (each + gap), y: bounds.minY),
+                   proposal: ProposedViewSize(width: each, height: bounds.height))
+      }
     } else {
       var y = bounds.minY
       for view in subviews {

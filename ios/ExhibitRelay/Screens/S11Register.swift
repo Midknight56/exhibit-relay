@@ -11,7 +11,7 @@ struct RegisterListScreen: View {
   @State private var export: RegisterShare?
 
   var body: some View {
-    RegisterFrame(title: "register.title") {
+    RegisterFrame(title: "register.title", tabBar: true) {
       RegisterEditor(key: "register.filter", value: $filter)
       navigation
       let objects = app.registerRecords.objects.filter { !reviewOnly || $0.status != .approved }
@@ -56,10 +56,10 @@ struct RegisterListScreen: View {
   }
 
   private var navigation: some View {
-    ButtonPair {
-      RegisterButton("import.title", icon: T.icon.importFile) { nav.show(.importRows) }
-    } second: {
-      RegisterButton("history.title", icon: T.icon.older) { nav.show(.history) }
+    ButtonRow(gap: T.pad) {
+      RegisterButton("import.title", icon: T.icon.importFile, compact: true) { nav.show(.importRows) }
+      RegisterButton("locations.title", icon: T.icon.place, compact: true) { nav.show(.locations(nil)) }
+      RegisterButton("history.title", icon: T.icon.older, compact: true) { nav.show(.history) }
     }
   }
 
