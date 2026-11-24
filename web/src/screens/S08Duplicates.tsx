@@ -49,6 +49,7 @@ function Group({ id, title, records, history, pair }: {
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
   const [renumber, setRenumber] = useState(false);
+  const [target, setTarget] = useState('');
   const [number, setNumber] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -59,12 +60,18 @@ function Group({ id, title, records, history, pair }: {
     (row.target === left.id && row.old === right.id || row.target === right.id && row.old === left.id));
   const label = (row: ObjectRecord) => t('duplicates.number_pair', { left: row.number, right: row.name });
 
+  // Give new number changes the record picked under Record (as on Android); the other record of the pair keeps its own.
+  const changed = records.find((row) => row.id === target) ?? right;
+  const unchanged = changed.id === left.id ? right : left;
+
   async function resolve(action: DuplicateAction) {
     if (busy) return;
     setBusy(true);
     setError('');
     try {
-      const result = await guarded(() => resolveDuplicate(left.id, right.id, action, number));
+      const result = await guarded(() => action === 'renumber'
+        ? resolveDuplicate(unchanged.id, changed.id, action, number)
+        : resolveDuplicate(left.id, right.id, action, number));
       if (result?.ok) {
         setRenumber(false);
         setNumber('');
@@ -108,10 +115,20 @@ function Group({ id, title, records, history, pair }: {
     </div>
     {kept && <p role="status" class="flush">{t('common.done')} · {t('duplicates.keep')}</p>}
     {renumber && <form class="stack" onSubmit={(event) => { event.preventDefault(); void resolve('renumber'); }}>
-      <Field id={`new-number-${id}`} label={t('duplicates.new_number')} hint={label(right)}>
+      <Field id={`renumber-record-${id}`} label={t('history.record')}>
+        <select id={`renumber-record-${id}`} class="input" value={changed.id} disabled={busy}
+          onChange={(event) => setTarget(event.currentTarget.value)}>
+          {records.map((row) => <option value={row.id} key={row.id}>{label(row)}</option>)}
+        </select>
+      </Field>
+      <Field id={`new-number-${id}`} label={t('duplicates.new_number')} hint={label(changed)}>
         <input id={`new-number-${id}`} class="input" required value={number} onInput={(event) => setNumber(event.currentTarget.value)} />
       </Field>
-      <Button type="submit" kind="main" disabled={busy}>{t('common.save')}</Button>
+      {/* Keep the keyboard open through the tap: on a phone the tab bar comes back when the field loses focus and
+          would take the tap meant for Save (the same guard as Approve card). */}
+      <Button type="submit" kind="main" disabled={busy}
+        onPointerDown={(event) => { if (document.activeElement?.matches('input, textarea')) event.preventDefault(); }}>
+        {t('common.save')}</Button>
     </form>}
     {error && <p class="err flush" role="alert">{t(error)}</p>}
   </article>;

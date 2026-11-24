@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { CardRecord, ObjectRecord, WorkspaceRecords } from '@shared/logic/records';
 import objectSchema from '@shared/schemas/object.schema.json';
 import enums from '@shared/schemas/domain_enums.json';
+import { checkF2 } from '@shared/logic/aiChecks';
+import { removeDonorLines } from '@shared/logic/donorLines';
 import { proposeCardFields } from '../ai/features';
 import { app, guarded } from '../app/core';
 import { cardRoute, go, sourceRoute } from '../app/route';
@@ -122,7 +124,12 @@ function ReviewCard({ card, object, previous, next }: {
   }
 
   function edit(field: FieldName, value: string) {
-    setFields((current) => ({ ...current, [field]: { value, quote: '' } }));
+    // A typed value keeps the card words it came from: the same text, unless the field already quotes other card words
+    // (a date typed as 2026-11-20 for "20 November 2026"). Approve checks it against the card, as on Android.
+    setFields((current) => {
+      const old = current[field];
+      return { ...current, [field]: { value, quote: old.quote && old.quote !== old.value ? old.quote : value } };
+    });
     setEdits((current) => current.includes(field) ? current : [...current, field]);
     setConfirmations((current) => current.filter((key) => key !== field));
     setRefused((current) => current.filter((key) => key !== field));
@@ -157,6 +164,13 @@ function ReviewCard({ card, object, previous, next }: {
 
   async function approve() {
     if (writing.current || busy || approved || !numberLength || !nameLength || numberError || nameError) return;
+    const checked = checkF2(fields, removeDonorLines(card.transcript, card.donor_text ?? null));
+    const notOnCard = cardFields.filter((field) => fields[field].value.trim() && !checked[field].value);
+    if (notOnCard.length) {
+      setRefused(notOnCard);
+      setConfirmations((current) => current.filter((field) => !notOnCard.includes(field)));
+      return;
+    }
     writing.current = true;
     setBusy(true);
     const source = proposal?.side === 'cloud' || proposal?.side === 'device'
