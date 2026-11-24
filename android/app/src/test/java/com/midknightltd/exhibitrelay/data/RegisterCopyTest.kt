@@ -24,7 +24,7 @@ class RegisterCopyTest {
         assertNull(source.moveRegisterObject(record.id, shelf.id))
         assertTrue(source.approveObject(record.id))
 
-        val bytes = source.buildCopy()
+        val bytes = source.copyBytes()
         val target = DebugWorld(backgroundScope, online = false).core
         val ready = assertIs<RestoreOut.Ready>(target.restoreCopy(bytes.size.toLong()) { bytes.inputStream() })
         assertTrue(target.openOlderWorkspace(ready.name))

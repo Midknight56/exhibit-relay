@@ -39,6 +39,8 @@ export async function measure(page) {
     const H = doc.clientHeight;
     if (doc.scrollWidth > W + 1) out.push(`page scrolls sideways: ${doc.scrollWidth} px wide`);
     const seen = (el) => {
+      // Content of a closed <details> keeps its boxes but cannot be seen (content-visibility: hidden).
+      if (el.checkVisibility && !el.checkVisibility()) return false;
       const s = getComputedStyle(el);
       if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) return false;
       const r = el.getBoundingClientRect();
@@ -120,6 +122,8 @@ export async function covered(page) {
   return page.evaluate(() => {
     const out = [];
     const seen = (el) => {
+      // Content of a closed <details> keeps its boxes but cannot be seen (content-visibility: hidden).
+      if (el.checkVisibility && !el.checkVisibility()) return false;
       const s = getComputedStyle(el);
       if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) return false;
       const r = el.getBoundingClientRect();

@@ -19,7 +19,7 @@ class RestoreTest {
         val w = DebugWorld(backgroundScope, online = false)
         w.core.start()
         Seed.workspace(w.core, "First")
-        val copy = w.core.copyArchive()
+        val copy = w.core.copyBytes()
         assertTrue(w.core.deleteMyData(false))
         Seed.workspace(w.core, "Current")
         val ready = assertIs<RestoreOut.Ready>(w.core.restoreCopy(copy.size.toLong()) { copy.inputStream() })
