@@ -68,3 +68,10 @@ text (it was squeezed to "Sta tus" before the fix), and the Review title without
 
 final/android/{393,320-text200}/{light,dark}/01-tour.png and 17-what-goes-up.png were retaken: the chosen chip
 shows a check icon (it was the letter v), and the tour's first page has no small app mark above its title, as on web.
+
+## Kit d5b6f30 carried (branch kit-d5b6f30)
+
+The full set in final/ was retaken: chips that wrap under the app name start at the content edge, every select draws
+the kit's down arrow (11 selects on web), the chosen chip shows a check icon, the app mark is a tile, icons are 11 + 11
+x the text size. The Android pictures use touch mode, no press ripple and no keyboard focus, so a tab shows no grey
+patch left by the test runner's last press.

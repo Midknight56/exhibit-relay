@@ -3,7 +3,7 @@ import type { ObjectRecord, WorkspaceRecords } from '@shared/logic/records';
 import { guarded } from '../app/core';
 import { cardRoute, deskRoutes, go, sourceRoute } from '../app/route';
 import { approveDescription, approveObject, linkCard, requestDescription } from '../logic/registerActions';
-import { Button, Field, Reading, StatusPill, t } from '../ui/parts';
+import { Button, Field, Reading, StatusPill, t, Select } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
 
 /** The number on a manila tag with its string ring (er.css). The whole tag starts at the content edge. */
@@ -108,12 +108,12 @@ function ObjectDetails({ object, rows }: { object: ObjectRecord; rows: Workspace
         if (cardId && !busy) void save(() => linkCard(id, cardId));
       }}>
         <Field id="link-card" label={t('card_review.title')}>
-          <select id="link-card" class="input" required value={cardId} onChange={(event) => setCardId(event.currentTarget.value)}>
+          <Select id="link-card" required value={cardId} onChange={(event) => setCardId(event.currentTarget.value)}>
             <option value="">{t('register.filter')}</option>
             {available.map((card) => <option key={card.id} value={card.id}>
               {t('duplicates.number_pair', { left: card.fields.number.value, right: card.fields.object_name.value })}
             </option>)}
-          </select>
+          </Select>
         </Field>
         <Button type="submit" disabled={!cardId || busy}>{t('object.link_card')}</Button>
       </form>}

@@ -86,3 +86,7 @@ button.list-row:disabled { background: var(--raised); color: var(--second-on-rai
 
 /* The title takes focus (tabindex -1) so a screen reader starts at it; it is not a control, so no focus ring. */
 .head-title:focus, .head-title:focus-visible { outline: none; }
+
+/* Public Sans is taller than the system font the kit was measured with: with the kit's 4 px the icon and label sat
+   6 px from the top and 7 px from the bottom of a tab; the rule is 8. A tab grows by 3 px, never shrinks. */
+.tabbar .tab { padding-block: 8px; }

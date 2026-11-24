@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import type { WorkspaceRecords } from '@shared/logic/records';
 import { savedText, time } from '../app/format';
 import { deskRoutes, go } from '../app/route';
-import { Button, Field, t } from '../ui/parts';
+import { Button, Field, t, Select } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
 
 const actions: Readonly<Record<string, string>> = {
@@ -30,10 +30,10 @@ export function History({ rows, initial }: { rows: WorkspaceRecords; initial?: s
   return <section class="stack" data-screen="S13">
     <ScreenHead title={t('history.title')} back={() => go(deskRoutes.register)} />
     <Field id="history-record" label={t('history.filter_by_record')}>
-      <select id="history-record" class="input" value={record} onChange={(event) => setRecord(event.currentTarget.value)}>
+      <Select id="history-record" value={record} onChange={(event) => setRecord(event.currentTarget.value)}>
         <option value="">{t('history.list')}</option>
         {[...targets].map((id) => <option key={id} value={id}>{refs.get(id) || id}</option>)}
-      </select>
+      </Select>
     </Field>
     {!shown.length ? <p>{t(record ? 'history.no_matches' : 'history.empty')}</p> : <ul class="list" aria-label={t('history.list')}>
       {shown.map((row) => {

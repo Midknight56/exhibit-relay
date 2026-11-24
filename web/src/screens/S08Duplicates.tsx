@@ -4,7 +4,7 @@ import { queuePairBatch } from '../ai/jobs';
 import { app, guarded, useApp } from '../app/core';
 import { go, objectRoute } from '../app/route';
 import { duplicateReview, resolveDuplicate, returnedCandidates, type Candidate, type DuplicateAction } from '../logic/registerActions';
-import { Button, Field, t } from '../ui/parts';
+import { Button, Field, t, Select } from '../ui/parts';
 import { TaggedName } from './S06Object';
 import { ScreenHead } from '../ui/frame';
 
@@ -100,14 +100,14 @@ function Group({ id, title, records, history, pair }: {
     </div>}
     {records.length > 2 && <div class="two">
       <Field id={`merge-keep-${id}`} label={t('common.keep')}>
-        <select id={`merge-keep-${id}`} class="input" value={left.id} disabled={busy} onChange={(event) => setFirst(event.currentTarget.value)}>
+        <Select id={`merge-keep-${id}`} value={left.id} disabled={busy} onChange={(event) => setFirst(event.currentTarget.value)}>
           {records.map((row) => <option value={row.id} key={row.id}>{label(row)}</option>)}
-        </select>
+        </Select>
       </Field>
       <Field id={`merge-other-${id}`} label={t('object.title')}>
-        <select id={`merge-other-${id}`} class="input" value={right.id} disabled={busy} onChange={(event) => setSecond(event.currentTarget.value)}>
+        <Select id={`merge-other-${id}`} value={right.id} disabled={busy} onChange={(event) => setSecond(event.currentTarget.value)}>
           {remaining.map((row) => <option value={row.id} key={row.id}>{label(row)}</option>)}
-        </select>
+        </Select>
       </Field>
     </div>}
     <div class="row-btns">
@@ -118,10 +118,10 @@ function Group({ id, title, records, history, pair }: {
     {kept && <p role="status" class="flush">{t('common.done')} · {t('duplicates.keep')}</p>}
     {renumber && <form class="stack" onSubmit={(event) => { event.preventDefault(); void resolve('renumber'); }}>
       <Field id={`renumber-record-${id}`} label={t('history.record')}>
-        <select id={`renumber-record-${id}`} class="input" value={changed.id} disabled={busy}
+        <Select id={`renumber-record-${id}`} value={changed.id} disabled={busy}
           onChange={(event) => setTarget(event.currentTarget.value)}>
           {records.map((row) => <option value={row.id} key={row.id}>{label(row)}</option>)}
-        </select>
+        </Select>
       </Field>
       <Field id={`new-number-${id}`} label={t('duplicates.new_number')} hint={label(changed)}>
         <input id={`new-number-${id}`} class="input" required value={number} onInput={(event) => setNumber(event.currentTarget.value)} />
