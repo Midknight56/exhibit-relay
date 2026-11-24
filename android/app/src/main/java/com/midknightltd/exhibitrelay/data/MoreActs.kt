@@ -12,7 +12,7 @@ fun Core.accountKind(): String = when (val s = env.account.state.value) {
 }
 
 /** Changes made here that the account does not have yet (web pendingCount). */
-fun Core.pendingChanges(): Int = workspace.value.unsynced.size
+fun Core.pendingChanges(): Int = waitingCount
 
 
 suspend fun Core.signOutAccount() = withAccountChange {

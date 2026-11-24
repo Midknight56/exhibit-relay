@@ -33,6 +33,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -73,6 +75,7 @@ class Core(val env: Env) {
             "cloud_models_light" to "gemini-3.5-flash-lite,gemini-3.8-flash",
             "cloud_models_heavy" to "gemini-3.5-flash-lite,gemini-4-hydrogen,gemini-3.8-flash",
             "queue_min_gap_ms" to "4000",
+            "batch_max" to "60",
         )
 
         /** The models the app may name: shared/tables/model-allowlist.json. */
@@ -204,13 +207,16 @@ class Core(val env: Env) {
     init {
         AppFeatures.forEach(router::register)
         registerModelTest()
+        registerRegisterFeatures()
     }
 
     val prefs: Prefs get() = priv.value.prefs ?: Prefs(deviceId = env.deviceId)
     val consent: Consent get() = priv.value.consent ?: Consent(updatedAt = now())
 
     val online: Boolean get() = env.signal.online.value
-    val waitingCount: Int get() = ws.value.unsynced.size
+    val waitingCount: Int get() = ws.value.let { current ->
+        current.unsynced.count { isRegisterSyncReady(it, current.domainRecords[it]) }
+    }
     val syncWords: String get() = syncChipWords(consent.syncOn, env.account.state.value is SignInState.SignedIn, waitingCount)
 
     private val stampFormatter = java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(java.time.ZoneOffset.UTC)
@@ -277,6 +283,7 @@ class Core(val env: Env) {
             val s = env.account.ensure(true)
             if (s is SignInState.SignedIn) syncNow()
         }
+        resumeRegisterQueue()
     }
 
     suspend fun onSignal() {
@@ -284,7 +291,7 @@ class Core(val env: Env) {
         if (!config.freshThisSession && env.refreshConfig()) config.markFresh()
         if (env.account.ensure(true) is SignInState.SignedIn) syncNow()
         // A signal coming back runs queued work only while the cloud is open (16.A2); each send checks its grant too.
-        if (cloudOpen()) queue.runDue(true)
+        resumeRegisterQueue()
     }
 
 
@@ -437,13 +444,20 @@ class Core(val env: Env) {
             val path = "$root/$key"
             val target = domain.target(path)?.takeIf { it.collection != null } ?: continue
             val sent = snapshot.domainRecords[key]
-            val after = sent?.let { domain.body(target, it) }
-            when (env.account.applyDomain(path, snapshot.domainBases[key], after)) {
+            if (!isRegisterSyncReady(key, sent)) continue
+            val before = snapshot.domainBases[key]
+            val after = sent?.let { registerWireRevision(target.kind, domain.body(target, it), before) }
+            when (env.account.applyDomain(path, before, after)) {
                 DomainWrite.ACKNOWLEDGED -> synchronized(wsLock) {
                     val current = ws.value
                     if (!syncsWorkspace(uid, id, current)) return@synchronized
                     val next = if (current.domainRecords[key] == sent) {
-                        current.copy(unsynced = current.unsynced - key, domainBases = current.domainBases - key)
+                        val revision = after?.get("revision")
+                        val rows = if (sent != null && revision != null && revision != sent["revision"]) {
+                            current.domainRecords + (key to JsonObject(sent + ("revision" to revision)))
+                        } else current.domainRecords
+                        current.copy(domainRecords = rows, unsynced = current.unsynced - key,
+                            domainBases = current.domainBases - key)
                     } else current.copy(domainBases = current.domainBases + (key to after))
                     if (saveLocked(next)) {
                         conflictsFlow.value -= key
@@ -539,6 +553,7 @@ class Core(val env: Env) {
         val target = domain.target(path) ?: return CloudRecord.Bad(listOf("Invalid record path"))
         if (key != "workspace") {
             val row = w.domainRecords[key] ?: return null
+            if (!isRegisterSyncReady(key, row)) return null
             val body = domain.body(target, row)
             return if (target.collection != null && domain.allows(target, body)) CloudRecord.Ok(path, body)
             else CloudRecord.Bad(listOf("Invalid app record"))
@@ -549,6 +564,12 @@ class Core(val env: Env) {
             is CloudShape.Result.Bad -> CloudRecord.Bad(shaped.problems)
         }
     }
+}
+
+private fun registerWireRevision(kind: String, row: JsonObject, before: JsonObject?): JsonObject {
+    if (kind !in setOf("cards", "objects", "places", "settings")) return row
+    val revision = (before?.get("revision") as? JsonPrimitive)?.intOrNull ?: return row
+    return JsonObject(row + ("revision" to JsonPrimitive(revision + 1)))
 }
 
 fun syncChipWords(syncOn: Boolean, signedIn: Boolean, waiting: Int): String = when {

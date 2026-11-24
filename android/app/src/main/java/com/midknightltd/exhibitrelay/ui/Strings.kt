@@ -48,3 +48,14 @@ object S {
 internal fun pickNameHint(table: JsonObject): String =
     table["workspace_name_hint"]?.jsonPrimitive?.content?.takeIf { it.isNotEmpty() }
         ?: table["setup.name_hint"]?.jsonPrimitive?.content.orEmpty()
+
+internal val registerFieldKeys = com.midknightltd.exhibitrelay.logic.cardFieldNames
+
+internal fun registerFieldTitle(name: String): String = S("field.$name")
+
+internal fun registerStatus(status: String): String = S("object.$status")
+
+internal fun registerReason(reason: String): String = S(if ('.' in reason) reason else "reason.$reason")
+
+internal fun registerProof(kind: com.midknightltd.exhibitrelay.logic.UnknownKind): String =
+    S("unknown.kind.${kind.name.lowercase(java.util.Locale.ROOT)}")

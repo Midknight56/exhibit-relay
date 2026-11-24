@@ -142,3 +142,6 @@ fun importCsv(csv: String, columns: CsvColumns, places: List<PlaceRecord>): CsvI
     }
     return CsvImport(good, bad)
 }
+
+internal fun csvHeaders(csv: String): List<String> =
+    readCsv(csv.removePrefix("\uFEFF")).firstOrNull()?.cells.orEmpty()

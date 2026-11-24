@@ -221,6 +221,9 @@ fun checkF4(answer: JsonElement, fields: ApprovedFields): JsonObject {
     }
 }
 
+internal fun containsDraftNumber(text: String): Boolean =
+    numberPattern.containsMatchIn(text) || writtenNumberPattern.containsMatchIn(text) || datePattern.containsMatchIn(text)
+
 private fun quotesRecord(record: BatchRecord, quote: String): Boolean =
     listOf(record.number, record.name, record.description).any { exactQuote(it, quote) }
 
