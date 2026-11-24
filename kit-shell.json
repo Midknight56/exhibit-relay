@@ -1,5 +1,5 @@
 {
-  "kit_commit": "13dbe6da2b59689b575fb23463d481e6c2684ec7",
+  "kit_commit": "63334a683aca9035e75c5f462621a5b8f8a63f2f",
   "name": "Exhibit Relay",
   "short": "Exhibit Relay",
   "slug": "exhibit-relay",
@@ -7,9 +7,5 @@
   "class": "ExhibitRelay",
   "project": "hybrid-ios-proof-mk",
   "ios": true,
-  "resolved": {
-    "android/app/src/main/java/com/midknightltd/exhibitrelay/data/Core.kt": "13dbe6da2b59689b575fb23463d481e6c2684ec7",
-    "android/app/src/main/java/com/midknightltd/exhibitrelay/data/DomainSync.kt": "13dbe6da2b59689b575fb23463d481e6c2684ec7",
-    "web/src/data/schemas.ts": "13dbe6da2b59689b575fb23463d481e6c2684ec7"
-  }
+  "resolved": {}
 }
