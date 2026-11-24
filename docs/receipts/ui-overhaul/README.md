@@ -83,3 +83,38 @@ word at 320 wide with text at 200%. The tab padding comes from the kit too. The 
 Checked by walking every screen: web `web/tests/e2e/er-title-words.spec.ts` (Range of each title word, one line) and
 Android `TitleWordsTest` (no line of a large text ends inside a word, 18 screens at font scale 2.0). The web test failed
 first with "workspace", "Duplicates" and "Unknowns" before the fit.
+
+## iPhone (branch ios2-er-ui)
+
+Each picture has four parts, left to right: the board at 390 pt in light, the simulator in light, the board in dark, the
+simulator in dark. The simulator is an iPhone 17 size device on iOS 26, launched with `-fresh -fakeModel -offline
+-uiTest boardData -screen <name>` (a workspace with one card, an approved record, a near duplicate and a third record).
+Offline is why the chip says "Offline" where the board says "Online".
+
+| Screen | Picture | 320 pt, text near 200% (light) |
+| --- | --- | --- |
+| 01 Review card | ios-review.png | ios-320-review.png |
+| 02 Duplicates | ios-dup.png | ios-320-dup.png |
+| 03 Object record | ios-object.png | ios-320-object.png |
+| 04 Register | ios-register.png | ios-320-register.png |
+
+What the pictures show: the kit shell parts carried (header with Back and the two chips, icon font, tab bar); Newsreader
+for titles and names, Public Sans for words and controls, Courier Prime for numbers and card text (bundled from the
+Android files, with their licences); the brass dark palette; the accession tag; the card text as a ruled index card with
+the donor line tinted and locked; two tags on one string; the Register as one ruled list with the status as a chip, and
+its file actions as rows.
+
+Checks: `FontTests` (red first: 13 issues) and `TagAlignmentTests` (red first: 4 of 4 failed) in the iPhone targets.
+The tag rules are the web and Android ones: the ring at the content edge, the paper 4 in, the number on the ring's centre
+line, the name 35 in and within 2 pt of the number.
+
+What differs from the board, on purpose:
+
+- The header's lead is Close on the first register screen and Back on the deeper ones, with Close kept beside Back (the
+  register's walk taps it).
+- The Review card has no filled Approve on a proposed field: the build approves a field only after Edit, and approving a
+  card needs no new control. The field cards show Proposed and Edited as chips.
+- The Object record keeps its editable Number, Object name and Description fields under the tag, and shows Move beside View
+  sources (the board shows History there; History is a Register button).
+- The Home and More tabs keep the kit's mark in the header until the app icon branch lands.
+

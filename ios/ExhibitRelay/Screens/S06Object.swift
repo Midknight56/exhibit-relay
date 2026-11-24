@@ -44,14 +44,9 @@ struct ObjectScreen: View {
         VStack(alignment: .leading, spacing: T.gap) {
           TagView(number: object.number, name: object.name)
           Rectangle().fill(T.p.hair).frame(height: T.stroke.hairline).accessibilityHidden(true)
-          HStack(spacing: T.gap) {
-            Text(S.t("object.status")).font(T.smallBold).foregroundStyle(T.p.secondText)
-            Spacer(minLength: 0)
-            switch object.status {
-            case .approved: ChipView(text: S.t("object.approved"), kind: .device, icon: T.icon.checked)
-            case .reviewed: ChipView(text: S.t("object.reviewed"), kind: .cloud, icon: T.icon.visibility)
-            case .draft: ChipView(text: S.t("object.draft"), kind: .waiting, icon: T.icon.edit)
-            }
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: T.gap) { Text(S.t("object.status")).font(T.smallBold).foregroundStyle(T.p.secondText); Spacer(minLength: 0); statusChip(object) }
+            VStack(alignment: .leading, spacing: T.space.tight) { Text(S.t("object.status")).font(T.smallBold).foregroundStyle(T.p.secondText); statusChip(object) }
           }
           Rectangle().fill(T.p.hair).frame(height: T.stroke.hairline).accessibilityHidden(true)
           HStack(alignment: .firstTextBaseline, spacing: T.gap) {
@@ -108,6 +103,14 @@ struct ObjectScreen: View {
         let fields = ApprovedFields(number: number, objectName: name, dateReceived: "", description: description, locationNote: "")
         issue = app.approveObject(objectId, fields: fields) ? nil : "err.save"
       }
+    }
+  }
+
+  @ViewBuilder private func statusChip(_ object: ObjectRecord) -> some View {
+    switch object.status {
+    case .approved: ChipView(text: S.t("object.approved"), kind: .device, icon: T.icon.checked)
+    case .reviewed: ChipView(text: S.t("object.reviewed"), kind: .cloud, icon: T.icon.visibility)
+    case .draft: ChipView(text: S.t("object.draft"), kind: .waiting, icon: T.icon.edit)
     }
   }
 

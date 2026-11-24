@@ -13,10 +13,7 @@ struct RegisterListScreen: View {
   var body: some View {
     RegisterFrame(title: "register.title") {
       RegisterEditor(key: "register.filter", value: $filter)
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: T.gap) { navigation }
-        VStack(alignment: .leading, spacing: T.gap) { navigation }
-      }
+      navigation
       let objects = app.registerRecords.objects.filter { !reviewOnly || $0.status != .approved }
       let rows = objects.filter { row in
         filter.isEmpty || [row.number, row.name, row.description].contains { $0.localizedCaseInsensitiveContains(filter) }
@@ -58,9 +55,12 @@ struct RegisterListScreen: View {
     }
   }
 
-  @ViewBuilder private var navigation: some View {
-    RegisterButton("import.title") { nav.show(.importRows) }
-    RegisterButton("history.title") { nav.show(.history) }
+  private var navigation: some View {
+    ButtonPair {
+      RegisterButton("import.title", icon: T.icon.importFile) { nav.show(.importRows) }
+    } second: {
+      RegisterButton("history.title", icon: T.icon.older) { nav.show(.history) }
+    }
   }
 
   private func share(_ data: Data?, format: String) {

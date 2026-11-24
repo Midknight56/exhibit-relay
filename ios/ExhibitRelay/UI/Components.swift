@@ -622,15 +622,53 @@ struct MainButton: View {
   }
 }
 
-/// Two buttons side by side when both fit, else one above the other.
+/// Two controls side by side, in equal halves, when each one's words fit in its half; else one above the other.
+/// A label is never broken inside a word to make them fit.
 struct ButtonPair<A: View, B: View>: View {
   @ViewBuilder var first: A
   @ViewBuilder var second: B
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: T.gap) { first; second }
-      VStack(spacing: T.gap) { first; second }
+    EqualPair(gap: T.gap) { first; second }
+  }
+}
+
+struct EqualPair: Layout {
+  var gap: CGFloat
+
+  private func sideBySide(_ width: CGFloat, _ views: Subviews) -> Bool {
+    guard views.count == 2 else { return false }
+    let widest = max(views[0].sizeThatFits(.unspecified).width, views[1].sizeThatFits(.unspecified).width)
+    return widest * 2 + gap <= width
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard subviews.count == 2 else { return .zero }
+    let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }
+    let width = proposal.width ?? (ideal[0] + ideal[1] + gap)
+    if sideBySide(width, subviews) {
+      let each = (width - gap) / 2
+      let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: each, height: nil)).height }.max() ?? 0
+      return CGSize(width: width, height: height)
+    }
+    let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
+    return CGSize(width: width, height: heights.reduce(0, +) + gap)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    guard subviews.count == 2 else { return }
+    if sideBySide(bounds.width, subviews) {
+      let each = (bounds.width - gap) / 2
+      let height = bounds.height
+      subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: each, height: height))
+      subviews[1].place(at: CGPoint(x: bounds.minX + each + gap, y: bounds.minY), proposal: ProposedViewSize(width: each, height: height))
+    } else {
+      var y = bounds.minY
+      for view in subviews {
+        let h = view.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)).height
+        view.place(at: CGPoint(x: bounds.minX, y: y), proposal: ProposedViewSize(width: bounds.width, height: h))
+        y += h + gap
+      }
     }
   }
 }
