@@ -1,0 +1,111 @@
+import { useEffect, useState } from 'preact/hooks';
+import type { ObjectRecord, WorkspaceRecords } from '@shared/logic/records';
+import { guarded } from '../app/core';
+import { cardRoute, deskRoutes, go, sourceRoute } from '../app/route';
+import { approveDescription, approveObject, linkCard, requestDescription } from '../logic/registerActions';
+import { Button, Field, Reading, StatusPill, t } from '../ui/parts';
+
+export function RecordTag({ number, duplicate = false }: { number: string; duplicate?: boolean }) {
+  return <span class={`chip mono record-tag ${duplicate ? 'wait' : 'plain'}`}>
+    <span aria-hidden="true" class="dot" />
+    <span class="register-wrap">{t('object.number_tag', { number })}</span>
+  </span>;
+}
+
+export function ObjectScreen({ id, rows }: { id?: string; rows: WorkspaceRecords }) {
+  const object = rows.objects.find((row) => row.id === id);
+  return <section class="stack" data-screen="S6">
+    <h1 class="title">{t('object.title')}</h1>
+    <Button small class="backbtn" onClick={() => go(deskRoutes.register)}>{t('common.back')}</Button>
+    {object ? <ObjectDetails key={object.id} object={object} rows={rows} /> : <p>{t('object.empty')}</p>}
+  </section>;
+}
+
+function ObjectDetails({ object, rows }: { object: ObjectRecord; rows: WorkspaceRecords }) {
+  const { id, number, name, status, description, description_state } = object;
+  const [call, setCall] = useState<AbortController>();
+  const [proposal, setProposal] = useState<Awaited<ReturnType<typeof requestDescription>>>();
+  const [busy, setBusy] = useState(false);
+  const [cardId, setCardId] = useState('');
+  const [error, setError] = useState('');
+  const place = rows.places.find((row) => row.id === object.place_id);
+  const linked = rows.cards.filter((card) => object.card_ids.includes(card.id));
+  const available = rows.cards.filter((card) => card.state === 'approved' && !object.card_ids.includes(card.id));
+  const draft = proposal && 'draft' in proposal && proposal.revision === object.revision ? proposal : undefined;
+  useEffect(() => () => call?.abort(), [call]);
+
+  async function request() {
+    const next = new AbortController();
+    setProposal(undefined);
+    setError('');
+    setCall(next);
+    const result = await guarded(() => requestDescription(id, next.signal));
+    if (next.signal.aborted) return;
+    setProposal(result);
+    setCall(undefined);
+  }
+
+  async function save(action: () => ReturnType<typeof approveObject>) {
+    setBusy(true);
+    setError('');
+    try {
+      const result = await guarded(action);
+      if (result?.ok) {
+        setCardId('');
+        setProposal(undefined);
+      } else if (result) setError(result.reason);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <>
+    <article class="card stack register-wrap">
+      <div><RecordTag number={number} /></div>
+      <h2 class="flush register-wrap">{name}</h2>
+      <div>{t('object.status')} <StatusPill tone={status === 'approved' ? 'ok' : 'plain'}>{t(`object.${status}`)}</StatusPill></div>
+      <div>{t('object.location')} <strong>{place?.label ?? t('object.no_location')}</strong></div>
+      {description && <div>
+        <strong>{t('field.description')}</strong>
+        {description_state === 'draft' && <span class="chip wait">{t('object.draft')}</span>}
+        <p class="flush">{description}</p>
+      </div>}
+      <div class="row-btns">
+        <Button onClick={() => go(sourceRoute(id))}>{t('object.view_source')}</Button>
+        <Button onClick={() => go(`${deskRoutes.history}?record=${encodeURIComponent(id)}`)}>{t('history.title')}</Button>
+        {status === 'approved'
+          ? <Button disabled={!!call || busy} onClick={() => void request()}>{t('object.draft_description')}</Button>
+          : <Button kind="main" disabled={busy} onClick={() => void save(() => approveObject(id))}>{t('object.approve')}</Button>}
+      </div>
+      {call && <Reading onStop={() => { call.abort(); setCall(undefined); }} />}
+      {proposal && 'reason' in proposal && <p role="alert" class="err flush">{t(`reason.${proposal.reason}`)}</p>}
+      {draft && <div class="card stack-s">
+        <div><span class="chip wait">{t('object.draft')}</span></div>
+        <p class="flush">{draft.draft}</p>
+        <Button kind="main" disabled={busy} onClick={() => void save(() => approveDescription(id, draft))}>{t('object.approve')}</Button>
+      </div>}
+      {error && <p role="alert" class="err flush">{t(error)}</p>}
+    </article>
+    <section class="stack">
+      <h2 class="flush">{t('object.links')}</h2>
+      {linked.length ? <ul class="list">{linked.map((card) => <li key={card.id} class="card stack-s">
+        <strong>{card.fields.object_name.value || card.fields.number.value || t('card_review.title')}</strong>
+        <Button onClick={() => go(cardRoute(card.id))}>{t('source.open_card')}</Button>
+      </li>)}</ul> : <p class="flush">{t('object.no_links')}</p>}
+      {available.length > 0 && <form class="card stack" onSubmit={(event) => {
+        event.preventDefault();
+        if (cardId && !busy) void save(() => linkCard(id, cardId));
+      }}>
+        <Field id="link-card" label={t('card_review.title')}>
+          <select id="link-card" class="input" required value={cardId} onChange={(event) => setCardId(event.currentTarget.value)}>
+            <option value="">{t('register.filter')}</option>
+            {available.map((card) => <option key={card.id} value={card.id}>
+              {t('duplicates.number_pair', { left: card.fields.number.value, right: card.fields.object_name.value })}
+            </option>)}
+          </select>
+        </Field>
+        <Button type="submit" disabled={!cardId || busy}>{t('object.link_card')}</Button>
+      </form>}
+    </section>
+  </>;
+}

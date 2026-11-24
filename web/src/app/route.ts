@@ -3,11 +3,13 @@ import { useEffect, useState } from 'preact/hooks';
 
 export const deskRoutes = {
   capture: 'capture', review: 'review', source: 'source',
-  records: 'records', duplicates: 'duplicates', unknowns: 'unknowns',
+  records: 'records', object: 'object', duplicates: 'duplicates', places: 'places', unknowns: 'unknowns',
+  register: 'register', import: 'import', history: 'history',
 } as const;
 
 export const cardRoute = (id: string) => `${deskRoutes.review}/${id}`;
 export const sourceRoute = (id: string) => `${deskRoutes.source}/${id}`;
+export const objectRoute = (id: string) => `${deskRoutes.object}/${id}`;
 
 export interface Route { name: string; id?: string; q: URLSearchParams }
 

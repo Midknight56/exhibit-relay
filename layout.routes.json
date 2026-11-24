@@ -64,6 +64,75 @@
       ]
     },
     {
+      "name": "Object",
+      "path": "/?fake=1&seed=workspace&offline=1#/object",
+      "waitFor": "[data-screen=S6]",
+      "steps": [
+        { "eval": "(async () => { const repo = window.__shell.repo; const card = await repo.saveCard({ transcript: '2026.13.1\\nFolded paper fan', side: 'typed' }); const blank = { value: '', quote: '' }; const object = await repo.approveCard(card.id, { number: { value: '2026.13.1', quote: '2026.13.1' }, object_name: { value: 'Folded paper fan', quote: 'Folded paper fan' }, date_received: blank, description: blank, location_note: blank }, false); location.hash = '#/object/' + object.id; })()" },
+        { "waitFor": "[data-screen=S6] article" }
+      ]
+    },
+    {
+      "name": "Duplicates",
+      "path": "/?fake=1&seed=workspace&offline=1#/duplicates",
+      "waitFor": "[data-screen=S8]",
+      "steps": [
+        { "eval": "(async () => { const repo = window.__shell.repo; const root = 'workspaces/' + repo.snap().workspace.id; const at = new Date().toISOString(); for (const name of ['Folded paper fan', 'Paper fan']) { const id = crypto.randomUUID(); await repo.putDomainRecord(root + '/objects/' + id, { id, number: '2026.13.1', name, description: '', description_state: 'none', status: 'reviewed', card_ids: [], place_id: null, unknowns: null, created_at: at, updated_at: at, revision: 1 }); } })()" },
+        { "click": "[data-screen=S8] button:has-text(\"Give new number\")" }
+      ]
+    },
+    {
+      "name": "Locations",
+      "path": "/?fake=1&seed=workspace&offline=1#/places",
+      "waitFor": "[data-screen=S9]",
+      "steps": [
+        { "eval": "(async () => { const repo = window.__shell.repo; const root = 'workspaces/' + repo.snap().workspace.id; const at = new Date().toISOString(); const id = crypto.randomUUID(); await repo.putDomainRecord(root + '/objects/' + id, { id, number: '2026.13.1', name: 'Folded paper fan', description: '', description_state: 'none', status: 'reviewed', card_ids: [], place_id: null, unknowns: null, created_at: at, updated_at: at, revision: 1 }); })()" },
+        { "waitFor": "#place-object" }
+      ]
+    },
+    {
+      "name": "Unknowns",
+      "path": "/?fake=1&seed=workspace&offline=1#/unknowns",
+      "waitFor": "[data-screen=S10]",
+      "steps": [
+        { "eval": "(async () => { const repo = window.__shell.repo; const root = 'workspaces/' + repo.snap().workspace.id; const at = new Date().toISOString(); const id = crypto.randomUUID(); await repo.putDomainRecord(root + '/objects/' + id, { id, number: '2026.13.1', name: 'Folded paper fan', description: '', description_state: 'none', status: 'reviewed', card_ids: [], place_id: null, unknowns: null, created_at: at, updated_at: at, revision: 1 }); })()" },
+        { "waitFor": "[data-screen=S10] li button" }
+      ]
+    },
+    {
+      "name": "Register",
+      "path": "/?fake=1&seed=workspace&offline=1#/register",
+      "waitFor": "[data-screen=S11]",
+      "steps": [
+        { "eval": "(async () => { const repo = window.__shell.repo; const root = 'workspaces/' + repo.snap().workspace.id; const at = new Date().toISOString(); const id = crypto.randomUUID(); await repo.putDomainRecord(root + '/objects/' + id, { id, number: '2026.13.1', name: 'Folded paper fan', description: 'The object has a paper label.', description_state: 'approved', status: 'reviewed', card_ids: [], place_id: null, unknowns: null, created_at: at, updated_at: at, revision: 1 }); })()" },
+        { "waitFor": "[data-screen=S11] .register-screen-rows button" }
+      ]
+    },
+    {
+      "name": "Records in review",
+      "path": "/?fake=1&seed=workspace#/records",
+      "waitFor": "[data-screen=S11]"
+    },
+    {
+      "name": "Import",
+      "path": "/?fake=1&seed=workspace#/import",
+      "waitFor": "[data-screen=S12]",
+      "steps": [
+        { "eval": "(() => { const input = document.querySelector('#import-csv'); const data = new DataTransfer(); data.items.add(new File(['number,name,place\\n2026.1,Fan,\\n,Bowl,'], 'intake.csv', { type: 'text/csv' })); input.files = data.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()" },
+        { "click": "[data-screen=S12] button:has-text(\"Preview\")" },
+        { "waitFor": "[data-screen=S12] button:has-text(\"Import\")" }
+      ]
+    },
+    {
+      "name": "History",
+      "path": "/?fake=1&seed=workspace&offline=1#/history",
+      "waitFor": "[data-screen=S13]",
+      "steps": [
+        { "eval": "(async () => { const repo = window.__shell.repo; const card = await repo.saveCard({ transcript: '2026.13.1\\nFolded paper fan', side: 'typed' }); const blank = { value: '', quote: '' }; await repo.approveCard(card.id, { number: { value: '2026.13.1', quote: '2026.13.1' }, object_name: { value: 'Folded paper fan', quote: 'Folded paper fan' }, date_received: blank, description: blank, location_note: blank }, false); })()" },
+        { "waitFor": "[data-screen=S13] time" }
+      ]
+    },
+    {
       "name": "More",
       "path": "/?fake=1#/more"
     },

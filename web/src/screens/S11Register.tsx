@@ -1,0 +1,129 @@
+import { useState } from 'preact/hooks';
+import type { ObjectRecord, WorkspaceRecords } from '@shared/logic/records';
+import { guarded } from '../app/core';
+import { exportCopy } from '../app/copy';
+import { deskRoutes, go, objectRoute } from '../app/route';
+import { csvForRegister, jsonForRegister } from '../logic/registerActions';
+import { Button, Field, t } from '../ui/parts';
+import { useMedia } from '../ui/theme';
+import { RecordTag } from './S06Object';
+
+const registerCss = `
+.register-wrap { overflow-wrap: anywhere; }
+.record-tag { border-radius: var(--pad); gap: var(--pad); }
+.record-tag .dot { border: thin solid currentColor; background: transparent; flex: none; }
+.duplicate-records { border-inline-start: thin solid var(--wait-text); padding-inline-start: var(--gap); }
+.place-tree { padding-inline-start: var(--gap); }
+.register-record-button { padding-inline: var(--gap); }
+.register-print { display: none; }
+.register-table { table-layout: fixed; }
+.register-table :is(th, td) { overflow-wrap: anywhere; }
+@media print {
+  body:has(.register-print) :is(.tabbar, .topbar, .dlbar, .register-controls, .register-screen-rows, .toast, .scrim) { display: none; }
+  body:has(.register-print) :is(.shell, .main, .content, .register-print) { display: block; width: auto; max-width: none; padding: initial; }
+  .register-print thead { display: table-header-group; }
+  .register-print tr { break-inside: avoid; }
+}
+`;
+
+export function RegisterStyles() {
+  return <style>{registerCss}</style>;
+}
+
+function download(text: string, format: 'csv' | 'json') {
+  const url = URL.createObjectURL(new Blob([text], { type: format === 'csv' ? 'text/csv' : 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `exhibit-relay-register.${format}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+type TableRow = { object: ObjectRecord; cells: string[] };
+
+function RegisterTable({ columns, rows, print = false }: { columns: string[]; rows: TableRow[]; print?: boolean }) {
+  return <table class="table register-table" aria-label={t('register.rows')}>
+    <thead><tr>{columns.map((column) => <th scope="col" key={column}>{column}</th>)}</tr></thead>
+    <tbody>{rows.map(({ object, cells }) => <tr key={object.id}>
+      <th scope="row" class="mono">{print ? object.number : <Button small class="register-wrap register-record-button"
+        onClick={() => go(objectRoute(object.id))}>
+        <RecordTag number={object.number} />
+      </Button>}</th>
+      {cells.slice(1).map((cell, index) => <td key={columns[index + 1]}>{cell}</td>)}
+    </tr>)}</tbody>
+  </table>;
+}
+
+export function Register({ rows, reviewOnly = false }: { rows: WorkspaceRecords; reviewOnly?: boolean }) {
+  const [filter, setFilter] = useState('');
+  const [saving, setSaving] = useState(false);
+  const wide = useMedia('wide');
+  const places = new Map(rows.places.map(({ id, label }) => [id, label]));
+  const register = (reviewOnly ? rows.objects.filter(({ status }) => status !== 'approved') : rows.objects);
+  const query = filter.trim().toLocaleLowerCase();
+  const columns = [
+    t('field.number'), t('field.object_name'), t('field.description'), t('object.status'), t('object.location'),
+  ];
+  const table = register.map((object) => ({
+    object,
+    cells: [object.number, object.name, object.description, t(`object.${object.status}`),
+      places.get(object.place_id ?? '') ?? t('object.no_location')],
+  })).filter(({ cells }) => cells.some((cell) => cell.toLocaleLowerCase().includes(query)));
+  const title = t(reviewOnly ? 'workspace.records_in_review' : 'register.title');
+  const empty = t(register.length ? 'register.no_matches' : 'register.empty');
+
+  async function save(format: 'csv' | 'json' | 'copy') {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await guarded(async () => {
+        if (format === 'copy') await exportCopy();
+        else download(await (format === 'csv' ? csvForRegister() : jsonForRegister()), format);
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <section class="stack" data-screen="S11">
+    <div class="register-controls stack">
+      <h1 class="title">{title}</h1>
+      <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
+      <div class="row-btns">
+        {reviewOnly ? <Button onClick={() => go(deskRoutes.register)}>{t('register.title')}</Button> : <>
+          <Button onClick={() => go(deskRoutes.import)}>{t('import.title')}</Button>
+          <Button onClick={() => go(deskRoutes.places)}>{t('locations.title')}</Button>
+          <Button onClick={() => go(deskRoutes.history)}>{t('history.title')}</Button>
+        </>}
+      </div>
+      <Field id="register-filter" label={t('register.filter')}>
+        <input id="register-filter" type="search" class="input" value={filter} onInput={(event) => setFilter(event.currentTarget.value)} />
+      </Field>
+      {!reviewOnly && <div class="row-btns">
+        <Button disabled={saving} onClick={() => void save('csv')}>{t('register.export_csv')}</Button>
+        <Button disabled={saving} onClick={() => void save('json')}>{t('register.export_json')}</Button>
+        <Button onClick={() => window.print()}>{t('register.export_pdf')}</Button>
+        <Button disabled={saving} onClick={() => void save('copy')}>{t('register.save_copy')}</Button>
+        <Button onClick={() => go('more?sheet=restore')}>{t('register.open_copy')}</Button>
+      </div>}
+    </div>
+    <div class="register-screen-rows stack">
+      {table.length === 0 ? <p>{empty}</p> : wide ? <RegisterTable columns={columns} rows={table} /> :
+        <ul class="list" aria-label={t('register.rows')}>{table.map(({ object, cells }) => <li key={object.id} class="card">
+          <button class="rowlink" onClick={() => go(objectRoute(object.id))}>
+            <span class="grow register-wrap">
+              <RecordTag number={object.number} /> {object.name}
+            </span>
+          </button>
+          <dl class="table-record register-wrap">{cells.slice(2).map((cell, index) =>
+            <div key={columns[index + 2]}><dt>{columns[index + 2]}</dt><dd>{cell}</dd></div>)}</dl>
+        </li>)}</ul>}
+    </div>
+    <article class="register-print">
+      <h1 class="title">{title}</h1>
+      {table.length ? <RegisterTable print columns={columns} rows={table} /> : <p>{empty}</p>}
+    </article>
+  </section>;
+}
