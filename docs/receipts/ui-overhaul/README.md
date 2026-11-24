@@ -1,0 +1,19 @@
+# UI overhaul receipts: Exhibit Relay
+
+Branch ui-overhaul, 24 Nov 2026. Pictures from the real app, light and dark.
+
+## The number tag (his point: the number ran left into the ring and dot)
+
+| Picture | What |
+| --- | --- |
+| tag-web-phone-light-S6.png, tag-web-phone-dark-S6.png | Object record, phone 393 px |
+| tag-web-phone-light-S8.png, tag-web-phone-dark-S8.png | Duplicates, two tags with the oxblood ring |
+| tag-web-phone-light-S11.png, tag-web-phone-dark-S11.png | Register |
+| tag-android-light.png, tag-android-dark.png | Android record card, plain and duplicate |
+
+The board's spacing (ring with margin-right -10px, name at a fixed 22 pt) put each name 13 px (web) and 13 dp (Android)
+left of its number: web/tests/e2e/er-tag-align.spec.ts and android ErLookTest failed on it. Now the ring sits at the
+content edge, the paper starts 4 under the ring, and the name starts where the number starts (35 in).
+
+The headers, chips, tab bar and buttons in these pictures are still the old shell. They change when the kit's shared
+parts land.

@@ -5,7 +5,7 @@ import { app, guarded, useApp } from '../app/core';
 import { go, objectRoute } from '../app/route';
 import { duplicateReview, resolveDuplicate, returnedCandidates, type Candidate, type DuplicateAction } from '../logic/registerActions';
 import { Button, Field, t } from '../ui/parts';
-import { RecordTag } from './S06Object';
+import { TaggedName } from './S06Object';
 
 export function Duplicates({ rows }: { rows: WorkspaceRecords }) {
   const { jobs } = useApp();
@@ -87,7 +87,7 @@ function Group({ id, title, records, history, pair }: {
       {records.map((record) => <li key={record.id}>
       <button class="rowlink" onClick={() => go(objectRoute(record.id))}>
         <span class="grow register-wrap">
-          <RecordTag number={record.number} duplicate /> {record.name}
+          <TaggedName number={record.number} name={record.name} duplicate />
         </span>
       </button>
       </li>)}

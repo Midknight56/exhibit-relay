@@ -5,10 +5,22 @@ import { cardRoute, deskRoutes, go, sourceRoute } from '../app/route';
 import { approveDescription, approveObject, linkCard, requestDescription } from '../logic/registerActions';
 import { Button, Field, Reading, StatusPill, t } from '../ui/parts';
 
+/** The number on a manila tag with its string ring (er.css). The whole tag starts at the content edge. */
 export function RecordTag({ number, duplicate = false }: { number: string; duplicate?: boolean }) {
-  return <span class={`chip mono record-tag ${duplicate ? 'wait' : 'plain'}`}>
-    <span aria-hidden="true" class="dot" />
-    <span class="register-wrap">{t('object.number_tag', { number })}</span>
+  return <span class={`record-tag${duplicate ? ' dup' : ''}`}>
+    <span aria-hidden="true" class="record-tag-ring" />
+    <span class="record-tag-paper">
+      <span aria-hidden="true" class="record-tag-dot" />
+      <span class="record-tag-num">{t('object.number_tag', { number })}</span>
+    </span>
+  </span>;
+}
+
+/** A tag with the object name under it; the name starts where the number starts. */
+export function TaggedName({ number, name, duplicate = false, heading = false }: { number: string; name: string; duplicate?: boolean; heading?: boolean }) {
+  return <span class="tagged">
+    <RecordTag number={number} duplicate={duplicate} />
+    {heading ? <h2 class="flush record-tag-name">{name}</h2> : <span class="record-tag-name">{name}</span>}
   </span>;
 }
 
@@ -61,8 +73,7 @@ function ObjectDetails({ object, rows }: { object: ObjectRecord; rows: Workspace
 
   return <>
     <article class="card stack register-wrap">
-      <div><RecordTag number={number} /></div>
-      <h2 class="flush register-wrap">{name}</h2>
+      <TaggedName number={number} name={name} heading />
       <div>{t('object.status')} <StatusPill tone={status === 'approved' ? 'ok' : 'plain'}>{t(`object.${status}`)}</StatusPill></div>
       <div>{t('object.location')} <strong>{place?.label ?? t('object.no_location')}</strong></div>
       {description && <div>

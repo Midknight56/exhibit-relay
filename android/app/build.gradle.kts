@@ -63,6 +63,32 @@ abstract class GenerateTheme @Inject constructor(private val execOperations: Exe
     }
 }
 
+// Exhibit Relay's own colour roles (24 Nov 2026 redesign) from the same theme.json, light and dark. A set that lacks a
+// role is written as null and the app falls back to shared roles (ErLook.kt).
+abstract class GenerateErColours : DefaultTask() {
+    @get:InputFile abstract val theme: RegularFileProperty
+    @get:OutputDirectory abstract val kotlinOutput: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val roles = listOf("hair", "tag_paper", "tag_ink", "tag_device", "duplicate", "approved")
+        val json = groovy.json.JsonSlurper().parse(theme.get().asFile) as Map<*, *>
+        val palette = (json["palettes"] as Map<*, *>)[json["default"]] as Map<*, *>
+        fun set(mode: String): String {
+            val colours = palette[mode] as? Map<*, *> ?: return "null"
+            val values = roles.map { colours[it] as? String }
+            if (values.any { it == null || !Regex("#[0-9A-Fa-f]{6}").matches(it) }) return "null"
+            return "ErColors(" + values.joinToString(", ") { "Color(0xFF${it!!.drop(1).uppercase()})" } + ")"
+        }
+        val out = kotlinOutput.get().asFile.resolve("com/midknightltd/exhibitrelay/ui")
+        out.mkdirs()
+        out.resolve("GeneratedErTheme.kt").writeText(
+            "// Generated from theme.json.\npackage com.midknightltd.exhibitrelay.ui\n\nimport androidx.compose.ui.graphics.Color\n\n" +
+                "internal object GeneratedErTheme {\n    val light: ErColors? = ${set("light")}\n    val dark: ErColors? = ${set("dark")}\n}\n",
+        )
+    }
+}
+
 android {
     namespace = "com.midknightltd.exhibitrelay"
     compileSdk = 37
@@ -140,6 +166,10 @@ androidComponents.onVariants { variant ->
     }
     variant.sources.kotlin!!.addGeneratedSourceDirectory(generateTheme, GenerateTheme::kotlinOutput)
     variant.sources.res!!.addGeneratedSourceDirectory(generateTheme, GenerateTheme::resourceOutput)
+    val generateErColours = tasks.register<GenerateErColours>("generate${variant.name.replaceFirstChar(Char::uppercaseChar)}ErColours") {
+        theme.set(sharedDir.resolve("tables/theme.json"))
+    }
+    variant.sources.kotlin!!.addGeneratedSourceDirectory(generateErColours, GenerateErColours::kotlinOutput)
 }
 
 kotlin {

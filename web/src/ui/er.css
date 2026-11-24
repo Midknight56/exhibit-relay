@@ -1,0 +1,41 @@
+/* Exhibit Relay's own look (24 Nov 2026 redesign): its fonts and the number tag. Shared shell parts stay in tokens.css. */
+@font-face { font-family: 'Newsreader'; font-style: normal; font-weight: 500 600; font-display: swap; src: url('./fonts/newsreader-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Public Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('./fonts/publicsans-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Courier Prime'; font-style: normal; font-weight: 400; font-display: swap; src: url('./fonts/courierprime-400-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Courier Prime'; font-style: normal; font-weight: 700; font-display: swap; src: url('./fonts/courierprime-700-latin.woff2') format('woff2'); }
+
+:root {
+  --serif: 'Newsreader', Georgia, serif;
+  --font: 'Public Sans', system-ui, sans-serif;
+  --type: 'Courier Prime', 'Courier New', monospace;
+  --mono: var(--type);
+  --fs-tag: 17px;
+  /* The tag: a 14 px string ring, then the manila paper with a pointed end, a dot and the number. */
+  --tag-ring: 14px;
+  --tag-paper-in: 4px;   /* the paper starts 4 px in, under the ring */
+  --tag-pad: 16px;       /* paper start to the dot */
+  --tag-dot: 7px;
+  --tag-dot-gap: 8px;
+  /* Where the number starts inside the tag. A name under a tag starts here too. */
+  --tag-num-x: calc(var(--tag-paper-in) + var(--tag-pad) + var(--tag-dot) + var(--tag-dot-gap));
+}
+
+/* Exhibit Relay's own colour roles (--tag-paper and the rest) come from shared/tables/theme.json through
+   virtual:er-colours.css (vite.config.ts). Each use falls back to a shared role. */
+
+.title, h2.record-tag-name { font-family: var(--serif); font-weight: 600; }
+
+.record-tag { position: relative; display: inline-flex; align-items: center; align-self: flex-start; max-width: 100%;
+  padding-inline-start: var(--tag-paper-in); vertical-align: middle; }
+.record-tag-ring { position: absolute; left: 0; top: 50%; z-index: 1; width: var(--tag-ring); height: var(--tag-ring);
+  margin-top: calc(var(--tag-ring) / -2); box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); }
+.record-tag.dup .record-tag-ring { border: 2px solid var(--duplicate, var(--accent)); }
+.record-tag-paper { display: inline-flex; align-items: center; gap: var(--tag-dot-gap); min-width: 0; padding: 5px 12px 5px var(--tag-pad);
+  background: var(--tag-paper, var(--wait)); color: var(--tag-ink, var(--wait-text)); font: 700 var(--fs-tag)/1.2 var(--type);
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%); }
+.record-tag-dot { width: var(--tag-dot); height: var(--tag-dot); flex: none; border-radius: 50%; background: var(--tag-ink, var(--wait-text)); }
+.record-tag-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* A tag with its object name under it: the name starts where the number starts. */
+.tagged { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.record-tag-name { display: block; padding-inline-start: var(--tag-num-x); overflow-wrap: anywhere; }

@@ -6,12 +6,10 @@ import { deskRoutes, go, objectRoute } from '../app/route';
 import { csvForRegister, jsonForRegister } from '../logic/registerActions';
 import { Button, Field, t } from '../ui/parts';
 import { useMedia } from '../ui/theme';
-import { RecordTag } from './S06Object';
+import { RecordTag, TaggedName } from './S06Object';
 
 const registerCss = `
 .register-wrap { overflow-wrap: anywhere; }
-.record-tag { border-radius: var(--pad); gap: var(--pad); }
-.record-tag .dot { border: thin solid currentColor; background: transparent; flex: none; }
 .duplicate-records { border-inline-start: thin solid var(--wait-text); padding-inline-start: var(--gap); }
 .place-tree { padding-inline-start: var(--gap); }
 .register-record-button { padding-inline: var(--gap); }
@@ -114,7 +112,7 @@ export function Register({ rows, reviewOnly = false }: { rows: WorkspaceRecords;
         <ul class="list" aria-label={t('register.rows')}>{table.map(({ object, cells }) => <li key={object.id} class="card">
           <button class="rowlink" onClick={() => go(objectRoute(object.id))}>
             <span class="grow register-wrap">
-              <RecordTag number={object.number} /> {object.name}
+              <TaggedName number={object.number} name={object.name} />
             </span>
           </button>
           <dl class="table-record register-wrap">{cells.slice(2).map((cell, index) =>
