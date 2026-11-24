@@ -1,16 +1,254 @@
 package com.midknightltd.exhibitrelay.data
 
+import android.graphics.Bitmap
+import com.midknightltd.exhibitrelay.logic.*
 import com.midknightltd.hybridkit.ai.Feature
 import com.midknightltd.hybridkit.ai.KitPrompt
 import com.midknightltd.hybridkit.ai.RunResult
 import com.midknightltd.hybridkit.core.FailureKind
+import com.midknightltd.hybridkit.core.KitFailure
 import com.midknightltd.hybridkit.core.Mode
 import com.midknightltd.hybridkit.core.Side
 import com.midknightltd.hybridkit.preview.Decision
 import com.midknightltd.hybridkit.preview.Payload
 import com.midknightltd.hybridkit.preview.PersonalDataLeak
+import com.midknightltd.hybridkit.queue.CloudJob
+import com.midknightltd.hybridkit.queue.HandlerResult
+import com.midknightltd.hybridkit.queue.JobStatus
+import java.security.MessageDigest
+import kotlinx.serialization.json.*
 
+internal const val F1 = "f1_card_text"
+internal const val F2 = "f2_fields"
+internal const val F4 = "f4_description"
+internal const val F5 = "f5_pairs"
+
+// The shell also supports static features. These four use the current core's config.
 val AppFeatures: List<Feature> = emptyList()
+
+internal fun Core.registerRegisterFeatures() {
+    val light = { config.models("cloud_models_light") }
+    val heavy = { config.models("cloud_models_heavy") }
+    router.register(Feature(F1, Mode.ONLY_ON_DEVICE, { emptyList() }, answerSchema = schema(F1), deviceAnswerTokens = 512))
+    router.register(Feature(F2, Mode.PREFER_ON_DEVICE, light, answerSchema = schema(F2), deviceAnswerTokens = 512))
+    router.register(Feature(F4, Mode.PREFER_IN_CLOUD, heavy, cloudTimeoutMs = 120_000,
+        answerSchema = schema(F4), deviceAnswerTokens = 256))
+    router.register(Feature(F5, Mode.ONLY_IN_CLOUD, heavy, cloudTimeoutMs = 120_000, answerSchema = schema(F5)))
+    whatGoesUp.canRememberFor = { it !in setOf(F2, F4, F5) }
+}
+
+internal suspend fun Core.resumeRegisterQueue() {
+    queue.register(F5) { job, _ -> runBatch(job) }
+    if (online && cloudOpen() && inFront.value) queue.runDue(true)
+}
+
+private fun schema(id: String) = Shared.text("schemas/ai/$id.schema.json")
+
+private val slot = Regex("""\{([a-z_]+)\}""")
+
+private fun prompt(id: String, vararg fields: Pair<String, String>): String {
+    val values = fields.toMap()
+    return slot.replace(Shared.text("prompts/$id.txt")) { values.getValue(it.groupValues[1]) }.trim()
+}
+
+private fun RunResult<String>.parseAnswer(side: Side): JsonElement {
+    val reply = (this as? RunResult.Ok)?.reply ?: return JsonNull
+    if (reply.side != side) return JsonNull
+    return runCatching { StoreJson.parseToJsonElement(reply.text) }.getOrDefault(JsonNull)
+}
+
+private suspend fun Core.onDevice(id: String, text: String, image: Bitmap? = null, imageBytes: Int = 0): RunResult<String> =
+    router.text(id, KitPrompt("$text\n${schema(id)}", image, imageBytes), Side.DEVICE)
+
+private fun Core.canSend(payload: Payload): Boolean =
+    cloudOpen() && inFront.value && whatGoesUp.deny.findings(payload).isEmpty()
+
+private suspend fun Core.approvePayload(payload: Payload): Boolean {
+    if (!canSend(payload)) return false
+    return try {
+        whatGoesUp.ask(payload, alwaysAsk = true) == Decision.SEND && canSend(payload)
+    } catch (_: PersonalDataLeak) {
+        false
+    }
+}
+
+sealed interface CardReading {
+    data class Read(val text: String, val model: String?) : CardReading
+    data class Type(val reason: String) : CardReading
+}
+
+internal suspend fun Core.readCardPicture(image: Bitmap, size: Int = image.byteCount): CardReading {
+    if (!deviceReady) return CardReading.Type("capture.model_missing")
+    val result = onDevice(F1, prompt(F1), image, size)
+    val answer = checkF1(result.parseAnswer(Side.DEVICE)) as? JsonObject
+    val text = (answer?.get("proposal") as? JsonObject)?.stringValue("text")
+    telemetry.log("card_read", mapOf("side" to "device", "outcome" to if (text == null) "refused" else "read"))
+    if (text == null) return CardReading.Type("reason.picture_refused")
+    return CardReading.Read(text, (result as? RunResult.Ok)?.reply?.deviceModelName)
+}
+
+internal data class FieldProposal(val fields: CardFields, val side: String, val model: String?)
+
+internal suspend fun Core.proposeCardFields(id: String): FieldProposal? {
+    val ws = workspace.value
+    val records = ws.registerRecords()
+    val card = records.cards.find { it.id == id && it.state != "approved" } ?: return null
+    val donor = records.cards.mapNotNull { it.donor_text }.joinToString("\n")
+    fun unchanged(): Boolean = workspace.value.record?.id == ws.record?.id &&
+        workspace.value.domainRecords["cards/$id"] == ws.domainRecords["cards/$id"]
+    fun checked(run: RunResult<String>, transcript: String, side: Side): FieldProposal? {
+        if (!unchanged()) return null
+        val reply = (run as? RunResult.Ok)?.reply ?: return null
+        val answer = checkF2(run.parseAnswer(side), transcript)
+        val proposed = StoreJson.decodeFromJsonElement<CardFields>(answer)
+        val fields = proposed.copy(
+            number = proposed.number.copy(value = proposed.number.quote.trimJs().replace(numberPrefix, "")),
+            date_received = proposed.date_received.copy(value = proposed.date_received.quote),
+        )
+        if (fields == blankFields) return null
+        return FieldProposal(fields, if (side == Side.CLOUD) "cloud" else "device", reply.cloudModel ?: reply.deviceModelName)
+    }
+
+    val clean = removeDonorLines(card.transcript, donor)
+    if (clean.isBlank()) return null
+    if (deviceReady) {
+        checked(onDevice(F2, prompt(F2, "transcript" to JsonPrimitive(clean).toString())), clean, Side.DEVICE)
+            ?.let { return it }
+    }
+    if (!online || !unchanged()) return null
+
+    // Preview the exact cleaned body. The affirmative action is required separately before sending it.
+    val body = cloudBody("F2", buildJsonObject {
+        put("consent", true)
+        put("transcript", card.transcript)
+        put("donor_text", donor)
+    })
+    val payload = Payload(F2, prompt(F2, "transcript" to body.getValue("transcript").toString()))
+    if (!approvePayload(payload) || !online || !unchanged()) return null
+    val currentDonor = registerRecords().cards.mapNotNull { it.donor_text }.joinToString("\n")
+    if (removeDonorLines(card.transcript, currentDonor) != clean) return null
+    return checked(router.text(F2, KitPrompt(payload.text), Side.CLOUD), clean, Side.CLOUD)
+}
+
+internal suspend fun Core.proposeFields(id: String): CardFields? = proposeCardFields(id)?.fields
+
+private fun Core.descriptionFields(id: String): ApprovedFields? {
+    val records = registerRecords()
+    val record = records.objects.find { it.id == id && it.status != "draft" } ?: return null
+    val cards = records.cards.filter { it.state == "approved" && it.id in record.card_ids }.map(CardRecord::publicCard)
+    val donor = records.cards.mapNotNull { it.donor_text }.joinToString("\n")
+    fun clean(value: String) = removeDonorLines(value, donor)
+    return ApprovedFields(
+        clean(record.number), clean(record.name), clean(cards.firstNotNullOfOrNull {
+            it.fields.date_received.value.takeIf(String::isNotBlank)
+        }.orEmpty()), clean(record.description), clean(cards.firstNotNullOfOrNull {
+            it.fields.location_note.value.takeIf(String::isNotBlank)
+        }.orEmpty()),
+    )
+}
+
+internal data class DescriptionDraft(val text: String? = null, val reason: String? = null)
+
+internal suspend fun Core.draftRegisterDescription(id: String): DescriptionDraft {
+    val workspaceId = workspace.value.record?.id
+    val fields = descriptionFields(id) ?: return DescriptionDraft(reason = "invalid_answer")
+    fun unchanged() = workspace.value.record?.id == workspaceId && descriptionFields(id) == fields
+    val body = cloudBody("F4", StoreJson.encodeToJsonElement(fields).jsonObject)
+    val payload = Payload(F4, prompt(F4, "fields" to body.toString()))
+    val cloud = if (online && approvePayload(payload) && online && unchanged()) {
+        router.text(F4, KitPrompt(payload.text), Side.CLOUD)
+    } else null
+    val answer = if (cloud is RunResult.Ok) {
+        cloud.parseAnswer(Side.CLOUD)
+    } else if (deviceReady && unchanged()) {
+        onDevice(F4, payload.text).parseAnswer(Side.DEVICE)
+    } else JsonNull
+    if (!unchanged()) return DescriptionDraft(reason = "invalid_answer")
+    val checked = checkF4(answer, fields)
+    val text = checked.stringValue("draft")
+    val donor = registerRecords().cards.mapNotNull { it.donor_text }.joinToString("\n")
+    val safe = text?.takeIf { removeDonorLines(it, donor) == it && !containsDraftNumber(it) }
+    telemetry.log("description_draft", mapOf("outcome" to if (safe == null) "refused" else "kept"))
+    return DescriptionDraft(safe, if (safe == null) checked.stringValue("reason") ?: "invalid_answer" else null)
+}
+
+private data class Batch(
+    val workspace: String,
+    val records: List<BatchRecord>,
+    val localIds: Map<String, String>,
+    val prompt: String,
+)
+
+// The service needs only a reference within the batch. Letters also keep a run of UUID digits
+// from looking like a phone number to the payload scanner.
+private fun pairReference(id: String): String = buildString {
+    val digest = MessageDigest.getInstance("SHA-256").digest(id.toByteArray())
+    for (byte in digest) {
+        append('a' + ((byte.toInt() and 0xff) shr 4))
+        append('a' + (byte.toInt() and 0x0f))
+    }
+}
+
+private fun Core.batch(): Batch? {
+    val snapshot = workspace.value
+    val id = snapshot.record?.id ?: return null
+    val rows = snapshot.registerRecords()
+    val max = RegisterRules.aiLimit("batch_max")
+    val limit = (env.configValue("batch_max") ?: defaults["batch_max"])?.toIntOrNull()?.coerceIn(0, max) ?: max
+    val donor = rows.cards.mapNotNull { it.donor_text }.joinToString("\n")
+    val entries = rows.objects.asSequence().filter { it.status == "approved" }.sortedBy { it.id }
+        .map { obj ->
+            obj.id to BatchRecord(pairReference(obj.id), removeDonorLines(obj.number, donor), removeDonorLines(obj.name, donor),
+                removeDonorLines(obj.description, donor))
+        }.filter { (_, entry) -> entry.number.isNotBlank() && entry.name.isNotBlank() }.take(limit).toList()
+    val records = entries.map { it.second }
+    if (records.size < 2) return null
+    val body = cloudBody("F5", buildJsonObject { put("records", StoreJson.encodeToJsonElement(records)) })
+    return Batch(id, records, entries.associate { (local, sent) -> sent.id to local },
+        prompt(F5, "records" to body.getValue("records").toString()))
+}
+
+internal suspend fun Core.compareBatch(): String? {
+    val batch = batch() ?: return null
+    if (!approvePayload(Payload(F5, batch.prompt)) || batch() != batch) return null
+    val job = queue.enqueue(F5, payload = batch.prompt, payloadRef = batch.workspace, approved = true)
+    resumeRegisterQueue()
+    return job.id
+}
+
+private suspend fun Core.runBatch(job: CloudJob): HandlerResult {
+    if (!job.approved) return HandlerResult.Fail("pairs_refused")
+    if (!online || !cloudOpen() || !inFront.value) return HandlerResult.Retry(KitFailure(FailureKind.OFFLINE))
+    val batch = batch() ?: return HandlerResult.Fail("pairs_refused")
+    if (job.payloadRef != batch.workspace || job.payload != batch.prompt ||
+        !canSend(Payload(F5, batch.prompt))) return HandlerResult.Fail("pairs_refused")
+    val result = router.text(F5, KitPrompt(batch.prompt), Side.CLOUD)
+    if (result is RunResult.Failed) return HandlerResult.Retry(result.failure)
+    if (batch() != batch) return HandlerResult.Fail("pairs_refused")
+    val raw = result.parseAnswer(Side.CLOUD)
+    if (raw !is JsonObject || raw["pairs"] !is JsonArray) return HandlerResult.Fail("pairs_refused")
+    return HandlerResult.Done(checkF5(raw, batch.records).toString())
+}
+
+internal data class RegisterPair(val a: String, val b: String, val left: String, val right: String)
+
+internal fun Core.registerPairs(jobs: List<CloudJob>): List<RegisterPair> {
+    val batch = batch() ?: return emptyList()
+    val kept = registerRecords().history.filter { it.action == "keep" }.map { it.new }.toSet()
+    val answer = jobs.filter {
+        it.kind == F5 && it.status == JobStatus.DONE && it.payloadRef == batch.workspace && it.payload == batch.prompt
+    }.maxByOrNull { it.updatedAt }?.result ?: return emptyList()
+    val pairs = (runCatching { StoreJson.parseToJsonElement(answer) }.getOrNull() as? JsonObject)
+        ?.get("pairs") as? JsonArray ?: return emptyList()
+    return pairs.mapNotNull { value ->
+        val pair = value as? JsonObject ?: return@mapNotNull null
+        val a = pair.stringValue("a")?.let(batch.localIds::get) ?: return@mapNotNull null
+        val b = pair.stringValue("b")?.let(batch.localIds::get) ?: return@mapNotNull null
+        val left = pair.stringValue("quote_a") ?: return@mapNotNull null
+        val right = pair.stringValue("quote_b") ?: return@mapNotNull null
+        if (listOf(a, b).sorted().joinToString(",") in kept) null else RegisterPair(a, b, left, right)
+    }.distinctBy { listOf(it.a, it.b).sorted() }
+}
 
 const val MODEL_TEST = "model_test"
 

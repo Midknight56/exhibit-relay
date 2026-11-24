@@ -5,7 +5,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
-private const val COPY_MAX = 64 * 1024
+private const val COPY_MAX = REGISTER_COPY_MAX
 private val archiveKey = Regex("workspace-[a-f0-9-]{36}")
 private const val COPY_FORMAT = "exhibit-relay-copy/1"
 
@@ -14,10 +14,22 @@ private data class SavedCopy(
     val format: String,
     @SerialName("made_on") val madeOn: String,
     val record: WorkspaceRecord? = null,
+    val register: RegisterCopy? = null,
+    val sha256: String? = null,
 )
 
-fun Core.buildCopy(): ByteArray =
-    StoreJson.encodeToString(SavedCopy.serializer(), SavedCopy(COPY_FORMAT, today(), workspace.value.record)).toByteArray()
+fun Core.buildCopy(): ByteArray {
+    val current = workspace.value
+    val date = today()
+    val record = current.record
+    val register = record?.let { buildRegisterCopy(current) }
+    val sha256 = if (record != null && register != null) registerCopyHash(record, date, register) else null
+    return StoreJson.encodeToString(SavedCopy.serializer(), SavedCopy(COPY_FORMAT, date, record, register, sha256))
+        .toByteArray().also {
+            require(it.size <= COPY_MAX)
+            telemetry.log("copy_save")
+        }
+}
 
 internal fun decodeWorkspaceRecord(data: JsonObject): WorkspaceRecord? {
     val shaped = CloudShape.shape("workspace", data) as? CloudShape.Result.Ok ?: return null
@@ -58,7 +70,17 @@ private fun Core.restoreCopyData(size: Long, open: () -> InputStream): RestoreOu
         val copy = StoreJson.decodeFromJsonElement(SavedCopy.serializer(), json)
         if (copy.format != COPY_FORMAT || runCatching { java.time.LocalDate.parse(copy.madeOn) }.isFailure) return RestoreOut.Bad
         val record = (json["record"] as? JsonObject)?.let(::decodeWorkspaceRecord) ?: return RestoreOut.Bad
-        val key = archive(Workspace(record = record, tourDone = true))
+        val register = copy.register
+        if ((register == null) != (copy.sha256 == null)) return RestoreOut.Bad
+        val key = if (register == null) archive(Workspace(record = record, tourDone = true)) else {
+            if (copy.sha256 != registerCopyHash(record, copy.madeOn, register)) return RestoreOut.Bad
+            val evidence = checkRegisterCopy(record.id, register)
+            val restored = Workspace(record = record.copy(id = newId(), revision = 1),
+                tourDone = true, domainRecords = register.records,
+                unsynced = register.records.keys)
+            importRegisterPictures(evidence) { archive(restored) }
+        }
+        telemetry.log("copy_open")
         RestoreOut.Ready(key, copy.madeOn, 1)
     }.getOrDefault(RestoreOut.Bad)
 }
@@ -103,7 +125,13 @@ fun Core.openOlderWorkspace(key: String): Boolean {
         )
         else -> record
     }
-    if (!save({ value -> value.copy(record = next, unsynced = emptySet(), tourDone = true) }, "workspace")) return false
+    val newOwner = next.id != record.id
+    if (!save({ value ->
+        if (value != current) null else value.copy(record = next, tourDone = true,
+            unsynced = if (newOwner) older.domainRecords.keys else older.unsynced - "workspace",
+            domainRecords = older.domainRecords,
+            domainBases = if (newOwner) emptyMap() else older.domainBases)
+    }, "workspace")) return false
     env.store.deleteFile("archive/$key.json")
     return true
 }

@@ -1,6 +1,5 @@
 package com.midknightltd.exhibitrelay.ui
 
-import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import com.midknightltd.exhibitrelay.data.Core
 import com.midknightltd.exhibitrelay.data.accountKind
 import com.midknightltd.exhibitrelay.data.askAgain
@@ -52,7 +50,6 @@ import com.midknightltd.exhibitrelay.logic.Shared
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.io.File
 
 /** Gets a Google ID token for Link Google. Tests give their own; the app uses Credential Manager. */
 val LocalGoogleToken = androidx.compose.runtime.staticCompositionLocalOf<(suspend (android.content.Context) -> com.midknightltd.hybridkit.base.GoogleToken)?> { null }
@@ -94,6 +91,8 @@ fun ScreensMore(
 
     // S19 "Open a saved copy" (16.A8): the size is read first, then the file as a stream, off the main thread.
     var restoreMsg by remember { mutableStateOf<String?>(null) }
+    var copying by remember { mutableStateOf(false) }
+    var copyFailed by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf<RestoreOut.Ready?>(null) }
     var picked by remember { mutableStateOf<OlderWorkspace?>(null) }
     var olderTick by remember { mutableStateOf(0) }
@@ -252,22 +251,24 @@ fun ScreensMore(
             }
         }
 
-        MoreLink(title = S("more.copy"), subtitle = S("more.copy_line"), tag = "more-copy", onClick = { toggle("copy") })
+        MoreLink(title = S("more.copy"), subtitle = S("more.copy_line"), tag = "more-copy", onClick = { toggle("copy"); copyFailed = false })
         if (open == "copy") {
             CardBox {
-                ActionButton(text = S("more.copy"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-copy-make"), onClick = {
-                    val out = File(File(context.cacheDir, "export"), core.copyName())
-                    out.parentFile?.mkdirs()
-                    out.writeBytes(core.copyArchive())
-                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.copies", out)
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "application/json"
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    open = null
-                })
+                Column(verticalArrangement = Arrangement.spacedBy(Tokens.inner)) {
+                    if (copyFailed) ErrorLine(S("export.failed"))
+                    ActionButton(text = S("more.copy"), primary = true,
+                        modifier = Modifier.fillMaxWidth().testTag("more-copy-make"), enabled = !copying, onClick = {
+                        copying = true
+                        copyFailed = false
+                        scope.launch {
+                            try {
+                                if (shareRegisterFile(context, S("more.copy"), core.copyName(), "application/json") { core.copyArchive() }) {
+                                    open = null
+                                } else copyFailed = true
+                            } finally { copying = false }
+                        }
+                    })
+                }
             }
         }
 

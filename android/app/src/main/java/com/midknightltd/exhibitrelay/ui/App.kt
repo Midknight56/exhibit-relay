@@ -69,7 +69,7 @@ private fun ShellContent(
             TopBar(
                 online = online,
                 syncWords = syncChipWords(
-                    privateData.consent?.syncOn == true, account is SignInState.SignedIn, ws.unsynced.size,
+                    privateData.consent?.syncOn == true, account is SignInState.SignedIn, core.waitingCount,
                 ),
                 onOpenLedger = { nav.to(Screen.LedgerScreen) },
             )
@@ -88,7 +88,7 @@ private fun ShellContent(
                 is Screen.Setup -> SetupScreen(core = core, nav = nav)
                 is Screen.Main -> {
                     when (currentScreen.tab) {
-                        MainTab.Home -> HomeScreen(core)
+                        MainTab.Home -> HomeScreen(core, nav)
                         MainTab.More -> ScreensMore(
                             core = core,
                             onOpenGate = { nav.to(Screen.GateScreen) },
@@ -103,6 +103,16 @@ private fun ShellContent(
                 is Screen.WhatGoesUpScreen -> ScreensWhatGoesUp(core = core, onBack = { nav.back() }, ask = currentScreen.ask)
                 is Screen.LedgerScreen -> ScreensLedger(core = core, onBack = { nav.back() })
                 is Screen.AboutScreen -> ScreensAbout(onBack = { nav.back() })
+                Screen.Capture -> CaptureScreen(core, nav)
+                is Screen.Review -> ReviewScreen(core, nav, currentScreen.cardId)
+                is Screen.ObjectDetail -> ObjectScreen(core, nav, currentScreen.id, currentScreen.cardId)
+                is Screen.Source -> SourceScreen(core, nav, currentScreen.id)
+                Screen.Duplicates -> DuplicatesScreen(core, nav)
+                is Screen.Places -> PlacesScreen(core, nav, currentScreen.objectId)
+                Screen.Unknowns -> UnknownsScreen(core, nav)
+                is Screen.Register -> RegisterScreen(core, nav, currentScreen.reviewOnly)
+                Screen.Import -> ImportScreen(core, nav)
+                Screen.History -> HistoryScreen(core, nav)
             }
         }
 
