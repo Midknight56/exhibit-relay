@@ -29,9 +29,12 @@ export async function buildCopy(): Promise<CopyFile> {
   } as const;
   if (store !== app.store || repo.snap().workspace?.id !== workspace?.id) throw new Error('workspace_changed');
   const copy = { ...contents, sha256: await sha256Hex(canonical(contents)) };
-  if (new Blob([JSON.stringify(copy, null, 2)]).size > COPY_MAX_BYTES) throw new RangeError('copy_size');
+  if (new Blob([canonical(copy)]).size > COPY_MAX_BYTES) throw new RangeError('copy_size');
   return copy;
 }
+
+/** The saved file's text: canonical JSON (keys sorted, no spaces), the same on web, Android and iPhone. */
+export const copyText = (copy: CopyFile): string => canonical(copy);
 
 async function archiveKeys() {
   return ((await app.boot.get<string[]>('archives')) ?? []).filter((key) => key !== app.store.ownerKey);

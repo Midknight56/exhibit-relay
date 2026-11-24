@@ -1,6 +1,6 @@
 import { app } from './core';
 import { act } from './act';
-import { buildCopy } from './workspaces';
+import { buildCopy, copyText } from './workspaces';
 import { todayIso } from './format';
 export { t } from './strings';
 
@@ -11,7 +11,7 @@ export async function exportCopy(): Promise<void> {
 async function exportCopy0(): Promise<void> {
   app.telemetry.log('save_copy_start');
   const archive = await buildCopy();
-  const blob = new Blob([JSON.stringify(archive, null, 2)], { type: 'application/json' });
+  const blob = new Blob([copyText(archive)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `exhibit-relay-copy-${todayIso()}.json`;

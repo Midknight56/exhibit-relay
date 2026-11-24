@@ -262,7 +262,7 @@ fun ScreensMore(
                         copyFailed = false
                         scope.launch {
                             try {
-                                if (shareRegisterFile(context, S("more.copy"), core.copyName(), "application/json") { core.copyArchive() }) {
+                                if (shareRegisterFile(context, S("more.copy"), core.copyName(), "application/json") { core.copyArchive(it) }) {
                                     open = null
                                 } else copyFailed = true
                             } finally { copying = false }

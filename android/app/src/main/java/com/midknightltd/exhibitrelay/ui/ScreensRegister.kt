@@ -61,7 +61,7 @@ internal fun RegisterScreen(core: Core, nav: NavState, reviewOnly: Boolean = fal
         }
     }
 
-    fun share(title: String, name: String, type: String, bytes: () -> ByteArray) {
+    fun share(title: String, name: String, type: String, bytes: (java.io.OutputStream) -> Unit) {
         sharing = true
         issue = null
         scope.launch {
@@ -77,10 +77,10 @@ internal fun RegisterScreen(core: Core, nav: NavState, reviewOnly: Boolean = fal
             RegisterButton(S("object.title")) { nav.to(Screen.ObjectDetail()) }
             RegisterButton(S("import.title")) { nav.to(Screen.Import) }
             RegisterButton(S("register.export_csv"), enabled = !sharing) {
-                share(S("register.export_csv"), registerFilename(core, "csv"), "text/csv") { core.exportRegisterCsv(rows).toByteArray() }
+                share(S("register.export_csv"), registerFilename(core, "csv"), "text/csv") { it.write(core.exportRegisterCsv(rows).toByteArray()) }
             }
             RegisterButton(S("register.export_json"), enabled = !sharing) {
-                share(S("register.export_json"), registerFilename(core, "json"), "application/json") { core.exportRegisterJson().toByteArray() }
+                share(S("register.export_json"), registerFilename(core, "json"), "application/json") { it.write(core.exportRegisterJson().toByteArray()) }
             }
             RegisterButton(S("register.export_pdf")) {
                 val title = S("register.title")
@@ -98,7 +98,7 @@ internal fun RegisterScreen(core: Core, nav: NavState, reviewOnly: Boolean = fal
                 else issue = "setup.save_failed"
             }
             RegisterButton(S("register.save_copy"), enabled = !sharing) {
-                share(S("register.save_copy"), core.copyName(), "application/json") { core.copyArchive() }
+                share(S("register.save_copy"), core.copyName(), "application/json") { core.copyArchive(it) }
             }
             RegisterText(S("export.leaves"))
             RegisterButton(S("register.open_copy")) { restore.launch(arrayOf("application/json", "text/plain")) }
@@ -128,13 +128,14 @@ internal fun RegisterScreen(core: Core, nav: NavState, reviewOnly: Boolean = fal
 private fun registerFilename(core: Core, extension: String) = "exhibit-relay-register-${core.today()}.$extension"
 
 internal suspend fun shareRegisterFile(
-    context: Context, title: String, name: String, mime: String, bytes: () -> ByteArray,
+    context: Context, title: String, name: String, mime: String, write: (java.io.OutputStream) -> Unit,
 ): Boolean {
     val file = withContext(Dispatchers.IO) {
+        val directory = File(File(context.cacheDir, "export"), java.util.UUID.randomUUID().toString())
         runCatching {
-            val directory = File(File(context.cacheDir, "export"), java.util.UUID.randomUUID().toString()).apply { mkdirs() }
-            File(directory, name).apply { writeBytes(bytes()) }
-        }.getOrNull()
+            directory.mkdirs()
+            File(directory, name).also { file -> file.outputStream().use(write) }
+        }.onFailure { directory.deleteRecursively() }.getOrNull()
     } ?: return false
     return runCatching {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.copies", file)

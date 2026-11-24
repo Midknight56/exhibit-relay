@@ -121,7 +121,7 @@ class WorkspaceSavesTest {
     @Test fun keepsCurrencyWhenSavedCopyIsRestoredAndOpened() = runTest {
         val w = world()
         w.core.seed()
-        val copy = w.core.copyArchive()
+        val copy = w.core.copyBytes()
         assertTrue(w.core.renameWorkspace("New hours"))
         val restored = assertIs<RestoreOut.Ready>(w.core.restoreCopy(copy.size.toLong()) { copy.inputStream() })
         assertTrue(w.core.openOlderWorkspace(restored.name))

@@ -7,28 +7,11 @@ import kotlinx.serialization.json.JsonObject
 
 private const val COPY_MAX = REGISTER_COPY_MAX
 private val archiveKey = Regex("workspace-[a-f0-9-]{36}")
-private const val COPY_FORMAT = "exhibit-relay-copy/1"
 
-@Serializable
-private data class SavedCopy(
-    val format: String,
-    @SerialName("made_on") val madeOn: String,
-    val record: WorkspaceRecord? = null,
-    val register: RegisterCopy? = null,
-    val sha256: String? = null,
-)
-
-fun Core.buildCopy(): ByteArray {
-    val current = workspace.value
-    val date = today()
-    val record = current.record
-    val register = record?.let { buildRegisterCopy(current) }
-    val sha256 = if (record != null && register != null) registerCopyHash(record, date, register) else null
-    return StoreJson.encodeToString(SavedCopy.serializer(), SavedCopy(COPY_FORMAT, date, record, register, sha256))
-        .toByteArray().also {
-            require(it.size <= COPY_MAX)
-            telemetry.log("copy_save")
-        }
+/** Writes the saved copy to [out] a picture at a time (shared/fixtures/copy/golden_copy.json is the format). */
+fun Core.buildCopy(out: java.io.OutputStream) {
+    writeCopy(out, now())
+    telemetry.log("copy_save")
 }
 
 internal fun decodeWorkspaceRecord(data: JsonObject): WorkspaceRecord? {
@@ -54,35 +37,17 @@ fun Core.restoreCopy(size: Long, open: () -> InputStream): RestoreOut = logged("
 
 private fun Core.restoreCopyData(size: Long, open: () -> InputStream): RestoreOut {
     if (size > COPY_MAX) return RestoreOut.TooBig
-    return runCatching {
-        val bytes = open().use { input ->
-            val buffer = java.io.ByteArrayOutputStream()
-            val chunk = ByteArray(4096)
-            while (true) {
-                val count = input.read(chunk)
-                if (count < 0) break
-                if (buffer.size() + count > COPY_MAX) return RestoreOut.TooBig
-                buffer.write(chunk, 0, count)
-            }
-            buffer.toByteArray()
-        }
-        val json = StoreJson.parseToJsonElement(bytes.decodeToString()) as? JsonObject ?: return RestoreOut.Bad
-        val copy = StoreJson.decodeFromJsonElement(SavedCopy.serializer(), json)
-        if (copy.format != COPY_FORMAT || runCatching { java.time.LocalDate.parse(copy.madeOn) }.isFailure) return RestoreOut.Bad
-        val record = (json["record"] as? JsonObject)?.let(::decodeWorkspaceRecord) ?: return RestoreOut.Bad
-        val register = copy.register
-        if ((register == null) != (copy.sha256 == null)) return RestoreOut.Bad
-        val key = if (register == null) archive(Workspace(record = record, tourDone = true)) else {
-            if (copy.sha256 != registerCopyHash(record, copy.madeOn, register)) return RestoreOut.Bad
-            val evidence = checkRegisterCopy(record.id, register)
-            val restored = Workspace(record = record.copy(id = newId(), revision = 1),
-                tourDone = true, domainRecords = register.records,
-                unsynced = register.records.keys)
-            importRegisterPictures(evidence) { archive(restored) }
-        }
+    return try {
+        val (key, madeOn) = openCopy(open) { archive(it) }
         telemetry.log("copy_open")
-        RestoreOut.Ready(key, copy.madeOn, 1)
-    }.getOrDefault(RestoreOut.Bad)
+        RestoreOut.Ready(key, madeOn, 1)
+    } catch (_: CopyTooBig) {
+        RestoreOut.TooBig
+    } catch (_: Exception) {
+        RestoreOut.Bad
+    } catch (_: OutOfMemoryError) {
+        RestoreOut.Bad
+    }
 }
 
 data class OlderWorkspace(val key: String, val name: String, val date: String, val count: Int)

@@ -79,9 +79,10 @@ fun Core.askAgain() {
 fun Core.copyName(): String = "exhibit-relay-copy-${today()}.json"
 
 
-fun Core.copyArchive(): ByteArray = logged("archive", mapOf("action" to "save"), { _: ByteArray -> "success" }) {
+fun Core.copyArchive(out: java.io.OutputStream) = logged("archive", mapOf("action" to "save"), { _: Unit -> "success" }) {
     telemetry.log("save_copy_start")
-    buildCopy().also { telemetry.log("save_copy_end", mapOf("ok" to "1")) }
+    buildCopy(out)
+    telemetry.log("save_copy_end", mapOf("ok" to "1"))
 }
 
 sealed interface LinkView {

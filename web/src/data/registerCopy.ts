@@ -41,7 +41,8 @@ export async function readRegisterCopy(store: OwnerStore, workspace: Workspace |
     if (bytes > REGISTER_COPY_MAX_BYTES) throw new RangeError('copy_size');
     pictures.push({ key, value: { type: value.type, base64: await blobBase64(value) } });
   }
-  return { records, drafts, pictures };
+  const byKey = <T>(a: Row<T>, b: Row<T>) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+  return { records: records.sort(byKey), drafts: drafts.sort(byKey), pictures: pictures.sort(byKey) };
 }
 
 function row(value: unknown): value is Row<unknown> {
