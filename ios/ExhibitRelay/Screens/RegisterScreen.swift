@@ -39,14 +39,10 @@ struct RegisterFrame<Content: View>: View {
   @ViewBuilder var content: () -> Content
 
   var body: some View {
-    ScreenFrame(title: S.t(title), titleId: title) {
-      HStack {
-        if nav.registerPath.count > 1 {
-          RegisterButton("common.back", id: "register.back", action: nav.back)
-        }
-        Spacer(minLength: 0)
-        RegisterButton("common.close", id: "register.close", action: nav.close)
-      }
+    // The lead button is Back inside the register and Close on its first screen, as the board's header row.
+    let deeper = nav.registerPath.count > 1
+    ScreenFrame(title: S.t(title), close: deeper ? nav.back : nav.close, closeLabel: S.t(deeper ? "common.back" : "common.close"),
+                titleId: title, closeId: deeper ? "register.back" : "register.close") {
       content()
     }
   }
@@ -83,25 +79,6 @@ struct RegisterEditor: View {
   }
 }
 
-struct NumberTag: View {
-  let number: String
-  var duplicate = false
-
-  var body: some View {
-    Label {
-      Text(S.t("object.number_tag", ["number": number]))
-        .font(T.moneyBody)
-        .fixedSize(horizontal: false, vertical: true)
-    } icon: {
-      Image(systemName: "tag").accessibilityHidden(true)
-    }
-    .foregroundStyle(duplicate ? T.p.error : T.p.text)
-    .padding(.vertical, T.space.tight)
-    .padding(.horizontal, T.space.snug)
-    .background(T.p.raised, in: RoundedRectangle(cornerRadius: T.radius.tile))
-  }
-}
-
 struct RegisterObjectLink: View {
   @Environment(Nav.self) private var nav
   let object: ObjectRecord
@@ -121,8 +98,7 @@ struct RegisterObjectLink: View {
   }
 
   @ViewBuilder private var words: some View {
-    NumberTag(number: object.number)
-    Text(object.name).font(T.bodyBold).foregroundStyle(T.p.text)
+    TagView(number: object.number, name: object.name)
   }
 }
 
@@ -137,7 +113,7 @@ struct RegisterPlacePicker: View {
         Button(S.t("object.no_location")) { place = nil }
         ForEach(places, id: \.id) { row in Button(row.label) { place = row.id } }
       } label: {
-        Label(places.first { $0.id == place }?.label ?? S.t("object.no_location"), systemImage: "chevron.down")
+        Label { Text(places.first { $0.id == place }?.label ?? S.t("object.no_location")) } icon: { SymbolIcon(T.icon.chevronDown, scale: T.iconSize.chip) }
           .fixedSize(horizontal: false, vertical: true)
       }
       .accessibilityIdentifier(key)

@@ -2,22 +2,16 @@ Exhibit Relay
 Copyright 2026 Midknight Entertainment Ltd.
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
-This product includes the following third party work. The font licence texts ship with the app (web: /licences/, Android: assets/licences/).
+This product includes the following third party work. The font licence texts ship with the app (web: /licences/, Android: assets/licences/, iPhone: Resources/Fonts/).
 
-Newsreader (web, Android), SIL Open Font License 1.1
+Newsreader (web, Android, iPhone), SIL Open Font License 1.1
 Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
 
-Public Sans (web, Android), SIL Open Font License 1.1
+Public Sans (web, Android, iPhone), SIL Open Font License 1.1
 Copyright 2015 The Public Sans Project Authors (https://github.com/uswds/public-sans)
 
-Courier Prime (web, Android), SIL Open Font License 1.1
+Courier Prime (web, Android, iPhone), SIL Open Font License 1.1
 Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime)
-
-Atkinson Hyperlegible Next (iPhone build), SIL Open Font License 1.1
-Copyright 2020 to 2024 The Atkinson Hyperlegible Next Project Authors
-
-JetBrains Mono (iPhone build), SIL Open Font License 1.1
-Copyright 2020 The JetBrains Mono Project Authors
 
 Material Symbols (icon shapes), Apache License 2.0, Copyright Google LLC
 

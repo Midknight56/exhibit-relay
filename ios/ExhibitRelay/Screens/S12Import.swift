@@ -66,7 +66,7 @@ struct RegisterImportScreen: View {
           Button(columnName(index)) { setColumn(index, for: name) }
         }
       } label: {
-        Label(selected, systemImage: "chevron.down").fixedSize(horizontal: false, vertical: true)
+        Label { Text(selected) } icon: { SymbolIcon(T.icon.chevronDown, scale: T.iconSize.chip) }.fixedSize(horizontal: false, vertical: true)
       }
       .accessibilityIdentifier(key)
       .disabled(imported)
@@ -109,7 +109,7 @@ struct RegisterImportScreen: View {
   }
 
   @ViewBuilder private func previewRow(_ row: RegisterRow) -> some View {
-    NumberTag(number: row.number)
+    TagView(number: row.number)
     Text(row.name).font(T.body).foregroundStyle(T.p.text)
   }
 

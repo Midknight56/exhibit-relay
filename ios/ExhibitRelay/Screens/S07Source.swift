@@ -9,7 +9,7 @@ struct SourceScreen: View {
   var body: some View {
     RegisterFrame(title: "source.title") {
       if let object = app.object(objectId) {
-        NumberTag(number: object.number)
+        TagView(number: object.number)
         let cards = object.cardIds.compactMap { app.card($0) }
         ForEach(RegisterField.allCases, id: \.self) { field in
           source(field, object: object, cards: cards)

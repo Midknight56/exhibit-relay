@@ -47,7 +47,7 @@ struct RegisterListScreen: View {
     }
     .sheet(item: $export) { item in
       ScreenFrame(title: S.t("export.ready"), close: { export = nil }) {
-        ShareLink(item: item.url) { Label(S.t("export.ready"), systemImage: T.icon.share) }
+        ShareLink(item: item.url) { Label { Text(S.t("export.ready")) } icon: { SymbolIcon(T.icon.share) } }
           .buttonStyle(.sandbagSecond)
         Text(S.t("export.leaves")).font(T.body).foregroundStyle(T.p.secondText)
       }

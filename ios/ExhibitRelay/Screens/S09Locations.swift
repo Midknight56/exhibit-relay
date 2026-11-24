@@ -14,7 +14,7 @@ struct LocationsScreen: View {
     RegisterFrame(title: "locations.title") {
       let places = app.registerRecords.places
       if let objectId, let object = app.object(objectId) {
-        NumberTag(number: object.number)
+        TagView(number: object.number)
         RegisterPlacePicker(key: "locations.move_to", places: places, place: $destination)
         RegisterButton("locations.move") { issue = app.moveObject(objectId, to: destination) }
       }
@@ -59,7 +59,7 @@ private struct PlaceBranch: View {
   var body: some View {
     let children = all.filter { $0.parentId == place.id && !path.contains($0.id) }
     if children.isEmpty {
-      Label(place.label, systemImage: "archivebox")
+      Label { Text(place.label) } icon: { SymbolIcon(T.icon.archive) }
         .font(T.body).foregroundStyle(T.p.text)
     } else {
       DisclosureGroup {

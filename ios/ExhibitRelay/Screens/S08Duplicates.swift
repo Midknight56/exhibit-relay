@@ -60,7 +60,7 @@ struct DuplicatesScreen: View {
     CardBox {
       VStack(alignment: .leading, spacing: T.gap) {
         SectionTitle(S.t(label))
-        Label(S.t("duplicates.number_pair", ["left": first.number, "right": second.number]), systemImage: "link")
+        Label { Text(S.t("duplicates.number_pair", ["left": first.number, "right": second.number])) } icon: { SymbolIcon(T.icon.link) }
           .font(T.moneyBody).foregroundStyle(T.p.error)
         ViewThatFits(in: .horizontal) {
           HStack(spacing: T.gap) { tags(first, second) }
@@ -113,9 +113,9 @@ struct DuplicatesScreen: View {
   }
 
   @ViewBuilder private func tags(_ first: ObjectRecord, _ second: ObjectRecord) -> some View {
-    Button { nav.show(.object(first.id)) } label: { NumberTag(number: first.number, duplicate: true) }
+    Button { nav.show(.object(first.id)) } label: { TagView(number: first.number, duplicate: true) }
       .accessibilityHint(first.name)
-    Button { nav.show(.object(second.id)) } label: { NumberTag(number: second.number, duplicate: true) }
+    Button { nav.show(.object(second.id)) } label: { TagView(number: second.number, duplicate: true) }
       .accessibilityHint(second.name)
   }
 

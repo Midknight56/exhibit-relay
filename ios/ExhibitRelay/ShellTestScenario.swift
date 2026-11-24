@@ -7,6 +7,8 @@ import SwiftUI
 enum ShellTestScenario: String {
   case savedWorkspace, finishTour, cancelledLink, blockedLink, clashCard, accountWorkspace
   case unknownSource, deviceSource, cloudSource, topBars, imageSend, tabLayout
+  /// Two tags on their own screen, for the tag alignment test.
+  case tagRows
 
   static var launched: Self? {
     guard Launch.fresh else { return nil }
@@ -39,7 +41,7 @@ enum ShellTestScenario: String {
       app.remoteFresh = true
       app.answerEligibility(adult: true, country: app.cloudCountries.first)
       app.setCloudHelp(true)
-    case .finishTour, .clashCard, .topBars:
+    case .finishTour, .clashCard, .topBars, .tagRows:
       break
     }
     return app
@@ -78,8 +80,8 @@ enum ShellTestScenario: String {
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier("test.bar.longTitle")
         HStack(spacing: T.gap) {
-          ChipView(text: app.signalWords, kind: .waiting, icon: "wifi.slash").fixedSize().accessibilityIdentifier("test.ideal.signal")
-          ChipView(text: app.syncWords, kind: .plain, icon: T.icon.sync).fixedSize().accessibilityIdentifier("test.ideal.sync")
+          StatusChips.signal(app).accessibilityIdentifier("test.ideal.signal")
+          StatusChips.sync(app).accessibilityIdentifier("test.ideal.sync")
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -99,6 +101,16 @@ enum ShellTestScenario: String {
       RootView()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("test.tabs.viewport")
+    case .tagRows:
+      // The content edge is the left of an empty marker; the tags sit at it, as on a screen.
+      VStack(alignment: .leading, spacing: T.gap) {
+        Color.clear.frame(width: 1, height: 1).accessibilityElement().accessibilityIdentifier("tag.edge")
+        TagView(number: "2026.14.3", name: "Brass ship compass")
+        TagView(number: "2026-014-03", name: "Compass in a wooden box", duplicate: true)
+      }
+      .padding(T.edge)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background(T.p.background)
     default:
       RootView()
     }

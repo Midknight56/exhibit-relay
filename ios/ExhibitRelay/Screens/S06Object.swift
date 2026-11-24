@@ -39,7 +39,7 @@ struct ObjectScreen: View {
     let places = app.registerRecords.places
     let cards = app.registerRecords.cards
     return VStack(alignment: .leading, spacing: T.gap) {
-      NumberTag(number: object.number)
+      TagView(number: object.number)
       FieldBox(label: S.t("object.status")) {
         ChipView(text: S.t("object.\(object.status.rawValue)"), kind: object.status == .approved ? .device : .plain)
       }
