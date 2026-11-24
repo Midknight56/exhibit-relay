@@ -5,9 +5,9 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 
-enum class MainTab(val key: String) {
-    Home("tab.home"),
-    More("tab.more");
+enum class MainTab(val key: String, val icon: String) {
+    Home("tab.home", "home"),
+    More("tab.more", "more_horiz");
 
     val title: String get() = S(key)
 }

@@ -104,7 +104,7 @@ class JudgeWalkTest {
 
         step(9, "draft description") {
             press(S("register.title"))
-            pressAfter("2026.14.3")
+            pressRow("2026.14.3")
             see("Brass ship compass")
             press(S("object.draft_description"))
             closeAskIfShown()
@@ -226,19 +226,13 @@ internal class AndroidJudgeWalk(val rule: ComposeContentTestRule, private val fo
         rule.waitForIdle()
     }
 
-    /** Presses the first button after the words [text] (a register row's Open record, a picker under its title). */
-    fun pressAfter(text: String) {
-        val nodes = hasText(text) or hasClickAction()
-        waitFor(hasText(text) and !hasClickAction())
-        val found = rule.onAllNodes(nodes).fetchSemanticsNodes()
-        val label = found.indexOfFirst { n ->
-            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { it.text == text } == true &&
-                androidx.compose.ui.semantics.SemanticsActions.OnClick !in n.config
-        }
-        check(label >= 0) { "no words $text" }
-        val control = rule.onAllNodes(nodes)[label + 1]
-        runCatching { control.performScrollTo() }
-        control.performClick()
+    /** Presses the register row whose tag carries [number] (the whole ruled row opens the record). */
+    fun pressRow(number: String) {
+        val row = androidx.compose.ui.test.hasTestTag("ledger-row") and hasText(number, substring = true)
+        waitFor(row)
+        val node = rule.onAllNodes(row)[0]
+        runCatching { node.performScrollTo() }
+        node.performClick()
         rule.waitForIdle()
     }
 
@@ -256,7 +250,12 @@ internal class AndroidJudgeWalk(val rule: ComposeContentTestRule, private val fo
         runCatching { picker.performScrollTo() }
         picker.performClick()
         rule.waitForIdle()
-        press(choice, substring = true)
+        // The choice inside the dialog: a tag row behind it can carry the same name.
+        val inDialog = hasText(choice, substring = true) and hasClickAction() and
+            androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())
+        waitFor(inDialog)
+        rule.onAllNodes(inDialog)[0].performClick()
+        rule.waitForIdle()
     }
 
     fun typeCard(text: String) {

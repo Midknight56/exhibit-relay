@@ -33,7 +33,7 @@ for (const [pick, other] of [['Brass ship compass', 'Compass in a wooden box'], 
     await page.getByLabel('New number', { exact: true }).fill('2026.14.4');
     await press(page, 'Save');
     await expect(main(page).getByText('No duplicates to check.', { exact: true })).toBeVisible();
-    await press(page, 'Back');
+    await page.locator('header.topbar').getByRole('button', { name: 'Back', exact: true }).click(); // Back sits in header row 1 (kit frame)
     await press(page, 'Register');
     await expect(main(page).getByRole('button', { name: new RegExp(`2026\\.14\\.4.*${pick}|${pick}.*2026\\.14\\.4`) })
       .or(main(page).getByRole('row', { name: new RegExp(`2026\\.14\\.4.*${pick}`) }))).toHaveCount(1);

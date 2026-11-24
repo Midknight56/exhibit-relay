@@ -28,14 +28,29 @@ struct Palette {
   var accent: Color
   var focus: Color
   var shade: Color
-  /// The dark foot of a pressed or resting main button.
-  var buttonShadow: Color { shade.opacity(0.35) }
+  /// The 1 point line between rows in a list card and above the tab bar. Optional in theme.json: the line colour
+  /// when a palette has none.
+  var hair: Color
+  /// The accession ledger's roles: the manila tag and index card, the typed words on them, the donor line tint, the
+  /// duplicate (oxblood) and approved (green) marks. Optional in theme.json; each falls back to a shell role.
+  var tagPaper: Color
+  var tagInk: Color
+  var tagDevice: Color
+  var duplicate: Color
+  var approved: Color
+
+  /// One colour that follows light and dark. SwiftUI resolves it on its render thread too, so the closure belongs to no
+  /// actor and only picks between two colours made here (a main actor closure stopped the app there).
+  nonisolated static func dynamic(day: UIColor, night: UIColor) -> UIColor {
+    UIColor { @Sendable trait in trait.userInterfaceStyle == .dark ? night : day }
+  }
 
   init(light: [String: UInt32], dark: [String: UInt32]?) {
-    func c(_ role: String) -> Color {
-      let day = Theme.uiColor(light[role] ?? 0)
-      guard let night = dark?[role].map(Theme.uiColor) else { return Color(uiColor: day) }
-      return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? night : day })
+    func c(_ role: String, or fallback: String? = nil) -> Color {
+      let key = light[role] == nil ? fallback ?? role : role
+      let day = Theme.uiColor(light[key] ?? 0)
+      guard let night = (dark?[role] ?? dark?[key]).map(Theme.uiColor) else { return Color(uiColor: day) }
+      return Color(uiColor: Palette.dynamic(day: day, night: night))
     }
     hasDark = dark != nil
     background = c("background"); surface = c("surface"); raised = c("raised")
@@ -46,6 +61,9 @@ struct Palette {
     waiting = c("wait"); waitingText = c("wait_text")
     error = c("error"); errorOnRaised = c("error_on_raised")
     accent = c("accent"); focus = c("focus"); shade = c("shade")
+    hair = c("hair", or: "line")
+    tagPaper = c("tag_paper", or: "raised"); tagInk = c("tag_ink", or: "text"); tagDevice = c("tag_device", or: "device")
+    duplicate = c("duplicate", or: "error"); approved = c("approved", or: "device_text")
   }
 }
 
@@ -55,6 +73,8 @@ enum Theme {
   static let roles = ["background", "surface", "raised", "text", "second_text", "second_on_raised", "line", "main",
                       "main_text", "device", "device_text", "cloud", "cloud_text", "wait", "wait_text", "error",
                       "error_on_raised", "accent", "focus", "shade"]
+  /// Roles a palette may leave out; each view names its fallback.
+  static let optionalRoles = ["hair", "tag_paper", "tag_ink", "tag_device", "duplicate", "approved"]
 
   struct Sets { var light: [String: UInt32]; var dark: [String: UInt32]? }
   struct File { var name: String; var palettes: [String: Sets] }
@@ -98,6 +118,12 @@ enum Theme {
             let n = UInt32(text.dropFirst(), radix: 16) else { throw fail("\(where_).\(role)") }
       out[role] = n
     }
+    for role in optionalRoles {
+      guard let raw = value[role] else { continue }
+      guard let text = raw.stringValue, text.wholeMatch(of: /#[0-9A-Fa-f]{6}/) != nil,
+            let n = UInt32(text.dropFirst(), radix: 16) else { throw fail("\(where_).\(role)") }
+      out[role] = n
+    }
     return out
   }
 
@@ -106,7 +132,8 @@ enum Theme {
   }
 }
 
-/// Type, shape and spacing. Atkinson Hyperlegible Next for words, JetBrains Mono for money, byte counts and dates.
+/// Type, shape and spacing. Public Sans for words and controls, Newsreader for names and titles, Courier Prime for
+/// numbers and card text (the accession ledger's tags and index cards).
 enum T {
   static var p: Palette { Theme.loaded.palette }
 
@@ -114,37 +141,83 @@ enum T {
   static let gap: CGFloat = 12
   static let pad: CGFloat = 8
   static let buttonHeight: CGFloat = 52
-  static let corner: CGFloat = 14
+  static let corner: CGFloat = 6
+  /// The visible chip pill; the tap area around it is 44 high.
   static let chipHeight: CGFloat = 28
 
-  static let words = "Atkinson Hyperlegible Next"  // words-ok: font name
-  static let mono = "JetBrains Mono"
+  static let words = "Public Sans"  // words-ok: font name
+  static let serif = "Newsreader"
+  static let type = "Courier Prime"  // words-ok: font name
 
-  /// Called once at launch: the two bundled fonts are registered for this process.
+  /// Called once at launch: the bundled fonts (words, names, numbers and the two icon cuts) are registered for this process.
   static func registerFonts() {
-    for name in ["AtkinsonHyperlegibleNext", "JetBrainsMono"] {
+    for name in ["PublicSans", "Newsreader", "CourierPrime-Regular", "CourierPrime-Bold", "AppSymbols", "AppSymbolsFill"] {
       if let url = Bundle.main.url(forResource: name, withExtension: "ttf") {
         CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
       }
     }
   }
 
+  /// Public Sans and Newsreader are variable files; each named weight is its own face.
+  private static func face(_ family: String, _ weight: Font.Weight) -> String {
+    switch family {
+    case serif:
+      switch weight {
+      case .regular, .light, .thin, .ultraLight: return "Newsreader16pt-Regular"
+      case .medium: return "NewsreaderRoman-Medium"
+      case .semibold: return "NewsreaderRoman-SemiBold"
+      default: return "NewsreaderRoman-Bold"
+      }
+    case type:
+      switch weight {
+      case .semibold, .bold, .heavy, .black: return "CourierPrime-Bold"
+      default: return "CourierPrime-Regular"
+      }
+    default:
+      switch weight {
+      case .ultraLight, .thin, .light, .regular: return "PublicSansRoman-Regular"
+      case .medium: return "PublicSansRoman-Medium"
+      case .semibold: return "PublicSansRoman-SemiBold"
+      case .bold: return "PublicSansRoman-Bold"
+      case .heavy: return "PublicSansRoman-ExtraBold"
+      default: return "PublicSansRoman-Black"
+      }
+    }
+  }
+
   static func font(_ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
-    .custom(words, size: size, relativeTo: style).weight(weight)
+    .custom(face(words, weight), size: size, relativeTo: style)
   }
 
+  /// Names and titles.
+  static func name(_ size: CGFloat, _ weight: Font.Weight = .semibold, relativeTo style: Font.TextStyle = .title2) -> Font {
+    .custom(face(serif, weight), size: size, relativeTo: style)
+  }
+
+  /// Numbers, byte counts, dates and card text: Courier Prime.
   static func money(_ size: CGFloat = 17, _ weight: Font.Weight = .medium, relativeTo style: Font.TextStyle = .body) -> Font {
-    .custom(mono, size: size, relativeTo: style).weight(weight)
+    .custom(face(type, weight), size: size, relativeTo: style)
   }
 
-  /// Hero number 40 bold, screen title 22 bold, body 17, small 14 (nothing smaller), button 17 semibold.
+  /// Title 32 Newsreader 600, object name 22 Newsreader 600, body 17, small 14 (nothing smaller), button 17 semibold, tab 13.
   static let hero = font(40, .bold, relativeTo: .largeTitle)
-  static let title = font(22, .bold, relativeTo: .title2)
+  static let title = name(32, .semibold, relativeTo: .largeTitle)
+  static let objectName = name(22, .semibold, relativeTo: .title2)
+  /// A tag's number: Courier Prime bold 17. Card text: Courier Prime 17.
+  static let tag = money(17, .bold)
+  static let typed = money(17, .regular)
   static let body = font(17)
   static let bodyBold = font(17, .semibold)
   static let small = font(14, .regular, relativeTo: .footnote)
   static let smallBold = font(14, .semibold, relativeTo: .footnote)
   static let button = font(17, .semibold)
+  /// The words in a chip and the app name in the header.
+  static let chip = font(14, .semibold, relativeTo: .footnote)
+  static let label = font(14, .semibold, relativeTo: .footnote)
+  /// A list row name.
+  static let row = font(18, .semibold)
+  /// A tab label; the active tab is heavier.
+  static func tab(selected: Bool) -> Font { font(13, selected ? .bold : .semibold, relativeTo: .caption) }
 }
 
 extension T {
@@ -158,8 +231,11 @@ extension T {
     static let cozy: CGFloat = 8
     /// Side padding of a dropdown button.
     static let menu: CGFloat = 10
-    /// Side padding of a chip.
-    static let chip: CGFloat = 12
+    /// Side padding of a chip: 7 before the icon, 10 after the words.
+    static let chipLead: CGFloat = 7
+    static let chip: CGFloat = 10
+    /// Between a chip's icon and its words.
+    static let chipGap: CGFloat = 5
     /// Side padding of a choice pill.
     static let choice: CGFloat = 14
     /// Extra padding inside the hero card.
@@ -168,17 +244,26 @@ extension T {
 
   /// Corner radii.
   enum radius {
+    /// Buttons: 6.
     static let card: CGFloat = T.corner
-    static let field: CGFloat = 10
+    /// Fields: 6.
+    static let field: CGFloat = 6
+    /// Cards and grouped lists: 8.
+    static let surface: CGFloat = 8
+    /// Chips: 14.
+    static let chip: CGFloat = 14
     static let control: CGFloat = 8
     static let tile: CGFloat = 6
     static let accent: CGFloat = 2
+    /// The active tab's fill.
+    static let tab: CGFloat = 12
   }
 
   /// Line widths.
   enum stroke {
     static let hairline: CGFloat = 1
-    static let edge: CGFloat = 2
+    /// Control outlines: 1.5.
+    static let edge: CGFloat = 1.5
     static let dash: [CGFloat] = [5, 4]
   }
 
@@ -189,6 +274,12 @@ extension T {
     static let titleRow: CGFloat = 52
     static let toggleRow: CGFloat = 52
     static let listRow: CGFloat = 56
+    /// A row in a list card: 52 with one line, 64 with a value under the name.
+    static let cardRow: CGFloat = 52
+    static let cardRowTall: CGFloat = 64
+    /// Each tab is at least this high, and its column at least `tabColumn` wide (both grow with the text size).
+    static let tab: CGFloat = 52
+    static let tabColumn: CGFloat = 60
     static let itemRow: CGFloat = 60
     static let pickTile: CGFloat = 52
     static let photoTile: CGFloat = 64
@@ -204,8 +295,6 @@ extension T {
     static let emptyPicture: CGFloat = 120
     static let tourPicture: CGFloat = 140
     static let heroMin: CGFloat = 150
-    static let tabWaveWidth: CGFloat = 24
-    static let tabWaveHeight: CGFloat = 6
     static let waveHeight: CGFloat = 8
     static let accentBar: CGFloat = 4
     static let hairline: CGFloat = 1
@@ -215,8 +304,8 @@ extension T {
     static let tourDot: CGFloat = 10
     static let tourDotCurrent: CGFloat = 24
     static let heroWaveExtra: CGFloat = 6
-    /// The darker foot under a sandbag button.
-    static let buttonFoot: CGFloat = 2
+    /// The bottom bar of a task screen: 12 above and below its buttons (the home bar space is added to it).
+    static let pinnedPad: CGFloat = 12
   }
 
   /// How long a field a greyed button points to keeps its outline, in seconds.
@@ -226,23 +315,9 @@ extension T {
   enum fade {
     static let pressed: Double = 0.85
     static let off: Double = 0.45
-    static let mainEdge: Double = 0.55
     static let dangerEdge: Double = 0.7
   }
 
-  /// Fonts of icons, by where the icon sits.
-  enum glyph {
-    static let checkbox = Font.system(size: 22)
-    static let rowIcon = Font.system(size: 20)
-    static let headline = Font.system(size: 28)
-    static let status = Font.system(size: 24)
-    static let back = Font.system(size: 17, weight: .bold)
-    static let disclosure = Font.system(size: 13, weight: .bold)
-    static let dropdown = Font.system(size: 11, weight: .bold)
-    static let chip = Font.system(size: 12, weight: .bold)
-    static let sync = Font.system(size: 16, weight: .bold)
-    static func tab(selected: Bool) -> Font { .system(size: 20, weight: selected ? .bold : .regular) }
-  }
 
   // Money, byte counts and dates, by role.
   static let moneyFine = money(12)

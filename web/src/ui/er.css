@@ -1,0 +1,85 @@
+/* Exhibit Relay's own look (24 Nov 2026 redesign): the number tag and its screen parts. Fonts: app/fonts.css. */
+
+:root {
+  --fs-tag: 17px;
+  /* The tag: a 14 px string ring, then the manila paper with a pointed end, a dot and the number. */
+  --tag-ring: 14px;
+  --tag-paper-in: 4px;   /* the paper starts 4 px in, under the ring */
+  --tag-pad: 16px;       /* paper start to the dot */
+  --tag-dot: 7px;
+  --tag-dot-gap: 8px;
+  /* Where the number starts inside the tag. A name under a tag starts here too. */
+  --tag-h: calc(var(--fs-tag) * 1.2 + 10px);  /* one line of the number plus 5 above and below */
+  --tag-num-x: calc(var(--tag-paper-in) + var(--tag-pad) + var(--tag-dot) + var(--tag-dot-gap));
+}
+
+/* Exhibit Relay's own colour roles (--tag-paper and the rest) come from shared/tables/theme.json through
+   virtual:er-colours.css (vite.config.ts). Each use falls back to a shared role. */
+
+.title, .head-title, h2.record-tag-name { font-family: var(--serif); font-weight: 600; }
+
+.record-tag { position: relative; display: inline-flex; align-items: center; align-self: flex-start; max-width: 100%;
+  padding-inline-start: var(--tag-paper-in); vertical-align: middle; }
+.record-tag-ring { position: absolute; left: 0; top: 50%; z-index: 1; width: var(--tag-ring); height: var(--tag-ring);
+  margin-top: calc(var(--tag-ring) / -2); box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); }
+.record-tag.dup .record-tag-ring { border: 2px solid var(--duplicate, var(--accent)); }
+.record-tag-paper { display: inline-flex; align-items: center; gap: var(--tag-dot-gap); min-width: 0; min-height: var(--tag-h); padding: 5px 12px 5px var(--tag-pad);
+  background: var(--tag-paper, var(--wait)); color: var(--tag-ink, var(--wait-text)); font: 700 var(--fs-tag)/1.2 var(--type);
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%); }
+.record-tag-dot { width: var(--tag-dot); height: var(--tag-dot); flex: none; border-radius: 50%; background: var(--tag-ink, var(--wait-text)); }
+.record-tag-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* A tag with its object name under it: the name starts where the number starts. */
+.tagged { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.record-tag-name { display: block; padding-inline-start: var(--tag-num-x); overflow-wrap: anywhere; }
+
+/* The register as a ruled ledger: one card, rows divided by a hairline, the tag and its status on one line. */
+.ledger { margin: 0; padding: 0 var(--gap); list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.ledger-item + .ledger-item { border-top: 1px solid var(--hair, var(--line)); }
+.ledger-item { display: flex; flex-direction: column; gap: 0; padding-bottom: var(--gap); }
+.ledger-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; min-height: 52px; padding: var(--gap) 0 8px;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tag-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px var(--gap); }
+.tag-status { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: auto; }
+.tag-status .status-pill { align-self: center; }
+/* The Approved dot: the approved colour, 3 to 1 or more on the chip fill (the shared device green was too pale on it). */
+.status-pill.ok .dot { background: var(--approved, var(--device-text)); }
+.ledger-name { font: 600 22px/1.2 var(--serif); }
+.ledger-item .table-record { padding: 0 0 0 var(--tag-num-x); border-bottom: 0; }
+
+/* Duplicates: the similar tags hang on one string through their rings. Each row holds a piece of the string; the first
+   piece starts at its ring's centre, the last ends at its ring's centre, the ones between run the whole row. */
+.strung { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; --strung-pad: 8px; }
+.strung-item { position: relative; }
+/* 12 px between neighbour tags, inside the row, so the string piece still runs the row's full height. */
+.strung-item:not(:last-child) { padding-bottom: 12px; }
+.strung-row { display: block; width: 100%; min-height: 52px; padding: var(--strung-pad) 0; border: 0; background: none; color: inherit;
+  font: inherit; text-align: left; cursor: pointer; }
+.string-piece { position: absolute; z-index: 0; left: calc(var(--tag-ring) / 2 - 1px); width: 2px; top: 0; bottom: 0; background: var(--duplicate, var(--accent)); }
+.strung-item:first-child .string-piece { top: calc(var(--strung-pad) + var(--tag-h) / 2); }
+.strung-item:last-child .string-piece { bottom: auto; height: calc(var(--strung-pad) + var(--tag-h) / 2); }
+.strung-item:only-child .string-piece { display: none; }
+
+/* The card text as an index card: manila, ruled, typed. A donor line is tinted and carries a lock. */
+.index-card { margin: 0; padding: 4px var(--gap); border-radius: 3px; background: var(--tag-paper, var(--wait)); color: var(--tag-ink, var(--wait-text));
+  font: 400 var(--fs-tag)/1.7 var(--type); }
+.index-line { margin: 0; min-height: 1.7em; white-space: pre-wrap; overflow-wrap: anywhere;
+  border-bottom: 1px solid color-mix(in srgb, var(--tag-ink, var(--wait-text)) 22%, transparent); }
+.index-line:last-child { border-bottom: 0; }
+.index-line.donor { margin-inline: -4px; padding-inline: 4px; background: var(--tag-device, var(--device)); }
+.index-mark { padding: 0 2px; border-radius: 2px; color: inherit; background: color-mix(in srgb, var(--tag-ink, var(--wait-text)) 12%, transparent);
+  text-decoration: underline 2px; text-underline-offset: 3px; }
+.lock-mark { position: relative; display: inline-block; width: .7em; height: .55em; margin-inline-start: .5em; vertical-align: -.05em;
+  border: 2px solid currentColor; border-radius: 2px; }
+.lock-mark::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: .42em; height: .38em; transform: translateX(-50%);
+  border: 2px solid currentColor; border-bottom: 0; border-radius: .3em .3em 0 0; }
+
+/* A file action row while a save runs: off, shown by a dashed edge on the raised fill (state never by colour alone). */
+button.list-row:disabled { background: var(--raised); color: var(--second-on-raised); outline: 1.5px dashed var(--line); outline-offset: -6px; cursor: not-allowed; }
+/* The register's file rows: 6 px above and below each row inside the card, so two tap areas are 12 px apart (the
+   layout gate's gap) with the hairline in the gap. */
+.register-controls .list-item { padding-block: 6px; }
+
+
+/* The title takes focus (tabindex -1) so a screen reader starts at it; it is not a control, so no focus ring. */
+.head-title:focus, .head-title:focus-visible { outline: none; }

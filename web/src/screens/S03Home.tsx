@@ -14,6 +14,7 @@ import { Unknowns } from './S10Unknowns';
 import { Register, RegisterStyles } from './S11Register';
 import { ImportRegister } from './S12Import';
 import { History } from './S13History';
+import { ScreenHead } from '../ui/frame';
 
 const registerScreen = (screen: JSX.Element) => <><RegisterStyles />{screen}</>;
 
@@ -41,7 +42,7 @@ export function Home() {
   };
   return (
     <section data-screen="S3" class="stack">
-      <h1 class="title">{t('home.title')}</h1>
+      <ScreenHead title={t('home.title')} />
       <Button kind="main" onClick={() => go(deskRoutes.capture)}>{t('workspace.add_cards')}</Button>
       <div class="two">
         {(Object.keys(tiles) as (keyof typeof tiles)[]).map((key) => (

@@ -3,7 +3,8 @@ import type { PlaceRecord, WorkspaceRecords } from '@shared/logic/records';
 import { guarded } from '../app/core';
 import { go } from '../app/route';
 import { addPlace, assignPlace, reparentPlace } from '../logic/registerActions';
-import { Button, Field, t } from '../ui/parts';
+import { Button, Field, t, Select } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 
 const placeError = new Set(['invalid_label', 'unknown_place', 'place_loop', 'revision_limit']);
 
@@ -76,8 +77,7 @@ export function Places({ rows }: { rows: WorkspaceRecords }) {
   }
 
   return <section class="stack" data-screen="S9">
-    <h1 class="title">{t('locations.title')}</h1>
-    <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
+    <ScreenHead title={t('locations.title')} back={() => go('home')} />
     <section class="card stack-s">
       <h2 class="flush">{t('locations.tree')}</h2>
       {places.length ? <PlaceTree places={places} /> : <p class="flush">{t('locations.empty')}</p>}
@@ -88,16 +88,16 @@ export function Places({ rows }: { rows: WorkspaceRecords }) {
         <input id="place-label" class="input" required value={label} onInput={(event) => setLabel(event.currentTarget.value)} />
       </Field>
       <Field id="place-parent" label={t('locations.parent_place')}>
-        <select id="place-parent" class="input" value={parent} onChange={(event) => setParent(event.currentTarget.value)}>
+        <Select id="place-parent" value={parent} onChange={(event) => setParent(event.currentTarget.value)}>
           <option value="">{t('locations.room')}</option>
           {options}
-        </select>
+        </Select>
       </Field>
       <Button type="submit" disabled={busy} kind="main">{t('locations.add_place')}</Button>
     </form>
     {objects.length > 0 && <form class="card stack" onSubmit={(event) => { event.preventDefault(); void move(false); }}>
       <Field id="place-object" label={t('object.title')}>
-        <select id="place-object" class="input" required value={objectId} onChange={(event) => {
+        <Select id="place-object" required value={objectId} onChange={(event) => {
           const id = event.currentTarget.value;
           setObject(id);
           setDestination(objects.find((row) => row.id === id)?.place_id ?? '');
@@ -106,13 +106,13 @@ export function Places({ rows }: { rows: WorkspaceRecords }) {
           {objects.map((row) => <option key={row.id} value={row.id}>
             {t('duplicates.number_pair', { left: row.number, right: row.name })}
           </option>)}
-        </select>
+        </Select>
       </Field>
       <Field id="place-destination" label={t('locations.move_to')} error={moveError}>
-        <select id="place-destination" class="input" value={destination} onChange={(event) => setDestination(event.currentTarget.value)}>
+        <Select id="place-destination" value={destination} onChange={(event) => setDestination(event.currentTarget.value)}>
           <option value="">{t('object.no_location')}</option>
           {places.map((row) => <option value={row.id} key={row.id}>{row.label}</option>)}
-        </select>
+        </Select>
       </Field>
       <Button type="submit" disabled={busy || !objectId}>{t('locations.move')}</Button>
     </form>}
@@ -120,20 +120,20 @@ export function Places({ rows }: { rows: WorkspaceRecords }) {
       <summary>{t('locations.parent_place')}</summary>
       <form class="stack" onSubmit={(event) => { event.preventDefault(); void move(true); }}>
         <Field id="move-place" label={t('object.location')}>
-          <select id="move-place" class="input" required value={placeId} onChange={(event) => {
+          <Select id="move-place" required value={placeId} onChange={(event) => {
             const id = event.currentTarget.value;
             setPlace(id);
             setNextParent(places.find((row) => row.id === id)?.parent_id ?? '');
           }}>
             <option value="">{t('register.filter')}</option>
             {places.map((row) => <option value={row.id} key={row.id}>{row.label}</option>)}
-          </select>
+          </Select>
         </Field>
         <Field id="move-place-parent" label={t('locations.parent_place')} error={treeError}>
-          <select id="move-place-parent" class="input" value={nextParent} onChange={(event) => setNextParent(event.currentTarget.value)}>
+          <Select id="move-place-parent" value={nextParent} onChange={(event) => setNextParent(event.currentTarget.value)}>
             <option value="">{t('locations.room')}</option>
             {places.map((row) => <option value={row.id} key={row.id}>{row.label}</option>)}
-          </select>
+          </Select>
         </Field>
         <Button type="submit" disabled={busy || !placeId}>{t('locations.move')}</Button>
       </form>

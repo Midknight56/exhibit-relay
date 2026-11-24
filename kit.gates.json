@@ -11,6 +11,14 @@
   "cloudRegions": "shared/rules/cloud-regions.json",
   "rcTemplate": "firebase/remoteconfig.template.json",
   "publicTextQuoteSource": "tools/gates/contest/judging-criteria.md",
+  "publicCopyAllow": [
+    { "text": "room-fable", "why": "a fixture room id, not a model" }
+  ],
+  "publicTextIds": [
+    { "text": "stand-alone", "why": "a word in the SIL Open Font License 1.1 text in NOTICE, which must stay word for word" },
+    { "text": "human-readable", "why": "a word in the SIL Open Font License 1.1 text in NOTICE, which must stay word for word" },
+    { "text": "machine-readable", "why": "a word in the SIL Open Font License 1.1 text in NOTICE, which must stay word for word" }
+  ],
   "publicText": [
     "README.md",
     "NOTICE",

@@ -6,6 +6,7 @@ import { WorkspaceExistsError } from '../data/repo';
 import { Field, t } from '../ui/parts';
 import { nameHint } from '../app/strings';
 import settingsSchema from '@shared/schemas/settings.schema.json';
+import { ScreenHead } from '../ui/frame';
 
 export function Setup() {
   const [name, setName] = useState('');
@@ -40,7 +41,7 @@ export function Setup() {
 
   return (
     <section data-screen="S2" class="stack">
-      <h1 class="title">{t('register_setup.title')}</h1>
+      <ScreenHead title={t('register_setup.title')} />
       <form class="stack" onSubmit={(e) => { e.preventDefault(); void start(); }}>
         <Field id="workspace-name" label={t('register_setup.workspace_name')}>
           <input id="workspace-name" class="input" value={name} placeholder={nameHint()} maxLength={60} required onInput={(e) => setName(e.currentTarget.value)} />

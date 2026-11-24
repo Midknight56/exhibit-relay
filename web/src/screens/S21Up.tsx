@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { LedgerEntry } from '@kit';
 import { bytesText } from '@shared/logic/bytes';
-import { t, Button, Sheet, Seg } from '../ui/parts';
+import { t, Button, Sheet, Seg, Select } from '../ui/parts';
 import { app, useApp, saveConsent, closedReason, type AskRequest } from '../app/core';
 import { go, parse } from '../app/route';
 import { time } from '../app/format';
 import { CLOSED_WORDS, REGION_CODES } from '../ai/consent';
 import { AdaptiveTable } from '../ui/AdaptiveTable';
+import { ScreenHead } from '../ui/frame';
 
 // Country names come from strings.en.json (country.XX). The open list is cloud-regions.json; the rest close the cloud.
 const OTHER = ['GB', 'IE', 'FR', 'DE', 'MX', 'BS', 'BB', 'TT', 'ZZ'] as const;
@@ -24,11 +25,11 @@ function Questions({ onDone }: { onDone: () => void }) {
         <Seg label={t('up.adult')} options={[['yes', t('common.yes')], ['no', t('common.no')]]} value={adult} onChange={setAdult} />
       </div>
       <div class="field"><label for="up-country">{t('up.country')}</label>
-        <select id="up-country" class="input" value={country} onChange={(e) => setCountry(e.currentTarget.value)}>
+        <Select id="up-country" value={country} onChange={(e) => setCountry(e.currentTarget.value)}>
           <option value="">{t('up.pick_country')}</option>
           {REGION_CODES.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}
           {OTHER.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}
-        </select>
+        </Select>
       </div>
       <Button kind="main" disabled={!adult || !country} onClick={async () => { await saveConsent({ adult: adult!, current_country: country, cloud_help_on: true }); onDone(); }}>{t('up.continue')}</Button>
     </div>
@@ -94,8 +95,7 @@ export function UpLog() {
   useEffect(() => { app.hybrid.ledger.list(50).then((r) => setRows(r.filter((x) => x.source === 'cloud'))); app.hybrid.ledger.bytesUp().then(setSent); }, [s.waiting]);
   return (
     <section data-screen="S21" class="stack">
-      <Button small class="backbtn" onClick={() => go('more')}>{t('common.back')}</Button>
-      <h1 class="title">{t('up.title')}</h1>
+      <ScreenHead title={t('up.title')} back={() => go('more')} />
       {q.get('ask') === '1' && <div class="card"><Questions onDone={() => go('more')} /></div>}
       <div class="seg" role="group" aria-label={t('up.title')}>
         <Button aria-pressed={tab === 'model' ? 'true' : 'false'} onClick={() => setTab('model')}>{t('up.tab_model')}</Button>

@@ -3,7 +3,8 @@ import type { CsvColumns } from '@shared/logic/csv';
 import { guarded } from '../app/core';
 import { deskRoutes, go } from '../app/route';
 import { importRegisterCsv, previewRegisterCsv } from '../logic/registerActions';
-import { Button, Field, t } from '../ui/parts';
+import { Button, Field, t, Select } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 
 const fields = ['number', 'name', 'description', 'place'] as const;
 type Column = typeof fields[number];
@@ -72,8 +73,7 @@ export function ImportRegister() {
   }
 
   return <section class="stack" data-screen="S12">
-    <h1 class="title">{t('import.title')}</h1>
-    <Button small class="backbtn" onClick={() => go(deskRoutes.register)}>{t('common.back')}</Button>
+    <ScreenHead title={t('import.title')} back={() => go(deskRoutes.register)} />
     <Field id="import-csv" label={t('import.choose_csv')}>
       <input id="import-csv" type="file" class="input" accept=".csv,text/csv" disabled={busy}
         onChange={(event) => {
@@ -86,14 +86,14 @@ export function ImportRegister() {
     {file && <section class="card stack">
       <h2 class="flush">{t('import.column_map')}</h2>
       <div class="two">{fields.map((field) => <Field id={`csv-${field}`} key={field} label={t(`csv.column.${field}`)}>
-        <select id={`csv-${field}`} class="input" value={columns[field]} disabled={busy || !!summary}
+        <Select id={`csv-${field}`} value={columns[field]} disabled={busy || !!summary}
           onChange={(event) => {
             setColumns({ ...columns, [field]: Number(event.currentTarget.value) });
             setPreview(undefined);
           }}>
           <option value={-1}>{t('import.no_column')}</option>
           {file.headers.map((name, index) => <option value={index} key={index}>{name || index + 1}</option>)}
-        </select>
+        </Select>
       </Field>)}</div>
       {!summary && <Button disabled={busy} onClick={() => void read(false)}>{t('import.preview')}</Button>}
     </section>}

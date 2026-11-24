@@ -1,5 +1,6 @@
 import ExhibitRelayLogic
 import SwiftUI
+import UIKit
 
 enum RegisterRoute: Hashable {
   case capture, review(String?), object(String), source(String)
@@ -36,36 +37,58 @@ struct RegisterScreen: View {
 struct RegisterFrame<Content: View>: View {
   @Environment(Nav.self) private var nav
   let title: String
+  /// The tab bar under the screen, as the board shows on the Object record and the Register.
+  var tabBar = false
+  @State private var keyboardUp = false
   @ViewBuilder var content: () -> Content
 
   var body: some View {
-    ScreenFrame(title: S.t(title), titleId: title) {
-      HStack {
-        if nav.registerPath.count > 1 {
-          RegisterButton("common.back", id: "register.back", action: nav.back)
-        }
-        Spacer(minLength: 0)
-        RegisterButton("common.close", id: "register.close", action: nav.close)
-      }
+    // The lead button is Back inside the register and Close on its first screen, as the board's header row.
+    let deeper = nav.registerPath.count > 1
+    let lead: () -> Void = deeper ? { nav.back() } : { nav.close() }
+    let extra: (() -> Void)? = deeper ? { nav.close() } : nil
+    ScreenFrame(title: S.t(title), close: lead, closeLabel: S.t("common.back"), titleId: title,
+                closeId: deeper ? "register.back" : "register.close", alsoClose: extra, alsoCloseId: "register.close") {
       content()
     }
+    .safeAreaInset(edge: .bottom, spacing: T.space.none) {
+      // The bar steps aside while the keyboard is up, so it does not ride on top of it and take the screen.
+      if tabBar && !keyboardUp {
+        // A tap on a tab leaves the register for that tab.
+        BottomBar(tab: Binding(get: { nav.tab }, set: { nav.tab = $0; nav.close() }))
+      }
+    }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
   }
 }
 
 struct RegisterButton: View {
   let key: String
   var id: String?
+  var icon: String?
+  /// Tight padding and a small gap after the icon, for three buttons in one row.
+  var compact = false
   var action: () -> Void
 
-  init(_ key: String, id: String? = nil, action: @escaping () -> Void) {
+  init(_ key: String, id: String? = nil, icon: String? = nil, compact: Bool = false, action: @escaping () -> Void) {
     self.key = key
     self.id = id
+    self.icon = icon
+    self.compact = compact
     self.action = action
   }
 
   var body: some View {
-    Button(S.t(key), action: action)
-      .buttonStyle(.sandbagSecond)
+    Button(action: action) {
+      if let icon {
+        HStack(spacing: compact ? T.space.tight : T.space.cozy) {
+          SymbolIcon(icon, scale: compact ? T.iconSize.chip : 1)
+          Text(S.t(key))
+        }
+      } else { Text(S.t(key)) }
+    }
+      .buttonStyle(SandbagButtonStyle(kind: .second, compact: compact))
       .accessibilityIdentifier(id ?? key)
   }
 }
@@ -83,46 +106,70 @@ struct RegisterEditor: View {
   }
 }
 
-struct NumberTag: View {
-  let number: String
-  var duplicate = false
-
-  var body: some View {
-    Label {
-      Text(S.t("object.number_tag", ["number": number]))
-        .font(T.moneyBody)
-        .fixedSize(horizontal: false, vertical: true)
-    } icon: {
-      Image(systemName: "tag").accessibilityHidden(true)
-    }
-    .foregroundStyle(duplicate ? T.p.error : T.p.text)
-    .padding(.vertical, T.space.tight)
-    .padding(.horizontal, T.space.snug)
-    .background(T.p.raised, in: RoundedRectangle(cornerRadius: T.radius.tile))
-  }
-}
-
+/// A register row: the number on its tag with the status on the same line, the object name, and the description.
+/// Rows sit in one ruled list.
 struct RegisterObjectLink: View {
   @Environment(Nav.self) private var nav
   let object: ObjectRecord
 
   var body: some View {
-    Button { nav.show(.object(object.id)) } label: {
-      CardBox {
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: T.gap) { words }
-          VStack(alignment: .leading, spacing: T.space.tight) { words }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    Button { nav.show(.object(object.id)) } label: { RegisterRowContent(object: object) }
+      .buttonStyle(.plain)
+      .accessibilityElement(children: .ignore)
+      .accessibilityAddTraits(.isButton)
+      .accessibilityLabel(RegisterRowContent.label(object))
+      .accessibilityIdentifier("object.\(object.id)")
+  }
+}
+
+struct RegisterRowContent: View {
+  let object: ObjectRecord
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: T.space.snug) {
+      // The tag and the status share a line; at the largest text the status drops under the tag, and its word over it.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: T.gap) { TagView(number: object.number); Spacer(minLength: 0); status(stacked: false) }
+        VStack(alignment: .leading, spacing: T.space.snug) { TagView(number: object.number); status(stacked: false) }
+        VStack(alignment: .leading, spacing: T.space.snug) { TagView(number: object.number); status(stacked: true) }
+      }
+      Text(object.name).font(T.objectName).foregroundStyle(T.p.text).multilineTextAlignment(.leading)
+        .padding(.leading, TagMetrics.numberInset)
+      if !object.description.isEmpty {
+        Text(S.t("field.description")).font(T.label).foregroundStyle(T.p.text)
+        Text(object.description).font(T.body).foregroundStyle(T.p.text).multilineTextAlignment(.leading)
+          .padding(.leading, TagMetrics.numberInset)
       }
     }
-    .buttonStyle(.plain)
-    .accessibilityIdentifier("object.\(object.id)")
+    .padding(.horizontal, T.edge)
+    .padding(.vertical, T.gap)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .contentShape(Rectangle())
   }
 
-  @ViewBuilder private var words: some View {
-    NumberTag(number: object.number)
-    Text(object.name).font(T.bodyBold).foregroundStyle(T.p.text)
+  private var statusWord: String { S.t("object.\(object.status.rawValue)") }
+
+  /// The number, the status, the name and the description, in the order the board lists them.
+  static func label(_ object: ObjectRecord) -> String {
+    var parts = [S.t("object.number_tag", ["number": object.number]), S.t("object.status"), S.t("object.\(object.status.rawValue)"), object.name]
+    if !object.description.isEmpty { parts += [S.t("field.description"), object.description] }
+    return parts.joined(separator: " · ")
+  }
+
+  /// "Status" and the status as a chip: green and a check circle when approved, sky and an eye when reviewed.
+  @ViewBuilder private func status(stacked: Bool) -> some View {
+    let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: T.space.tight))
+                         : AnyLayout(HStackLayout(spacing: T.space.tight))
+    layout {
+      Text(S.t("object.status")).font(T.small).foregroundStyle(T.p.secondText)
+      switch object.status {
+      case .approved: ChipView(text: statusWord, kind: .device, icon: T.icon.checked)
+      case .reviewed: ChipView(text: statusWord, kind: .cloud, icon: T.icon.visibility)
+      case .draft: ChipView(text: statusWord, kind: .waiting, icon: T.icon.edit)
+      }
+    }
+    .fixedSize(horizontal: !stacked, vertical: false)
+    .modifier(TagProbe(id: "row.status"))
   }
 }
 
@@ -137,7 +184,7 @@ struct RegisterPlacePicker: View {
         Button(S.t("object.no_location")) { place = nil }
         ForEach(places, id: \.id) { row in Button(row.label) { place = row.id } }
       } label: {
-        Label(places.first { $0.id == place }?.label ?? S.t("object.no_location"), systemImage: "chevron.down")
+        Label { Text(places.first { $0.id == place }?.label ?? S.t("object.no_location")) } icon: { SymbolIcon(T.icon.chevronDown, scale: T.iconSize.chip) }
           .fixedSize(horizontal: false, vertical: true)
       }
       .accessibilityIdentifier(key)

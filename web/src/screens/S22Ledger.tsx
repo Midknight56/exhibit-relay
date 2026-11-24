@@ -10,6 +10,7 @@ import { matches } from '../ui/theme';
 import { time } from '../app/format';
 import { features, modelTest } from '../ai/features';
 import { AdaptiveTable } from '../ui/AdaptiveTable';
+import { ScreenHead } from '../ui/frame';
 
 const FEATURES = [modelTest, ...features].map((feature) => feature.id);
 const STATE: Record<Job['status'], string> = { waiting: 'ledger.waiting', running: 'common.reading', waiting_quota: 'ledger.waiting', done: 'common.done', failed: 'ledger.failed', removed: 'ledger.cancelled', blocked: 'ledger.blocked', superseded: 'common.done' };
@@ -33,8 +34,7 @@ export function Ledger() {
   const columns = [{ label: t('up.feature') }, ...['device', 'cloud', 'waiting', 'rejected'].map((key) => ({ label: t(`ledger.${key}`), numeric: true }))];
   return (
     <section data-screen="S22" class="stack">
-      <Button small class="backbtn" onClick={() => go('more')}>{t('common.back')}</Button>
-      <h1 class="title">{t('ledger.title')}</h1>
+      <ScreenHead title={t('ledger.title')} back={() => go('more')} />
       {/* A record the account refused stays on this device and waits; it holds no other record (journal replay). */}
       {s.conflicts.filter((c) => c.change.state === 'rejected').map((c) => {
         const after = c.change.after as Record<string, unknown> | null;

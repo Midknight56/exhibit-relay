@@ -17,7 +17,7 @@ struct UnknownsScreen: View {
         ForEach(unknown, id: \.0.id) { object, issues in
           CardBox {
             VStack(alignment: .leading, spacing: T.space.snug) {
-              NumberTag(number: object.number)
+              TagView(number: object.number)
               Text(object.name).font(T.bodyBold).foregroundStyle(T.p.text)
               ForEach(issues, id: \.self) { issue in
                 Text(S.t("unknown.kind.\(issue.rawValue)")).font(T.body).foregroundStyle(T.p.secondText)

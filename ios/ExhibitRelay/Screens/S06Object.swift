@@ -13,7 +13,7 @@ struct ObjectScreen: View {
   @State private var send: AppModel.SendRequest?
 
   var body: some View {
-    RegisterFrame(title: "object.title") {
+    RegisterFrame(title: "object.title", tabBar: true) {
       if let object = app.object(objectId) {
         record(object)
       } else {
@@ -39,18 +39,37 @@ struct ObjectScreen: View {
     let places = app.registerRecords.places
     let cards = app.registerRecords.cards
     return VStack(alignment: .leading, spacing: T.gap) {
-      NumberTag(number: object.number)
-      FieldBox(label: S.t("object.status")) {
-        ChipView(text: S.t("object.\(object.status.rawValue)"), kind: object.status == .approved ? .device : .plain)
+      // The record's head: its tag and name, its status as a chip, and its place.
+      CardBox {
+        VStack(alignment: .leading, spacing: T.gap) {
+          TagView(number: object.number, name: object.name)
+          Rectangle().fill(T.p.hair).frame(height: T.stroke.hairline).accessibilityHidden(true)
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: T.gap) { Text(S.t("object.status")).font(T.smallBold).foregroundStyle(T.p.secondText); Spacer(minLength: 0); statusChip(object) }
+            VStack(alignment: .leading, spacing: T.space.tight) { Text(S.t("object.status")).font(T.smallBold).foregroundStyle(T.p.secondText); statusChip(object) }
+          }
+          Rectangle().fill(T.p.hair).frame(height: T.stroke.hairline).accessibilityHidden(true)
+          HStack(alignment: .firstTextBaseline, spacing: T.gap) {
+            Text(S.t("object.location")).font(T.smallBold).foregroundStyle(T.p.secondText)
+            Spacer(minLength: 0)
+            Text(places.first { $0.id == object.placeId }?.label ?? S.t("object.no_location")).font(T.body)
+              .multilineTextAlignment(.trailing)
+          }
+        }
+      }
+      ButtonPair {
+        RegisterButton("object.view_source") { nav.show(.source(objectId)) }
+      } second: {
+        RegisterButton("locations.move", icon: T.icon.place) { nav.show(.locations(objectId)) }
       }
       RegisterEditor(key: "field.number", value: $number)
       RegisterEditor(key: "field.object_name", value: $name)
       RegisterEditor(key: "field.description", value: $description)
       if object.descriptionState == .draft {
-        ChipView(text: S.t("object.draft"), kind: .waiting)
+        ChipView(text: S.t("object.draft"), kind: .waiting, icon: T.icon.edit)
       }
       if object.status != .draft {
-        RegisterButton("object.draft_description") {
+        RegisterButton("object.draft_description", icon: T.icon.editNote) {
           if let request = app.descriptionSend(objectId) { send = request }
           else { Task { await draft() } }
         }
@@ -59,11 +78,14 @@ struct ObjectScreen: View {
       if reading { ProgressView(S.t("common.reading")) }
       SectionTitle(S.t("object.links"))
       if object.cardIds.isEmpty { Text(S.t("object.no_links")).font(T.body) }
-      ForEach(cards.filter { object.cardIds.contains($0.id) }, id: \.id) { card in
-        Button { nav.show(.review(card.id)) } label: {
-          Text(card.fields.objectName.value.isEmpty ? S.t("source.open_card") : card.fields.objectName.value)
+      let linked = cards.filter { object.cardIds.contains($0.id) }
+      if !linked.isEmpty {
+        ListCard {
+          ForEach(linked, id: \.id) { card in
+            ListRow(name: card.fields.objectName.value.isEmpty ? S.t("source.open_card") : card.fields.objectName.value,
+                    icon: T.icon.linkedCard) { nav.show(.review(card.id)) }
+          }
         }
-        .buttonStyle(.sandbagSecond)
       }
       let choices = cards.filter { $0.state == .approved && !object.cardIds.contains($0.id) }
       if !choices.isEmpty {
@@ -76,15 +98,19 @@ struct ObjectScreen: View {
         }
         .buttonStyle(.sandbagSecond)
       }
-      RegisterButton("object.view_source") { nav.show(.source(objectId)) }
-      SectionTitle(S.t("object.location"))
-      Text(places.first { $0.id == object.placeId }?.label ?? S.t("object.no_location")).font(T.body)
-      RegisterButton("locations.move") { nav.show(.locations(objectId)) }
       if let issue { ErrorLine(text: S.t(issue)) }
-      MainButton(title: S.t("object.approve"), id: "object.approve", held: reading) {
+      MainButton(title: S.t("object.approve"), icon: T.icon.check, id: "object.approve", held: reading) {
         let fields = ApprovedFields(number: number, objectName: name, dateReceived: "", description: description, locationNote: "")
         issue = app.approveObject(objectId, fields: fields) ? nil : "err.save"
       }
+    }
+  }
+
+  @ViewBuilder private func statusChip(_ object: ObjectRecord) -> some View {
+    switch object.status {
+    case .approved: ChipView(text: S.t("object.approved"), kind: .device, icon: T.icon.checked)
+    case .reviewed: ChipView(text: S.t("object.reviewed"), kind: .cloud, icon: T.icon.visibility)
+    case .draft: ChipView(text: S.t("object.draft"), kind: .waiting, icon: T.icon.edit)
     }
   }
 

@@ -25,8 +25,13 @@ enum Launcher {
     switch Launch.screen {
     case "S3", "S03": nav.tab = .home
     case "S04": nav.show(.capture)
+    #if DEBUG
+    case "S05": nav.show(.review(ShellTestScenario.boardCard))
+    case "S06": nav.show(.object(ShellTestScenario.boardObject ?? ""))
+    #else
     case "S05": nav.show(.review(nil))
     case "S06": nav.show(.object(""))
+    #endif
     case "S07": nav.show(.source(""))
     case "S08": nav.show(.duplicates)
     case "S09": nav.show(.locations(nil))

@@ -11,12 +11,10 @@ struct RegisterListScreen: View {
   @State private var export: RegisterShare?
 
   var body: some View {
-    RegisterFrame(title: "register.title") {
+    RegisterFrame(title: "register.title", tabBar: true) {
+      // The board puts Import, Locations and History above Filter.
+      navigation
       RegisterEditor(key: "register.filter", value: $filter)
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: T.gap) { navigation }
-        VStack(alignment: .leading, spacing: T.gap) { navigation }
-      }
       let objects = app.registerRecords.objects.filter { !reviewOnly || $0.status != .approved }
       let rows = objects.filter { row in
         filter.isEmpty || [row.number, row.name, row.description].contains { $0.localizedCaseInsensitiveContains(filter) }
@@ -25,38 +23,45 @@ struct RegisterListScreen: View {
         Text(S.t(objects.isEmpty ? "register.empty" : "register.no_matches")).font(T.body)
       } else {
         SectionTitle(S.t("register.rows"))
-        ForEach(rows, id: \.id) { row in RegisterObjectLink(object: row) }
+        ListCard { ForEach(rows, id: \.id) { row in RegisterObjectLink(object: row) } }
       }
       if let issue { ErrorLine(text: S.t(issue)) }
-      RegisterButton("register.save_copy") {
-        if let url = app.makeArchive() {
-          export = RegisterShare(url: url)
-          issue = nil
-        } else {
-          issue = "export.failed"
+      // File actions are list rows, not five equal buttons: the three exports, then Save a copy.
+      ListCard {
+        if !objects.isEmpty {
+          ListRow(name: S.t("register.export_csv"), icon: T.icon.download, chevron: false) {
+            share(Data(app.registerCSV().utf8), format: "csv")
+          }
+          ListRow(name: S.t("register.export_json"), icon: T.icon.download, chevron: false) {
+            share(app.registerJSON().map { Data($0.utf8) }, format: "json")
+          }
+          ListRow(name: S.t("register.export_pdf"), icon: T.icon.pdf, chevron: false) { share(pdf(app.registerRecords), format: "pdf") }
         }
-      }
-      if !objects.isEmpty {
-        Menu(S.t("export.make")) {
-          Button(S.t("register.export_csv")) { share(Data(app.registerCSV().utf8), format: "csv") }
-          Button(S.t("register.export_json")) { share(app.registerJSON().map { Data($0.utf8) }, format: "json") }
-          Button(S.t("register.export_pdf")) { share(pdf(app.registerRecords), format: "pdf") }
+        ListRow(name: S.t("register.save_copy"), icon: T.icon.saveCopy, chevron: false) {
+          if let url = app.makeArchive() {
+            export = RegisterShare(url: url)
+            issue = nil
+          } else {
+            issue = "export.failed"
+          }
         }
-        .buttonStyle(.sandbagSecond)
       }
     }
     .sheet(item: $export) { item in
       ScreenFrame(title: S.t("export.ready"), close: { export = nil }) {
-        ShareLink(item: item.url) { Label(S.t("export.ready"), systemImage: T.icon.share) }
+        ShareLink(item: item.url) { Label { Text(S.t("export.ready")) } icon: { SymbolIcon(T.icon.share) } }
           .buttonStyle(.sandbagSecond)
         Text(S.t("export.leaves")).font(T.body).foregroundStyle(T.p.secondText)
       }
     }
   }
 
-  @ViewBuilder private var navigation: some View {
-    RegisterButton("import.title") { nav.show(.importRows) }
-    RegisterButton("history.title") { nav.show(.history) }
+  private var navigation: some View {
+    ButtonRow(gap: T.pad) {
+      RegisterButton("import.title", icon: T.icon.importFile, compact: true) { nav.show(.importRows) }
+      RegisterButton("locations.title", icon: T.icon.place, compact: true) { nav.show(.locations(nil)) }
+      RegisterButton("history.title", icon: T.icon.older, compact: true) { nav.show(.history) }
+    }
   }
 
   private func share(_ data: Data?, format: String) {

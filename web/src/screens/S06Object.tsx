@@ -3,20 +3,32 @@ import type { ObjectRecord, WorkspaceRecords } from '@shared/logic/records';
 import { guarded } from '../app/core';
 import { cardRoute, deskRoutes, go, sourceRoute } from '../app/route';
 import { approveDescription, approveObject, linkCard, requestDescription } from '../logic/registerActions';
-import { Button, Field, Reading, StatusPill, t } from '../ui/parts';
+import { Button, Field, Reading, StatusPill, t, Select } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 
+/** The number on a manila tag with its string ring (er.css). The whole tag starts at the content edge. */
 export function RecordTag({ number, duplicate = false }: { number: string; duplicate?: boolean }) {
-  return <span class={`chip mono record-tag ${duplicate ? 'wait' : 'plain'}`}>
-    <span aria-hidden="true" class="dot" />
-    <span class="register-wrap">{t('object.number_tag', { number })}</span>
+  return <span class={`record-tag${duplicate ? ' dup' : ''}`}>
+    <span aria-hidden="true" class="record-tag-ring" />
+    <span class="record-tag-paper">
+      <span aria-hidden="true" class="record-tag-dot" />
+      <span class="record-tag-num">{t('object.number_tag', { number })}</span>
+    </span>
+  </span>;
+}
+
+/** A tag with the object name under it; the name starts where the number starts. */
+export function TaggedName({ number, name, duplicate = false, heading = false }: { number: string; name: string; duplicate?: boolean; heading?: boolean }) {
+  return <span class="tagged">
+    <RecordTag number={number} duplicate={duplicate} />
+    {heading ? <h2 class="flush record-tag-name">{name}</h2> : <span class="record-tag-name">{name}</span>}
   </span>;
 }
 
 export function ObjectScreen({ id, rows }: { id?: string; rows: WorkspaceRecords }) {
   const object = rows.objects.find((row) => row.id === id);
   return <section class="stack" data-screen="S6">
-    <h1 class="title">{t('object.title')}</h1>
-    <Button small class="backbtn" onClick={() => go(deskRoutes.register)}>{t('common.back')}</Button>
+    <ScreenHead title={t('object.title')} back={() => go(deskRoutes.register)} />
     {object ? <ObjectDetails key={object.id} object={object} rows={rows} /> : <p>{t('object.empty')}</p>}
   </section>;
 }
@@ -61,8 +73,7 @@ function ObjectDetails({ object, rows }: { object: ObjectRecord; rows: Workspace
 
   return <>
     <article class="card stack register-wrap">
-      <div><RecordTag number={number} /></div>
-      <h2 class="flush register-wrap">{name}</h2>
+      <TaggedName number={number} name={name} heading />
       <div>{t('object.status')} <StatusPill tone={status === 'approved' ? 'ok' : 'plain'}>{t(`object.${status}`)}</StatusPill></div>
       <div>{t('object.location')} <strong>{place?.label ?? t('object.no_location')}</strong></div>
       {description && <div>
@@ -97,12 +108,12 @@ function ObjectDetails({ object, rows }: { object: ObjectRecord; rows: Workspace
         if (cardId && !busy) void save(() => linkCard(id, cardId));
       }}>
         <Field id="link-card" label={t('card_review.title')}>
-          <select id="link-card" class="input" required value={cardId} onChange={(event) => setCardId(event.currentTarget.value)}>
+          <Select id="link-card" required value={cardId} onChange={(event) => setCardId(event.currentTarget.value)}>
             <option value="">{t('register.filter')}</option>
             {available.map((card) => <option key={card.id} value={card.id}>
               {t('duplicates.number_pair', { left: card.fields.number.value, right: card.fields.object_name.value })}
             </option>)}
-          </select>
+          </Select>
         </Field>
         <Button type="submit" disabled={!cardId || busy}>{t('object.link_card')}</Button>
       </form>}

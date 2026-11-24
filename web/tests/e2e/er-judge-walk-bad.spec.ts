@@ -47,7 +47,7 @@ test('a judge can type a card offline, is stopped on a value not on the card, an
     await expect(main(page).getByRole('listitem').filter({ hasText: `Row ${row}` })).toContainText(reason);
   }
   await press(page, 'Import');
-  await press(page, 'Back');
+  await page.locator('header.topbar').getByRole('button', { name: 'Back', exact: true }).click(); // Back sits in header row 1 (kit frame)
   for (const number of ['2026.14.3', '2025.3.1', '2025.3.2']) await expect(main(page).getByText(number).first()).toBeVisible();
   await expect(main(page).getByText('2025.3.4')).toHaveCount(0);
 });

@@ -1,0 +1,10 @@
+{
+  "_source": "24 Nov 2026 redesign, design_handoff_app_suite/exhibit-relay/exhibit-relay-README.md, section Icons. Material Symbols, Apache 2.0. The kit tool tools/icons.mjs adds the filled cut for tab icons.",
+  "style": "outlined",
+  "weight": 300,
+  "names": [
+    "home", "more_horiz", "arrow_back", "arrow_forward", "wifi", "cloud_done", "image", "lock", "mobile", "search",
+    "pending", "edit", "check", "link", "call_merge", "keyboard_arrow_down", "check_circle", "visibility", "history", "edit_note",
+    "sticky_note_2", "chevron_right", "upload_file", "location_on", "download", "picture_as_pdf", "save", "folder_open"
+  ]
+}

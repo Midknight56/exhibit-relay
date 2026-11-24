@@ -1,4 +1,5 @@
 #if DEBUG
+import ExhibitRelayLogic
 import HybridKit
 import HybridKitTesting
 import SwiftUI
@@ -7,10 +8,26 @@ import SwiftUI
 enum ShellTestScenario: String {
   case savedWorkspace, finishTour, cancelledLink, blockedLink, clashCard, accountWorkspace
   case unknownSource, deviceSource, cloudSource, topBars, imageSend, tabLayout
+  /// Two tags on their own screen, for the tag alignment test.
+  case tagRows
+  /// Two register rows on their own screen, for the status on the tag's line.
+  case rowRows
+  /// A card, an approved record, a near duplicate and a third record: what the board's four screens show.
+  case boardData
+
+  /// The ids `boardData` made, for -screen S05 and S06 to open.
+  nonisolated(unsafe) static var boardCard: String?
+  nonisolated(unsafe) static var boardObject: String?
 
   static var launched: Self? {
     guard Launch.fresh else { return nil }
     return Launch.value("-uiTest").flatMap(Self.init(rawValue:))
+  }
+
+  /// A register record made only to be drawn.
+  static func sampleRow(number: String, name: String, status: ObjectStatus) -> ObjectRecord {
+    ObjectRecord(id: number, number: number, name: name, description: "", descriptionState: .none, status: status,
+                 cardIds: [], placeId: nil, unknowns: nil, createdAt: "", updatedAt: "", revision: 1)
   }
 
   func prepare(_ app: AppModel) -> AppModel {
@@ -20,6 +37,19 @@ enum ShellTestScenario: String {
       return AppModel(folder: app.folder, backend: app.ai.backend, online: app.online)
     case .tabLayout:
       app.startWorkspace(name: S.nameHint, fields: WorkspaceSample.fields)
+    case .boardData:
+      app.startWorkspace(name: "Studio", fields: WorkspaceSample.fields)
+      if let card = app.captureCard("2026.14.3\nBrass ship compass\nReceived 20 November 2026\nGiven by Ada Moreau\nShelf B2") {
+        Self.boardCard = card
+        // The donor line is marked, so the card shows its tint and lock.
+        _ = app.markDonorLine("Given by Ada Moreau", on: card)
+      }
+      if let first = app.addObject(number: "2026.14.3", name: "Brass ship compass") {
+        Self.boardObject = first
+        _ = app.approveObject(first)
+      }
+      _ = app.addObject(number: "2026-014-03", name: "Compass in a wooden box")
+      if let third = app.addObject(number: "2025.3.1", name: "Tin lantern") { _ = app.approveObject(third) }
     case .cancelledLink:
       app.linker = TestGoogleLinker(result: .cancelled)
     case .blockedLink:
@@ -39,7 +69,7 @@ enum ShellTestScenario: String {
       app.remoteFresh = true
       app.answerEligibility(adult: true, country: app.cloudCountries.first)
       app.setCloudHelp(true)
-    case .finishTour, .clashCard, .topBars:
+    case .finishTour, .clashCard, .topBars, .tagRows, .rowRows:
       break
     }
     return app
@@ -78,8 +108,8 @@ enum ShellTestScenario: String {
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier("test.bar.longTitle")
         HStack(spacing: T.gap) {
-          ChipView(text: app.signalWords, kind: .waiting, icon: "wifi.slash").fixedSize().accessibilityIdentifier("test.ideal.signal")
-          ChipView(text: app.syncWords, kind: .plain, icon: T.icon.sync).fixedSize().accessibilityIdentifier("test.ideal.sync")
+          StatusChips.signal(app).accessibilityIdentifier("test.ideal.signal")
+          StatusChips.sync(app).accessibilityIdentifier("test.ideal.sync")
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -99,6 +129,24 @@ enum ShellTestScenario: String {
       RootView()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("test.tabs.viewport")
+    case .rowRows:
+      ListCard {
+        RegisterRowContent(object: Self.sampleRow(number: "2026.14.3", name: "Brass ship compass", status: .approved))
+        RegisterRowContent(object: Self.sampleRow(number: "2025.3.1", name: "Tin lantern", status: .reviewed))
+      }
+      .padding(T.edge)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background(T.p.background)
+    case .tagRows:
+      // The content edge is the left of an empty marker; the tags sit at it, as on a screen.
+      VStack(alignment: .leading, spacing: T.gap) {
+        Color.clear.frame(width: 1, height: 1).accessibilityElement().accessibilityIdentifier("tag.edge")
+        TagView(number: "2026.14.3", name: "Brass ship compass")
+        TagView(number: "2026-014-03", name: "Compass in a wooden box", duplicate: true)
+      }
+      .padding(T.edge)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background(T.p.background)
     default:
       RootView()
     }

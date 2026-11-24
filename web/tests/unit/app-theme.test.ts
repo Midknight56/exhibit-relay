@@ -17,7 +17,7 @@ beforeAll(() => {
   copy = mkdtempSync(join(realpathSync(tmpdir()), 'app-theme-'));
   mkdirSync(join(copy, 'web'));
   for (const path of ['shared', 'tools/theme.mjs', 'firebase/remoteconfig.template.json', 'PRIVACY.md', 'web/src', 'web/kit', 'web/public', 'web/index.html',
-    'web/package.json', 'web/vite.config.ts', 'web/privacy-page.mjs', 'web/tsconfig.json']) {
+    'web/package.json', 'web/vite.config.ts', 'web/privacy-page.mjs', 'web/auth-domain.mjs', 'firebase.json', 'web/tsconfig.json']) {
     mkdirSync(join(copy, path, '..'), { recursive: true });
     cpSync(join(shell, path), join(copy, path), { recursive: true });
   }

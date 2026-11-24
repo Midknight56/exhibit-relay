@@ -406,18 +406,12 @@ private fun DeleteCard(core: Core, onOpenCopy: () -> Unit, onDone: () -> Unit) {
 
 @Composable
 private fun MoreLink(title: String, subtitle: String, onClick: () -> Unit, tag: String? = null) {
-    CardBox(modifier = Modifier.clickable { onClick() }.then(if (tag != null) Modifier.testTag(tag) else Modifier)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(text = title, style = AppType.title, color = AppTheme.pal.text)
-                if (subtitle.isNotEmpty()) Text(text = subtitle, style = AppType.small, color = AppTheme.pal.secondText)
-            }
-            Text(text = ">", style = AppType.title, color = AppTheme.pal.secondText)
-        }
+    // The kit's list row: the name in the words font, its second line, and a chevron.
+    ListCard {
+        ListRow(
+            name = title, sub = subtitle.ifEmpty { null }, onClick = onClick,
+            modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
+        )
     }
 }
 

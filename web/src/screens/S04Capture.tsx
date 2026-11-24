@@ -6,6 +6,7 @@ import { cardRoute, go } from '../app/route';
 import { preparePhoto, removePhoto, savePhoto } from '../data/photos';
 import { usePhotoUrl } from '../data/registerView';
 import { Button, Field, Reading, SourceChip, t, type ChipSource } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 
 type CaptureItem = { photo: Blob | null; text: string; source: ChipSource; refused: boolean };
 
@@ -97,7 +98,7 @@ export function Capture() {
 
   return (
     <section data-screen="S4" class="stack">
-      <h1 class="title">{t('capture.title')}</h1>
+      <ScreenHead title={t('capture.title')} />
       <p>{t(available ? 'capture.empty' : 'capture.model_missing')}</p>
       {!current && <div class="card stack" onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
         e.preventDefault();
