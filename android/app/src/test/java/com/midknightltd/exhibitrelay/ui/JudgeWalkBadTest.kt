@@ -1,7 +1,9 @@
 package com.midknightltd.exhibitrelay.ui
 
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.midknightltd.exhibitrelay.logic.TestShared
 import com.midknightltd.hybridkit.gate.DeviceStatus
@@ -59,5 +61,23 @@ class JudgeWalkBadTest {
             see(S("object.title"))
             see("Brass ship compass")
         }
+    }
+
+    // Found on the emulator (no model, Cloud help off): Find fields set its message at the bottom of the screen, four
+    // screens down, so the press looked like it did nothing. Web and iPhone show it under the button.
+    @Test fun findFieldsWithNoModelSaysSoUnderTheButton() = with(walk) {
+        start(device = DeviceStatus.UNAVAILABLE, online = false)
+        tour()
+        fill(S("register_setup.workspace_name"), "Harbour museum")
+        press(S("setup.start"))
+        press(S("workspace.add_cards"))
+        press(S("capture.type"))
+        fill(S("capture.card_text"), "2026.14.3\nBrass ship compass\nShelf B2")
+        press(S("capture.save"))
+        see(S("card_review.title"))
+        press(S("up.feature_f2_fields"))
+        rule.waitForIdle()
+        rule.onNodeWithText(S("reason.fields_refused")).assertIsDisplayed()
+        Unit
     }
 }

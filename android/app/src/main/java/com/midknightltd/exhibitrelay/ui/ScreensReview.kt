@@ -43,6 +43,8 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
     var loading by remember { mutableStateOf(false) }
     var proposal by remember { mutableStateOf<FieldProposal?>(null) }
     var notice by rememberSaveable { mutableStateOf<String?>(null) }
+    // Find fields shows its own answer under its button, as web and iPhone do (the screen notice sits at the bottom).
+    var fieldsNotice by rememberSaveable { mutableStateOf<String?>(null) }
     val values = remember { mutableStateMapOf(*card.fields.asMap().toList().toTypedArray()) }
     val approved = card.state == "approved"
 
@@ -77,10 +79,11 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
             } else {
                 loading = true
                 notice = null
+                fieldsNotice = null
                 scope.launch {
                     try {
                         val answer = core.proposeCardFields(card.id)
-                        if (answer == null) notice = "reason.fields_refused" else {
+                        if (answer == null) fieldsNotice = "reason.fields_refused" else {
                             proposal = answer
                             values.putAll(answer.fields.asMap())
                         }
@@ -88,6 +91,7 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
                 }
             }
         }
+        fieldsNotice?.let { ErrorLine(registerReason(it)) }
     }
 
     SectionTitle(S("card_review.fields"))
