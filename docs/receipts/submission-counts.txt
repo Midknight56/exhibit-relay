@@ -1,0 +1,16 @@
+Exhibit Relay test counts on main 7e6e64d, 23 Nov 2026 11:14 PM
+-- npm run test:shared
+ Test Files  23 passed (23)
+      Tests  129 passed (129)
+-- web vitest
+      Tests  167 passed (167)
+-- rules (npm run test:rules, JDK 21 for the emulator)
+ Test Files  4 passed (4)
+      Tests  29 passed (29)
+-- rules against allow-all.rules (RULES_FILE=tools/rules-test/allow-all.rules)
+      Tests  21 failed | 8 passed (29)
+-- web e2e
+  1 skipped
+  63 passed (58.3s)
+-- Android :app:testDebugUnitTest
+      215 tests, 0 failed, 0 skipped
