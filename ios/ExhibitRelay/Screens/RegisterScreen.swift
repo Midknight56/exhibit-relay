@@ -1,5 +1,6 @@
 import ExhibitRelayLogic
 import SwiftUI
+import UIKit
 
 enum RegisterRoute: Hashable {
   case capture, review(String?), object(String), source(String)
@@ -38,6 +39,7 @@ struct RegisterFrame<Content: View>: View {
   let title: String
   /// The tab bar under the screen, as the board shows on the Object record and the Register.
   var tabBar = false
+  @State private var keyboardUp = false
   @ViewBuilder var content: () -> Content
 
   var body: some View {
@@ -50,11 +52,14 @@ struct RegisterFrame<Content: View>: View {
       content()
     }
     .safeAreaInset(edge: .bottom, spacing: T.space.none) {
-      if tabBar {
+      // The bar steps aside while the keyboard is up, so it does not ride on top of it and take the screen.
+      if tabBar && !keyboardUp {
         // A tap on a tab leaves the register for that tab.
         BottomBar(tab: Binding(get: { nav.tab }, set: { nav.tab = $0; nav.close() }))
       }
     }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
   }
 }
 
