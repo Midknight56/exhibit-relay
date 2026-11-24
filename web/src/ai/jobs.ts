@@ -1,11 +1,58 @@
 import type { Job, JobHandler } from '@kit';
-import { app } from '../app/core';
+import { HybridError } from '@kit';
+import { checkF5 } from '@shared/logic/aiChecks';
+import { app, askUp, cloudOpen } from '../app/core';
 import { sha256Hex } from '../data/journal';
 import { jobDoc } from '../data/jobDoc';
+import { pairBatch } from './features';
 
-/** Add a handler for each queued feature an app introduces. */
+const pairFeature = 'f5_pairs';
+
+async function approvedBatch(ids: readonly string[]) {
+  const { objects } = await app.repo.registerRecords();
+  const byId = new Map(objects.filter((object) => object.status === 'approved').map((object) => [object.id, object]));
+  return pairBatch(ids.flatMap((id) => {
+    const object = byId.get(id);
+    return object ? [{ id, number: object.number, name: object.name, description: object.description }] : [];
+  }));
+}
+
+export async function queuePairBatch(ids: readonly string[]) {
+  const owner = app.store;
+  const { queue, jobs, router, preview } = app.hybrid;
+  const { records, input } = await approvedBatch([...new Set(ids)]);
+  if (records.length < 2 || owner !== app.store) return null;
+  await preview.assertClean?.(input.prompt);
+  const sourceVersion = await sha256Hex(input.prompt);
+  const pending = (await jobs.list()).find((job) => job.sourceVersion === sourceVersion && job.kind === pairFeature &&
+    ['waiting', 'waiting_quota', 'running'].includes(job.status));
+  if (pending?.approved) return pending;
+  const desc = router.describe(pairFeature, input, { mode: 'ONLY_IN_CLOUD' });
+  const approved = app.signal.online() ? await askUp({ ...desc, canRemember: false }) === 'send' && cloudOpen() : false;
+  if (owner !== app.store || (!approved && app.signal.online())) return null;
+  if (pending) {
+    if (approved) await jobs.update(pending.id, { approved });
+    return pending;
+  }
+  const job = await queue.enqueue(pairFeature, pairFeature, { ids: records.map(({ id }) => id) },
+    { approved, private: true, bytes: desc.bytes, sourceVersion });
+  await mirrorJob(job);
+  return job;
+}
+
+const compareBatch: JobHandler = async (job, { payload, modelIndex }) => {
+  if (!job.approved) throw new HybridError('declined', 'The batch still needs approval');
+  const owner = app.store;
+  const ids = (payload as { ids?: string[] } | null)?.ids;
+  if (!ids) return null;
+  const { input, records } = await approvedBatch(ids);
+  if (records.length < 2 || await sha256Hex(input.prompt) !== job.sourceVersion || owner !== app.store) return null;
+  const answer = await app.hybrid.router.run('f5_pairs', input, { consentGiven: true, modelIndex, stepDown: false });
+  return owner === app.store ? checkF5(answer.value, records) : null;
+};
+
 export function jobHandlers(): Record<string, JobHandler> {
-  return {};
+  return { [pairFeature]: compareBatch };
 }
 
 async function jobDocumentId(id: string): Promise<string> {

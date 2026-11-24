@@ -1,0 +1,252 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { CardRecord, ObjectRecord, WorkspaceRecords } from '@shared/logic/records';
+import objectSchema from '@shared/schemas/object.schema.json';
+import enums from '@shared/schemas/domain_enums.json';
+import { proposeCardFields } from '../ai/features';
+import { app, guarded } from '../app/core';
+import { cardRoute, go, sourceRoute } from '../app/route';
+import { usePhotoUrl } from '../data/registerView';
+import { cardFields, type FieldName, transcriptLines } from '../logic/desk';
+import { Button, Field, Reading, SourceChip, t } from '../ui/parts';
+import { useMedia } from '../ui/theme';
+
+function MarkedTranscript({ text, fields }: { text: string; fields: CardRecord['fields'] }) {
+  const ranges: [number, number][] = [];
+  for (const { quote } of Object.values(fields)) {
+    if (!quote) continue;
+    for (let index = text.indexOf(quote); index !== -1; index = text.indexOf(quote, index + quote.length)) {
+      ranges.push([index, index + quote.length]);
+    }
+  }
+  const merged: [number, number][] = [];
+  for (const [start, end] of ranges.sort((a, b) => a[0] - b[0])) {
+    const last = merged.at(-1);
+    if (last && last[1] > start) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  let pos = 0;
+  const spans = merged.map(([start, end]) => {
+    const prior = text.slice(pos, start);
+    pos = end;
+    return <span key={start}>{prior}<mark class="chip wait">{text.slice(start, end)}</mark></span>;
+  });
+  return <p class="quote payload">{spans}{text.slice(pos)}</p>;
+}
+
+export function Review({ id, rows }: { id?: string; rows: WorkspaceRecords }) {
+  const card = rows.cards.find((row) => row.id === id);
+  if (card) {
+    const index = rows.cards.indexOf(card);
+    const object = rows.objects.find((row) => row.card_ids.includes(card.id));
+    return <ReviewCard key={`${app.store.ownerKey}:${card.id}`} card={card} object={object}
+      previous={rows.cards[index - 1]?.id} next={rows.cards[index + 1]?.id} />;
+  }
+  const waiting = rows.cards.filter((row) => row.state !== 'approved');
+  return (
+    <section data-screen="S5" class="stack">
+      <h1 class="title">{t('card_review.title')}</h1>
+      {waiting.length === 0 ? <p>{t('card_review.empty')}</p> : (
+        <ul class="list">
+          {waiting.map((row) => <li key={row.id}>
+            <button class="rowlink" onClick={() => go(cardRoute(row.id))}>
+              <span class="grow">{row.fields.number.value || transcriptLines(row.transcript.trim())[0]}</span>
+            </button>
+          </li>)}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ReviewCard({ card, object, previous, next }: {
+  card: CardRecord; object?: ObjectRecord; previous?: string; next?: string;
+}) {
+  const wide = useMedia('wide');
+  const photo = usePhotoUrl(card.photo_local_id);
+  const title = useRef<HTMLHeadingElement>(null);
+  const running = useRef<AbortController | undefined>(undefined);
+  const writing = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [marking, setMarking] = useState(false);
+  const [fields, setFields] = useState(card.fields);
+  const [confirmations, setConfirmations] = useState<FieldName[]>([]);
+  const [edits, setEdits] = useState<FieldName[]>([]);
+  const [refused, setRefused] = useState<FieldName[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [proposal, setProposal] = useState<Awaited<ReturnType<typeof proposeCardFields>>>(null);
+  const approved = card.state === 'approved';
+  const lines = transcriptLines(card.transcript);
+  const marked = card.donor_text ? transcriptLines(card.donor_text) : [];
+  const numberLength = [...fields.number.value.trim()].length;
+  const nameLength = [...fields.object_name.value.trim()].length;
+  const numberError = numberLength > objectSchema.properties.number.maxLength ? t('reason.number_too_long') : undefined;
+  const nameError = nameLength > objectSchema.properties.name.maxLength ? t('reason.name_too_long') : undefined;
+
+  useEffect(() => {
+    title.current?.focus();
+    return () => running.current?.abort();
+  }, []);
+  useEffect(() => {
+    const move = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented ||
+          writing.current || document.querySelector('.shell[inert]')) return;
+      const dest = event.key === 'ArrowLeft' ? previous : event.key === 'ArrowRight' ? next : undefined;
+      if (!dest) return;
+      const target = event.target;
+      if (target instanceof HTMLInputElement && target.type === 'text' && !target.readOnly) return;
+      event.preventDefault();
+      go(cardRoute(dest));
+    };
+    window.addEventListener('keydown', move);
+    return () => window.removeEventListener('keydown', move);
+  }, [previous, next]);
+
+  async function suggest() {
+    if (writing.current || running.current || approved) return;
+    const ctl = new AbortController();
+    running.current = ctl;
+    setBusy(true);
+    try {
+      const answer = await proposeCardFields(card, ctl.signal);
+      if (ctl.signal.aborted) return;
+      setFailed(!answer);
+      if (!answer) return;
+      setProposal(answer);
+      setRefused(answer.refused);
+      setFields((old) => ({ ...answer.fields, ...Object.fromEntries([...new Set([...edits, ...confirmations])]
+        .map((key) => [key, old[key]])) }));
+    } finally {
+      running.current = undefined;
+      if (!ctl.signal.aborted) setBusy(false);
+    }
+  }
+
+  function edit(field: FieldName, value: string) {
+    setFields((current) => ({ ...current, [field]: { value, quote: '' } }));
+    setEdits((current) => current.includes(field) ? current : [...current, field]);
+    setConfirmations((current) => current.filter((key) => key !== field));
+    setRefused((current) => current.filter((key) => key !== field));
+  }
+
+  function confirm(field: FieldName) {
+    if (approved || busy || confirmations.includes(field)) return;
+    if ((field === 'number' && numberError) || (field === 'object_name' && nameError)) return;
+    setConfirmations((current) => [...current, field]);
+    app.telemetry.log('field_approve');
+  }
+
+  async function mark(line: string, on: boolean) {
+    if (writing.current || busy) return;
+    writing.current = true;
+    setBusy(true);
+    try {
+      const selected = on ? [...marked, line] : marked.filter((value) => value !== line);
+      const saved = await guarded(() => app.repo.setCardDonorLines(card.id, selected.join('\n') || null));
+      if (!saved) return;
+      setProposal(null);
+      setFields(card.fields);
+      setConfirmations([]);
+      setEdits([]);
+      setRefused([]);
+      app.telemetry.log('donor_line_mark');
+    } finally {
+      writing.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function approve() {
+    if (writing.current || busy || approved || !numberLength || !nameLength || numberError || nameError) return;
+    writing.current = true;
+    setBusy(true);
+    const source = proposal?.side === 'cloud' || proposal?.side === 'device'
+      ? { side: proposal.side, model: proposal.model } as const : undefined;
+    try {
+      const saved = await guarded(() => app.repo.approveCard(card.id, fields, !!proposal?.donorPresent, source));
+      if (saved) app.telemetry.log('object_approve');
+    } finally {
+      writing.current = false;
+      setBusy(false);
+    }
+  }
+
+  const shown = approved ? card.fields : fields;
+  return (
+    <section data-screen="S5" class="stack">
+      <h1 class="title" ref={title} tabIndex={-1}>{t('card_review.title')}</h1>
+      {(previous || next) && <div class="row-btns">
+        <Button disabled={!previous || writing.current} onClick={() => previous && go(cardRoute(previous))}>{t('common.back')}</Button>
+        <Button disabled={!next || writing.current} onClick={() => next && go(cardRoute(next))}>{t('common.next')}</Button>
+      </div>}
+      <div class={wide ? 'two' : 'stack'}>
+        <div class="card">
+          <h2 class="title">{t('card_review.picture')}</h2>
+          {photo ? <img class="crop-preview" src={photo} alt={t('card_review.picture')} /> : <p>{t('card_review.no_picture')}</p>}
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h2 class="title">{t('card_review.transcript')}</h2>
+            <MarkedTranscript text={card.transcript} fields={shown} />
+            {!approved && <Button aria-expanded={marking} onClick={() => setMarking(!marking)}>{t('card_review.mark_donor_line')}</Button>}
+            {!approved && marking && <div class="stack">
+              {lines.map((line, index) => line.trim() && <label key={index} class="check">
+                <input type="checkbox" checked={marked.includes(line)} disabled={busy}
+                  onChange={(e) => void mark(line, e.currentTarget.checked)} />
+                <span class="payload">{line}</span>
+              </label>)}
+            </div>}
+          </div>
+          <div class="card">
+            <h2 class="title">{t('card_review.fields')}</h2>
+            {!approved && <>
+              <Button onClick={() => void suggest()} disabled={busy}>{t('up.feature_f2_fields')}</Button>
+              {busy && running.current && <Reading word="capture.reading" />}
+              {failed && <p role="status">{t('reason.fields_refused')}</p>}
+              {proposal && <SourceChip source={proposal.side ?? 'unknown'} />}
+              <p class="small">{t('card_review.key_tab')} {t('card_review.key_enter')}</p>
+            </>}
+            {cardFields.map((field) => {
+              const entry = shown[field];
+              const canEdit = !approved && (!entry.quote || edits.includes(field));
+              const error = refused.includes(field) && !approved ? t('reason.value_refused')
+                : field === 'number' ? numberError : field === 'object_name' ? nameError : undefined;
+              const confirmed = approved || confirmations.includes(field);
+              const state = confirmed ? 'card_review.approved' : edits.includes(field) ? 'card_review.edited'
+                : entry.quote ? 'card_review.proposal' : null;
+              const inputId = `review-${field}`;
+              return <div key={field} class="stack">
+                <Field id={inputId} label={t(`field.${field}`)} error={error}>
+                  <input id={inputId} class="input" value={entry.value} readOnly={!canEdit || busy}
+                    aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `${inputId}-err` : undefined}
+                    maxLength={field === 'number' ? objectSchema.properties.number.maxLength : field === 'object_name'
+                      ? objectSchema.properties.name.maxLength : enums.$defs.field.properties.value.maxLength}
+                    onInput={(e) => edit(field, e.currentTarget.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); confirm(field); }
+                    }} />
+                  {state && <span class="small" role="status">{t(state)}</span>}
+                  {entry.quote && <span class="small payload">{t('card_review.source_words')} {entry.quote}</span>}
+                </Field>
+                {!approved && <div class="row-btns">
+                  {entry.quote && !canEdit && <Button small disabled={busy} onClick={() => {
+                    setEdits((current) => [...current, field]);
+                    document.getElementById(inputId)?.focus();
+                  }}>{t('card_review.edit')}</Button>}
+                  <Button small disabled={busy || confirmed || !!error && !refused.includes(field)}
+                    onClick={() => confirm(field)}>{t('card_review.approve')}</Button>
+                </div>}
+              </div>;
+            })}
+            {!approved
+              ? <Button kind="main" disabled={busy || !numberLength || !nameLength || !!numberError || !!nameError}
+                onPointerDown={(e) => {
+                  if (document.activeElement?.matches('[data-screen=S5] input[type=text], [data-screen=S5] input:not([type])')) e.preventDefault();
+                }}
+                onClick={() => void approve()}>{t('card_review.approve_card')}</Button>
+              : object && <Button kind="main" onClick={() => go(sourceRoute(object.id))}>{t('object.view_source')}</Button>}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

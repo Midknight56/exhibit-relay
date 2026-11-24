@@ -5,18 +5,20 @@ import { go } from '../app/route';
 import { WorkspaceExistsError } from '../data/repo';
 import { Field, t } from '../ui/parts';
 import { nameHint } from '../app/strings';
+import settingsSchema from '@shared/schemas/settings.schema.json';
 
 export function Setup() {
   const [name, setName] = useState('');
+  const [pattern, setPattern] = useState(t('register_setup.pattern_example'));
   const [busy, setBusy] = useState(false);
 
   async function start() {
-    if (busy || !name.trim()) return;
+    if (busy || !name.trim() || !pattern.trim()) return;
     setBusy(true);
     try {
       const saved = await act('workspace_create', {}, async () => {
         try {
-          await app.repo.createWorkspace({ name });
+          await app.repo.createWorkspace({ name }, { pattern });
           return true;
         } catch (error) {
           if (!(error instanceof WorkspaceExistsError)) throw error;
@@ -25,7 +27,10 @@ export function Setup() {
         }
       }, (created) => created ? 'success' : 'blocked');
       if (saved !== undefined) {
-        if (saved) app.telemetry.log('workspace_create');
+        if (saved) {
+          app.telemetry.log('workspace_create');
+          app.telemetry.log('setup_save');
+        }
         go('home', true);
       }
     } finally {
@@ -35,12 +40,17 @@ export function Setup() {
 
   return (
     <section data-screen="S2" class="stack">
-      <h1 class="title">{t('setup.title')}</h1>
+      <h1 class="title">{t('register_setup.title')}</h1>
       <form class="stack" onSubmit={(e) => { e.preventDefault(); void start(); }}>
-        <Field id="workspace-name" label={t('setup.name')}>
+        <Field id="workspace-name" label={t('register_setup.workspace_name')}>
           <input id="workspace-name" class="input" value={name} placeholder={nameHint()} maxLength={60} required onInput={(e) => setName(e.currentTarget.value)} />
         </Field>
-        <button type="submit" class="btn main" disabled={busy || !name.trim()}>{t('common.start')}</button>
+        <Field id="numbering-pattern" label={t('register_setup.numbering_pattern')} hint={t('register_setup.first_run')}>
+          <input id="numbering-pattern" class="input" value={pattern} required list="numbering-examples"
+            maxLength={settingsSchema.properties.pattern.maxLength} onInput={(e) => setPattern(e.currentTarget.value)} />
+          <datalist id="numbering-examples"><option value={t('register_setup.pattern_example')} /></datalist>
+        </Field>
+        <button type="submit" class="btn main" disabled={busy || !name.trim() || !pattern.trim()}>{t('register_setup.start')}</button>
       </form>
     </section>
   );

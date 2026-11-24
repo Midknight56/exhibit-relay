@@ -12,7 +12,12 @@
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "types": ["vite/client"],
-    "paths": { "@kit": ["./kit/index.ts"], "@shared/*": ["../shared/*"] }
+    "paths": {
+      "@kit": ["./kit/index.ts"],
+      "@shared/*": ["../shared/*"],
+      "ajv/*": ["./node_modules/ajv/*"],
+      "ajv-formats": ["./node_modules/ajv-formats"]
+    }
   },
   "include": ["src", "tests/unit", "kit"]
 }
