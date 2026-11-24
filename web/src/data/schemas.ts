@@ -3,6 +3,8 @@ import { joinWorkspaceSchemas } from '@shared/logic/domainTables';
 import { checkCollectionsTable, type DomainCollectionConfig } from '@shared/logic/collections';
 import collections from '@shared/tables/collections.domain.json';
 import deviceOnly from '@shared/tables/device_only.json';
+import { removeDonorLines } from '@shared/logic/donorLines';
+import type { CardRecord } from '@shared/logic/records';
 import changeSchema from '@shared/schemas/local/change.schema.json';
 
 const schemaFiles = import.meta.glob('../../../shared/schemas/**/*.json', { eager: true, import: 'default' }) as Record<string, JsonSchema>;
@@ -67,8 +69,22 @@ function hasPrivate(value: unknown): boolean {
 
 export function cloudBody(path: string, record: DomainRecord | null): DomainRecord | null {
   if (record === null) return null;
+  const target = syncPath(path);
   const clean = (privateNames.size ? stripPrivate(record) : record) as DomainRecord;
-  const derived = syncPath(path)?.domain?.derived;
+  if (target?.kind === 'cards' && typeof record.donor_text === 'string') {
+    const card = clean as unknown as CardRecord;
+    const donor = record.donor_text;
+    return {
+      ...clean,
+      transcript: removeDonorLines(card.transcript, donor),
+      fields: Object.fromEntries(Object.entries(card.fields).map(([key, field]) => [
+        key,
+        removeDonorLines(field.quote, donor) !== field.quote || removeDonorLines(field.value, donor) !== field.value
+          ? { value: '', quote: '' } : field,
+      ])),
+    };
+  }
+  const derived = target?.domain?.derived;
   return derived?.length ? { ...clean, ...Object.fromEntries(derived.map((field) => [field, null])) } : clean;
 }
 

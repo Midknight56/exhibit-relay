@@ -1,8 +1,33 @@
-import type { FeatureSpec } from '@kit';
+import { classifyError, type CallInput, type FeatureSpec, type RunResult } from '@kit';
+import { checkF1, checkF4, type ApprovedFields, type BatchRecord } from '@shared/logic/aiChecks';
+import { cloudBody } from '@shared/logic/cloudBody';
+import { removeDonorLines } from '@shared/logic/donorLines';
+import type { CardRecord } from '@shared/logic/records';
+import picturePrompt from '@shared/prompts/f1_card_text.txt?raw';
+import fieldsPrompt from '@shared/prompts/f2_fields.txt?raw';
+import descriptionPrompt from '@shared/prompts/f4_description.txt?raw';
+import pairsPrompt from '@shared/prompts/f5_pairs.txt?raw';
+import { app, askUp, cloudOpen } from '../app/core';
+import { blobBase64 } from '../data/photos';
+import { reviewFields } from '../logic/desk';
 
 export type { FeatureSpec };
-/** Add app features here. The shell only runs its built-in model check. */
-export const features: FeatureSpec[] = [];
+const intakeFeatures = [
+  { id: 'f1_card_text', mode: 'ONLY_ON_DEVICE', deviceOnly: true, expectedInputs: ['text', 'image'], payloadKind: 'photo',
+    modelListKey: 'cloud_models_light', output: 'json', schemaId: 'ai/f1_card_text.schema.json', prompt: picturePrompt },
+  { id: 'f2_fields', mode: 'PREFER_ON_DEVICE', modelListKey: 'cloud_models_light', output: 'json',
+    schemaId: 'ai/f2_fields.schema.json', prompt: fieldsPrompt },
+  { id: 'f4_description', mode: 'PREFER_IN_CLOUD', modelListKey: 'cloud_models_heavy', output: 'json',
+    schemaId: 'ai/f4_description.schema.json', prompt: descriptionPrompt },
+  { id: 'f5_pairs', mode: 'ONLY_IN_CLOUD', modelListKey: 'cloud_models_heavy', output: 'json',
+    schemaId: 'ai/f5_pairs.schema.json', prompt: pairsPrompt },
+] as const satisfies readonly (FeatureSpec & { prompt: string })[];
+
+export const features: FeatureSpec[] = [...intakeFeatures];
+
+function promptFor(id: (typeof intakeFeatures)[number]['id']) {
+  return intakeFeatures.find((feature) => feature.id === id)!.prompt.trim();
+}
 
 export const modelTest: FeatureSpec = {
   id: 'model_test',
@@ -10,3 +35,89 @@ export const modelTest: FeatureSpec = {
   modelListKey: 'cloud_models_light',
   output: 'text',
 };
+
+export async function readCardPicture(photo: Blob, signal?: AbortSignal) {
+  const { router } = app.hybrid;
+  const base64 = await blobBase64(photo);
+  try {
+    const answer = await router.run('f1_card_text', {
+      prompt: promptFor('f1_card_text'), attachments: [{ mimeType: photo.type, base64, bytes: photo.size }],
+    }, { signal });
+    const checked = checkF1(answer.value);
+    return checked ? { ...checked.proposal, side: answer.sourceReported ? answer.source : null } : null;
+  } catch {
+    return null;
+  }
+}
+
+const fieldsInput = (transcript: string) => ({ prompt: promptFor('f2_fields').replace('{transcript}', () => transcript) });
+
+export async function proposeCardFields(card: CardRecord, signal?: AbortSignal) {
+  const { router, config, preview } = app.hybrid;
+  const owner = app.store;
+  const donor_text = card.donor_text ?? null;
+  const transcript = removeDonorLines(card.transcript, donor_text);
+  if (!transcript.trim()) return null;
+  const input = fieldsInput(transcript);
+  const checked = (answer: RunResult) => ({
+    ...reviewFields(answer.value, transcript),
+    side: answer.sourceReported ? answer.source : null,
+    model: answer.sourceReported ? answer.modelName : null,
+  });
+  try {
+    const answer = await router.run('f2_fields', input, { mode: 'ONLY_ON_DEVICE', signal });
+    return owner === app.store && !signal?.aborted ? checked(answer) : null;
+  } catch (error) {
+    const reason = classifyError(error).kind;
+    if (reason === 'bad_output' || owner !== app.store || signal?.aborted || !app.signal.online() || !config.cloudEnabled()) {
+      return null;
+    }
+  }
+  try {
+    await preview.assertClean?.(input.prompt);
+    const desc = router.describe('f2_fields', input, { mode: 'ONLY_IN_CLOUD' });
+    if (await askUp({ ...desc, canRemember: false }) !== 'send' || owner !== app.store ||
+        signal?.aborted || !app.signal.online() || !cloudOpen()) return null;
+    const body = cloudBody('F2', { transcript: card.transcript, donor_text, consent: true });
+    const answer = await router.run('f2_fields', fieldsInput(body.transcript), {
+      mode: 'ONLY_IN_CLOUD', consentGiven: true, signal,
+    });
+    return owner === app.store && !signal?.aborted ? checked(answer) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function draftDescription(approved: ApprovedFields, signal?: AbortSignal) {
+  const { router, config, preview } = app.hybrid;
+  const owner = app.store;
+  const fields = cloudBody('F4', approved);
+  const input = { prompt: promptFor('f4_description').replace('{fields}', () => JSON.stringify(fields)) };
+  if (app.signal.online() && config.cloudEnabled()) {
+    await preview.assertClean?.(input.prompt);
+    const desc = router.describe('f4_description', input, { mode: 'ONLY_IN_CLOUD' });
+    if (await askUp(desc) === 'send' && owner === app.store && !signal?.aborted && cloudOpen() && app.signal.online()) {
+      try {
+        const answer = await router.run('f4_description', input, { mode: 'ONLY_IN_CLOUD', consentGiven: true, signal });
+        return owner === app.store ? checkF4(answer.value, fields) : null;
+      } catch (error) {
+        if (classifyError(error).kind !== 'rate_limited') return null;
+      }
+    }
+  }
+  if (owner !== app.store || signal?.aborted) return null;
+  try {
+    const answer = await router.run('f4_description', input, { mode: 'ONLY_ON_DEVICE', signal });
+    return owner === app.store ? checkF4(answer.value, fields) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function pairBatch(records: readonly BatchRecord[]): { records: BatchRecord[]; input: CallInput } {
+  const limit = Math.floor(app.hybrid.config.number('batch_max'));
+  const body = cloudBody('F5', { records: records.slice(0, Math.max(0, limit)) });
+  return {
+    ...body, input: { prompt: promptFor('f5_pairs').replace('{records}', () => JSON.stringify(body.records)) },
+  };
+}

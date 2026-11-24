@@ -34,8 +34,34 @@
       ]
     },
     {
+      "name": "Setup",
+      "path": "/?fake=1#/setup",
+      "waitFor": "[data-screen=S2]"
+    },
+    {
       "name": "Home",
       "path": "/?fake=1#/home"
+    },
+    {
+      "name": "Capture",
+      "path": "/?fake=1&seed=workspace#/capture",
+      "steps": [{ "click": "[data-screen=S4] button:has-text(\"Type\")" }]
+    },
+    {
+      "name": "Review",
+      "path": "/?fake=1&seed=workspace#/review",
+      "steps": [
+        { "eval": "(async () => { const card = await window.__shell.repo.saveCard({ transcript: 'No. 2026.13.1\\nFolded paper fan\\nReceived 20 November 2026', side: 'typed' }); location.hash = '#/review/' + card.id; })()" },
+        { "waitFor": "#review-number" }
+      ]
+    },
+    {
+      "name": "Sources",
+      "path": "/?fake=1&seed=workspace#/source",
+      "steps": [
+        { "eval": "(async () => { const repo = window.__shell.repo; const number = '2026.13.1'; const name = 'Folded paper fan'; const card = await repo.saveCard({ transcript: number + '\\n' + name, side: 'typed' }); const blank = { value: '', quote: '' }; const object = await repo.approveCard(card.id, { number: { value: number, quote: number }, object_name: { value: name, quote: name }, date_received: blank, description: blank, location_note: blank }, false); location.hash = '#/source/' + object.id; })()" },
+        { "waitFor": "[data-screen=S7] dl" }
+      ]
     },
     {
       "name": "More",

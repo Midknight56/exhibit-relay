@@ -3,6 +3,12 @@ import type { OwnerStore, Tx } from './ownerStore';
 import { childCollections, cloudBody, syncPath, validCloudRecord, type DomainRecord } from './schemas';
 import { pulledRecord } from './domainPull';
 import type { DomainRow, Tree, TreeRemote } from './syncRemote';
+import type { CardRecord, HistoryRecord, ObjectRecord, PlaceRecord, SettingsRecord, WorkspaceRecords } from '@shared/logic/records';
+import { appendHistory } from '@shared/logic/history';
+import { removeDonorLines } from '@shared/logic/donorLines';
+import { checkF2 } from '@shared/logic/aiChecks';
+import { fieldMap } from '../logic/desk';
+import settingsSchema from '@shared/schemas/settings.schema.json';
 
 export interface Workspace extends Record<string, unknown> {
   id: string;
@@ -33,6 +39,7 @@ export interface Snapshot { workspace: Workspace | null; jobs: JobDoc[] }
 
 export const workspacePath = (id: string) => 'workspaces/' + id;
 const isWorkspace = (key: string) => /^workspaces\/[^/]+$/.test(key);
+const draftPrefix = (workspace: string) => `draft:${workspace}/cards/`;
 export const workspaceName = (name: string) => Array.from(name.trim()).slice(0, 60).join('');
 
 export class WorkspaceExistsError extends Error {}
@@ -121,14 +128,23 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
       subscribers.add(fn);
       return () => subscribers.delete(fn);
     },
-    createWorkspace<T extends { name: string }>(fields: T) {
+    createWorkspace<T extends { name: string }>(fields: T, numbering?: { pattern: string }) {
       return write(async (tx) => {
         if (await root(tx)) throw new WorkspaceExistsError();
         const name = workspaceName(fields.name);
         if (!name) throw new Error('Workspace name is required');
         const timestamp = now();
         const workspace: Workspace = { ...fields, id: id(), schema_version: 1, name, revision: 1, created_at: timestamp, updated_at: timestamp };
-        await recordChange(store, tx, workspacePath(workspace.id), workspace);
+        const path = workspacePath(workspace.id);
+        await recordChange(store, tx, path, workspace);
+        if (numbering) {
+          const settings: SettingsRecord = {
+            id: settingsSchema.properties.id.const as SettingsRecord['id'],
+            pattern: numbering.pattern.trim(),
+            created_at: timestamp, updated_at: timestamp, revision: 1,
+          };
+          await recordChange(store, tx, `${path}/settings/${settings.id}`, { ...settings });
+        }
         return workspace;
       });
     },
@@ -173,6 +189,106 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
         }
         await recordChange(store, tx, path, record);
       });
+    },
+    async registerRecords(): Promise<WorkspaceRecords> {
+      const workspace = snapshot.workspace;
+      const rows = await store.all<DomainRecord>('records');
+      const local = await store.all<CardRecord>('private');
+      const path = workspace && workspacePath(workspace.id);
+      const child = <T>(kind: string): T[] => path ? rows
+        .filter(({ key }) => key.startsWith(`${path}/${kind}/`)).map(({ value }) => value as T) : [];
+      const cards = new Map(child<CardRecord>('cards').map((card) => [card.id, card]));
+      if (path) {
+        for (const { key, value } of local) {
+          if (key.startsWith(draftPrefix(path)) && cards.get(value.id)?.state !== 'approved') cards.set(value.id, value);
+        }
+      }
+      return {
+        settings: child<SettingsRecord>('settings'),
+        cards: [...cards.values()].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)),
+        objects: child<ObjectRecord>('objects'), places: child<PlaceRecord>('places'), history: child<HistoryRecord>('history'),
+      };
+    },
+    async saveCard(input: Pick<CardRecord, 'transcript' | 'side' | 'photo_local_id' | 'donor_text'>) {
+      const card = await store.tx(['records', 'private'], async (tx) => {
+        const workspace = await root(tx);
+        if (!workspace || !input.transcript.trim()) throw new Error('A workspace and card text are required');
+        const at = now();
+        const card: CardRecord = {
+          ...input, id: id(), fields: fieldMap(() => ({ value: '', quote: '' })),
+          donor_present: !!input.donor_text, state: 'read', model: null,
+          at, created_at: at, updated_at: at, revision: 1,
+        };
+        if (!validCloudRecord(`${workspace}/cards/${card.id}`, cloudBody(`${workspace}/cards/${card.id}`, { ...card }))) {
+          throw new Error('Invalid card');
+        }
+        tx.put('private', draftPrefix(workspace) + card.id, card);
+        return card;
+      });
+      await load();
+      return card;
+    },
+    async setCardDonorLines(cardId: string, lines: string | null) {
+      const card = await store.tx(['records', 'private'], async (tx) => {
+        const workspace = await root(tx);
+        if (!workspace) return;
+        const key = draftPrefix(workspace) + cardId;
+        const remote = await tx.get<CardRecord>('records', `${workspace}/cards/${cardId}`);
+        const previous = await tx.get<CardRecord>('private', key) ?? remote;
+        if (!previous || remote?.state === 'approved') return;
+        const next = { ...previous, donor_text: lines, donor_present: !!lines || previous.donor_present && !previous.donor_text };
+        tx.put('private', key, next);
+        return next;
+      });
+      await load();
+      return card;
+    },
+    async approveCard(cardId: string, fields: CardRecord['fields'], donorPresent: boolean, source?: Pick<CardRecord, 'side' | 'model'>) {
+      const object = await store.tx([...writeTables, 'private'], async (tx) => {
+        const workspace = await root(tx);
+        if (!workspace) return;
+        const path = `${workspace}/cards/${cardId}`;
+        const draftKey = draftPrefix(workspace) + cardId;
+        const saved = await tx.get<CardRecord>('records', path);
+        const card = await tx.get<CardRecord>('private', draftKey) ?? saved;
+        if (!card || saved?.state === 'approved') return;
+        const ids = await tx.keys('records');
+        const objects = await Promise.all(ids.filter((key) => key.startsWith(`${workspace}/objects/`))
+          .map((key) => tx.get<ObjectRecord>('records', key)));
+        const previous = objects.find((object) => object?.card_ids.includes(cardId));
+        const donor = card.donor_text ?? null;
+        const transcript = removeDonorLines(card.transcript, donor);
+        const checked = checkF2(fields, transcript);
+        const approved = fieldMap((field) => fields[field].quote ? checked[field] : {
+          value: removeDonorLines(fields[field].value, donor), quote: '',
+        });
+        const timestamp = now();
+        const object: ObjectRecord = {
+          id: previous?.id ?? id(),
+          number: approved.number.value, name: approved.object_name.value,
+          description: previous?.description_state === 'approved' ? previous.description : approved.description.value,
+          description_state: previous?.description_state === 'approved' || approved.description.value ? 'approved' : 'none',
+          status: 'approved', card_ids: previous?.card_ids ?? [cardId], place_id: previous?.place_id ?? null, unknowns: null,
+          created_at: previous?.created_at ?? timestamp, updated_at: timestamp, revision: (previous?.revision ?? 0) + 1,
+        };
+        const version: CardRecord = {
+          ...card, ...source, fields: approved, state: 'approved', donor_present: card.donor_present || donorPresent,
+          updated_at: timestamp, revision: (saved?.revision ?? 0) + 1,
+        };
+        const savedHistory = await Promise.all(ids.filter((key) => key.startsWith(`${workspace}/history/`))
+          .map(async (key) => (await tx.get<HistoryRecord>('records', key))!));
+        const history = appendHistory(savedHistory, {
+          id: id(), target: object.id, action: 'approve', old: previous?.status ?? '', new: object.status, at: timestamp,
+        }).at(-1)!;
+        await recordChange(store, tx, path, { ...version });
+        await recordChange(store, tx, `${workspace}/objects/${object.id}`, { ...object });
+        await recordChange(store, tx, `${workspace}/history/${history.id}`, { ...history });
+        tx.del('private', draftKey);
+        return object;
+      });
+      await load();
+      if (object) onWrite?.();
+      return object;
     },
     pullTree(tree: Tree, stillCurrent: () => boolean = () => true) {
       return savePull(tree.workspace, tree.children ?? [], stillCurrent);

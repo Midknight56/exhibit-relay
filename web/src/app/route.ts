@@ -1,6 +1,14 @@
 // Hash routes. Each screen and sheet has its own route, so the layout gate and tests can open it directly.
 import { useEffect, useState } from 'preact/hooks';
 
+export const deskRoutes = {
+  capture: 'capture', review: 'review', source: 'source',
+  records: 'records', duplicates: 'duplicates', unknowns: 'unknowns',
+} as const;
+
+export const cardRoute = (id: string) => `${deskRoutes.review}/${id}`;
+export const sourceRoute = (id: string) => `${deskRoutes.source}/${id}`;
+
 export interface Route { name: string; id?: string; q: URLSearchParams }
 
 export function parse(hash: string): Route {
@@ -31,7 +39,7 @@ export function useRoute(): Route {
 
 /** The tab root a route belongs to. */
 export function tabOf(name: string): 'home' | 'more' {
-  return name === 'home' ? 'home' : 'more';
+  return name === 'home' || Object.values(deskRoutes).some((route) => route === name) ? 'home' : 'more';
 }
 
 export function routeFor(o: { hasWorkspace: boolean; tourDone: boolean; route: string }): string | null {
