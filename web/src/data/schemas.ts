@@ -107,7 +107,11 @@ export async function storedPersonalValues(store: OwnerStore): Promise<string[]>
     privateNames.size ? store.all<DomainRecord>('records') : [],
   ]);
   for (const { key, value } of privateRows) {
-    if (!shellPrivateRows.has(key)) collect(value, true, new WeakSet());
+    if (shellPrivateRows.has(key)) continue;
+    // A card not approved yet waits here as a draft. It is read like a record: its device only fields (the donor
+    // line) are personal, its card text is what Find fields sends (whole, it matched itself and the cloud never ran).
+    const draft = key.startsWith('draft:') ? syncPath(key.slice('draft:'.length)) : undefined;
+    collect(value, !draft?.domain, new WeakSet());
   }
   for (const { key, value } of records) {
     if (syncPath(key)?.domain) collect(value, false, new WeakSet());
