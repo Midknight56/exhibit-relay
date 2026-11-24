@@ -70,10 +70,12 @@ private fun DuplicateActions(
     CardBox {
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.inner)) {
             SectionTitle(heading)
-            RecordTag(records.first(), nav, duplicate = true)
-            if (proof != null) RegisterText(proof.first)
-            for (record in records.drop(1)) RecordTag(record, nav, duplicate = true)
-            if (proof != null) RegisterText(proof.second)
+            // As on web: the two quotes first, then the similar tags on one string; a tag opens its record.
+            if (proof != null) {
+                RegisterText(proof.first)
+                RegisterText(proof.second)
+            }
+            StrungTags(records.map { it.number to it.name }) { i -> nav.to(Screen.ObjectDetail(records[i].id)) }
             RegisterButton(S("duplicates.keep")) {
                 failed = !core.keepDuplicates(records.map { it.id })
                 if (!failed && needsDistinctNumbers) {

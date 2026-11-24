@@ -59,7 +59,7 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
             if (localSave()) editing = false else notice = "setup.save_failed"
         }
     } else {
-        RegisterText(transcript)
+        IndexCard(transcript, marks.lines().filter(String::isNotBlank).toSet(), values.values.map { it.quote })
         if (!approved) RegisterButton(S("card_review.edit"), enabled = !loading) { editing = true }
     }
     if (!approved) {

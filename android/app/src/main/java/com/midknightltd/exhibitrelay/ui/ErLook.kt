@@ -2,6 +2,24 @@ package com.midknightltd.exhibitrelay.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,11 +102,11 @@ private object TagShape : Shape {
 
 /** The number on a manila tag with its string ring. The whole tag, ring included, starts at the content edge. */
 @Composable
-internal fun NumberTag(number: String, duplicate: Boolean = false) {
+internal fun NumberTag(number: String, duplicate: Boolean = false, ringModifier: Modifier = Modifier) {
     val er = ErColors.current
     Box(contentAlignment = Alignment.CenterStart) {
         Row(
-            Modifier.padding(start = TagPaperIn).clip(TagShape).background(er.tagPaper)
+            Modifier.padding(start = TagPaperIn).testTag("tag-paper").clip(TagShape).background(er.tagPaper)
                 .padding(start = TagPad, end = 12.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TagDotGap),
@@ -97,18 +115,164 @@ internal fun NumberTag(number: String, duplicate: Boolean = false) {
             Text(S("object.number_tag", "number" to number), modifier = Modifier.testTag("tag-num"),
                 style = TextStyle(fontFamily = ErFonts.type, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 20.sp, color = er.tagInk))
         }
-        Box(Modifier.size(TagRing).testTag("tag-ring").background(Tokens.p.surface, CircleShape)
+        Box(ringModifier.size(TagRing).testTag("tag-ring").background(Tokens.p.surface, CircleShape)
             .border(if (duplicate) 2.dp else 1.5.dp, if (duplicate) er.duplicate else Tokens.p.line, CircleShape))
     }
 }
 
 /** A tag with the object name under it; the name starts where the number starts. */
 @Composable
-internal fun TaggedName(number: String, name: String, duplicate: Boolean = false, heading: Boolean = false) {
+internal fun TaggedName(number: String, name: String, duplicate: Boolean = false, heading: Boolean = false, ringModifier: Modifier = Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        NumberTag(number, duplicate)
+        NumberTag(number, duplicate, ringModifier)
         Box(Modifier.padding(start = TagNumberX).testTag("tag-name")) {
             Text(name, color = Tokens.p.text, style = if (heading) Type.title else Type.bodyBold)
+        }
+    }
+}
+
+/** Line breaks as the shared rules count them (web desk.ts lineBreaks). */
+private val LineBreaks = Regex("\\r\\n|[\\r\\n\\u0085\\u2028\\u2029]")
+
+/**
+ * The card text as a ruled index card, as on web: one ruled line per card line, the words a field quotes in bold, and
+ * a donor line tinted with a lock (it stays on the device).
+ */
+@Composable
+internal fun IndexCard(text: String, donorLines: Set<String>, quotes: List<String> = emptyList()) {
+    val er = ErColors.current
+    val ink = TextStyle(fontFamily = ErFonts.type, fontSize = 16.sp, lineHeight = 22.sp, color = er.tagInk)
+    Column(
+        Modifier.fillMaxWidth().testTag("index-card").clip(RoundedCornerShape(6.dp)).background(er.tagPaper)
+            .border(1.dp, er.hair, RoundedCornerShape(6.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        for (line in text.split(LineBreaks)) {
+            val donor = line.isNotBlank() && line in donorLines
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 32.dp)
+                    .testTag(if (donor) "index-line-donor" else "index-line")
+                    .drawBehind { drawLine(er.hair, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1f) }
+                    .then(if (donor) Modifier.background(er.tagDevice) else Modifier)
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (donor) AppIcon("lock", tint = er.tagInk, modifier = Modifier.testTag("index-lock"), size = 16.sp)
+                Text(marked(line, quotes, er.tagInk), style = ink, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+private fun marked(line: String, quotes: List<String>, ink: Color) = buildAnnotatedString {
+    val hits = quotes.filter { it.isNotBlank() }
+        .flatMap { q -> Regex(Regex.escape(q)).findAll(line).map { it.range }.toList() }
+        .sortedBy { it.first }
+    var at = 0
+    for (r in hits) {
+        if (r.first < at) continue
+        append(line.substring(at, r.first))
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = ink)) { append(line.substring(r)) }
+        at = r.last + 1
+    }
+    append(line.substring(at))
+}
+
+/** The status pill: a dot in the approved colour when approved, plain otherwise (the word always says it). */
+@Composable
+internal fun LedgerStatus(status: String, approved: Boolean, modifier: Modifier = Modifier) {
+    val er = ErColors.current
+    val p = Tokens.p
+    Row(
+        modifier.clip(RoundedCornerShape(50)).background(p.raised).border(1.dp, p.line, RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (approved) Box(Modifier.size(8.dp).background(er.approved, CircleShape))
+        Text(status, style = Type.smallBold, color = p.text)
+    }
+}
+
+/**
+ * One register row, as on web: line 1 is the tag with Status and the pill beside it on one centred line, then the
+ * name where the number starts, then the details. The whole row opens the record.
+ */
+@Composable
+internal fun LedgerRow(
+    number: String, name: String, status: String, approved: Boolean,
+    details: List<Pair<String, String>>, onOpen: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().testTag("ledger-row").clickable(role = Role.Button, onClick = onOpen)
+            .padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            NumberTag(number)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(S("object.status"), style = Type.small)
+                LedgerStatus(status, approved, Modifier.testTag("ledger-status"))
+            }
+        }
+        Text(name, style = Type.bodyBold, modifier = Modifier.padding(start = TagNumberX))
+        for ((label, value) in details) {
+            Row(Modifier.padding(start = TagNumberX), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(label, style = Type.smallBold)
+                Text(value, style = Type.small, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** A ruled list of rows in one card, divided by a hairline. */
+@Composable
+internal fun Ledger(content: @Composable () -> Unit) {
+    val er = ErColors.current
+    Column(
+        Modifier.fillMaxWidth().testTag("ledger").clip(RoundedCornerShape(10.dp)).background(Tokens.p.surface)
+            .border(1.dp, er.hair, RoundedCornerShape(10.dp)).padding(horizontal = 16.dp),
+    ) { content() }
+}
+
+/** The hairline between two ledger rows. */
+@Composable
+internal fun LedgerRule() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(ErColors.current.hair))
+}
+
+/**
+ * Duplicate tags hung on one string, as on web: the string runs from the first ring to the last, through every
+ * ring, with 12 dp between the tags.
+ */
+@Composable
+internal fun StrungTags(items: List<Pair<String, String>>, onOpen: ((Int) -> Unit)?) {
+    val rings = remember { mutableStateMapOf<Int, Offset>() }
+    val holder = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val density = LocalDensity.current
+    val er = ErColors.current
+    Box(Modifier.fillMaxWidth().onGloballyPositioned { holder[0] = it }) {
+        val top = rings[0]
+        val bottom = rings[items.lastIndex]
+        if (top != null && bottom != null && items.size > 1) with(density) {
+            val w = 2.dp
+            Box(
+                Modifier.offset(x = top.x.toDp() - w / 2, y = top.y.toDp()).width(w).height((bottom.y - top.y).toDp())
+                    .testTag("string").background(er.duplicate),
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items.forEachIndexed { i, (number, name) ->
+                val ring = Modifier.onGloballyPositioned { c ->
+                    val parent = holder[0] ?: return@onGloballyPositioned
+                    val at = parent.localPositionOf(c, Offset(c.size.width / 2f, c.size.height / 2f))
+                    if (rings[i] != at) rings[i] = at
+                }
+                val row = Modifier.fillMaxWidth().testTag("strung-row")
+                Box(if (onOpen != null) row.clickable(role = Role.Button) { onOpen(i) } else row) {
+                    TaggedName(number, name, duplicate = true, ringModifier = ring)
+                }
+            }
         }
     }
 }

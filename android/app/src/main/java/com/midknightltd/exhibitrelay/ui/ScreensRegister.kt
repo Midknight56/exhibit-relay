@@ -119,7 +119,20 @@ internal fun RegisterScreen(core: Core, nav: NavState, reviewOnly: Boolean = fal
             rows.isEmpty() -> RegisterText(S("register.no_matches"))
             else -> {
                 SectionTitle(S("register.rows"))
-                for (record in rows) RecordTag(record, nav)
+                // A ruled ledger, as on web: line 1 is the tag with its status, then the name and the details.
+                Ledger {
+                    rows.forEachIndexed { i, record ->
+                        if (i > 0) LedgerRule()
+                        LedgerRow(
+                            number = record.number, name = record.name, status = registerStatus(record.status),
+                            approved = record.status == "approved",
+                            details = listOf(
+                                S("field.description") to record.description,
+                                S("object.location") to (records.places.find { it.id == record.place_id }?.label ?: S("object.no_location")),
+                            ),
+                        ) { nav.to(Screen.ObjectDetail(record.id)) }
+                    }
+                }
             }
         }
     }

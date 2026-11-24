@@ -38,3 +38,13 @@ Full page pictures: the fixed tab bar shows once, at the first screen height. Ch
 
 Still to come on Android: the index card, the ruled Register list and the Duplicates string (web has them), and the More
 rows as list rows.
+
+## Android parts (branch android-parts)
+
+| Picture | What |
+| --- | --- |
+| walk-android-{light,dark}/step-3.png | Review: the card text as a ruled index card |
+| walk-android-{light,dark}/step-8.png | Duplicates: the two tags on one string through their rings; the Record picker as one field |
+| walk-android-{light,dark}/step-10.png | Locations: both pickers are one field with one border and a down arrow |
+| walk-android-{light,dark}/step-12.png | Register: the ruled list, the tag and its status on one line |
+| walk-android-{light,dark}/step-14.png | More: the rows are list rows with a chevron |
