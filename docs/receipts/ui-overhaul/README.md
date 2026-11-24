@@ -48,3 +48,18 @@ rows as list rows.
 | walk-android-{light,dark}/step-10.png | Locations: both pickers are one field with one border and a down arrow |
 | walk-android-{light,dark}/step-12.png | Register: the ruled list, the tag and its status on one line |
 | walk-android-{light,dark}/step-14.png | More: the rows are list rows with a chevron |
+
+## The full set (branch kit-2aebcdb)
+
+Every screen, light and dark, at a normal phone width and at 320 wide with text at 200%.
+
+| Folder | What |
+| --- | --- |
+| final/web/390/{light,dark}/ | 22 web screens at 390 x 844 |
+| final/web/320-text200/{light,dark}/ | the same at 320 x 568, every text size doubled |
+| final/android/393/{light,dark}/ | 18 Android screens at 393 dp |
+| final/android/320-text200/{light,dark}/ | the same at 320 dp with font scale 2 |
+
+Checked in these pictures: the header with Back and the status chips, serif titles, the Register file actions as rows
+in one card with a dashed edge when off, the Register status dropping whole under the tag on a narrow phone with large
+text (it was squeezed to "Sta tus" before the fix), and the Review title without a focus box.

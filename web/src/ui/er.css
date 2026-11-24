@@ -73,3 +73,16 @@
   border: 2px solid currentColor; border-radius: 2px; }
 .lock-mark::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: .42em; height: .38em; transform: translateX(-50%);
   border: 2px solid currentColor; border-bottom: 0; border-radius: .3em .3em 0 0; }
+
+/* A file action row while a save runs: off, shown by a dashed edge on the raised fill (state never by colour alone). */
+button.list-row:disabled { background: var(--raised); color: var(--second-on-raised); outline: 1.5px dashed var(--line); outline-offset: -6px; cursor: not-allowed; }
+/* The register's file rows: 6 px above and below each row inside the card, so two tap areas are 12 px apart (the
+   layout gate's gap) with the hairline in the gap. */
+.register-controls .list-item { padding-block: 6px; }
+
+/* A long title word at large text breaks with a hyphen where the browser knows how (the page language is set);
+   overflow-wrap stays as the last resort so nothing runs off the screen. */
+.head-title { hyphens: auto; }
+
+/* The title takes focus (tabindex -1) so a screen reader starts at it; it is not a control, so no focus ring. */
+.head-title:focus, .head-title:focus-visible { outline: none; }

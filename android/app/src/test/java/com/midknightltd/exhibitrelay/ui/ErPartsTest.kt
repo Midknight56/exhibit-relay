@@ -9,6 +9,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.midknightltd.exhibitrelay.logic.TestShared
 import org.junit.Assert.assertEquals
@@ -79,6 +81,31 @@ class ErPartsTest {
         val off = abs((tag.top + tag.bottom) / 2 - (pill.top + pill.bottom) / 2)
         assertTrue("status is $off px off the tag's centre line", off <= 2f * rule.density.density)
         assertTrue("status sits beside the tag", pill.left >= tag.right)
+    }
+
+    @Test @Config(qualifiers = "w320dp-h568dp")
+    fun onANarrowPhoneWithLargeTextTheStatusDropsUnderTheTag() {
+        rule.setContent {
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, 2f),
+            ) {
+                ProvideAppPalette {
+                    Column(Modifier.padding(16.dp).testTag("row-box")) {
+                        LedgerRow(number = "2026.14.4", name = "Compass in a wooden box", status = "Reviewed", approved = false,
+                            details = listOf("Place" to "No place set."), onOpen = {})
+                    }
+                }
+            }
+        }
+        val box = rule.onNodeWithTag("row-box").fetchSemanticsNode().boundsInRoot
+        val pill = rule.onNodeWithTag("ledger-status", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val tag = rule.onNodeWithTag("tag-paper", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("status pill ends at ${pill.right}, past the row's ${box.right}", pill.right <= box.right + 0.5f)
+        assertTrue("status pill has no width", pill.width > 20f)
+        assertTrue("status is under the tag, not squeezed beside it", pill.top >= tag.bottom - 0.5f || pill.left >= tag.right)
+        val word = rule.onNodeWithText("Status", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("the word Status breaks over ${word.height / pill.height} lines", word.height <= pill.height + 0.5f)
     }
 
     @Test fun duplicateTagsHangOnOneStringThroughTheirRings() {

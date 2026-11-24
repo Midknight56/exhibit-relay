@@ -74,15 +74,18 @@ internal fun RegisterScreen(core: Core, nav: NavState, reviewOnly: Boolean = fal
     ScreenFrame(title = S(if (reviewOnly) "workspace.records_in_review" else "register.title"), onBack = { nav.back() }) {
         HintField(label = S("register.filter"), value = filter, placeholder = "", onValueChange = { filter = it })
         if (!reviewOnly) {
-            RegisterButton(S("object.title")) { nav.to(Screen.ObjectDetail()) }
-            RegisterButton(S("import.title")) { nav.to(Screen.Import) }
-            RegisterButton(S("register.export_csv"), enabled = !sharing) {
+            ListCard {
+                FileRow(S("object.title"), next = true) { nav.to(Screen.ObjectDetail()) }
+                FileRow(S("import.title"), next = true, divider = true) { nav.to(Screen.Import) }
+            }
+            ListCard {
+            FileRow(S("register.export_csv"), enabled = !sharing) {
                 share(S("register.export_csv"), registerFilename(core, "csv"), "text/csv") { it.write(core.exportRegisterCsv(rows).toByteArray()) }
             }
-            RegisterButton(S("register.export_json"), enabled = !sharing) {
+            FileRow(S("register.export_json"), enabled = !sharing, divider = true) {
                 share(S("register.export_json"), registerFilename(core, "json"), "application/json") { it.write(core.exportRegisterJson().toByteArray()) }
             }
-            RegisterButton(S("register.export_pdf")) {
+            FileRow(S("register.export_pdf"), divider = true) {
                 val title = S("register.title")
                 val placeNames = records.places.associate { it.id to it.label }
                 val text = buildString {
@@ -97,11 +100,12 @@ internal fun RegisterScreen(core: Core, nav: NavState, reviewOnly: Boolean = fal
                 if (printRegister(context, title, text)) core.telemetry.log("export", mapOf("format" to "pdf"))
                 else issue = "setup.save_failed"
             }
-            RegisterButton(S("register.save_copy"), enabled = !sharing) {
+            FileRow(S("register.save_copy"), enabled = !sharing, divider = true) {
                 share(S("register.save_copy"), core.copyName(), "application/json") { core.copyArchive(it) }
             }
+            }
             RegisterText(S("export.leaves"))
-            RegisterButton(S("register.open_copy")) { restore.launch(arrayOf("application/json", "text/plain")) }
+            ListCard { FileRow(S("register.open_copy")) { restore.launch(arrayOf("application/json", "text/plain")) } }
             if (sharing) ReadingMark()
             ready?.let { copy ->
                 RegisterText(S("restore.ready", "date" to Format.date(copy.madeOn), "n" to copy.count))

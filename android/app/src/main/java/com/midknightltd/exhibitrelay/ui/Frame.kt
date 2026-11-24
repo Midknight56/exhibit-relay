@@ -164,7 +164,7 @@ fun TopBar(
         modifier = modifier
             .fillMaxWidth()
             .background(Tokens.p.background)
-            .padding(horizontal = Tokens.edge, vertical = 4.dp),
+            .padding(start = Tokens.edge, end = Tokens.edge, top = 4.dp, bottom = Tokens.gap),
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
@@ -193,11 +193,14 @@ fun BottomBar(
     onSelect: (MainTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // A label grows with the phone's font size up to 1.2 times, so a long label still fits a 320 dp phone.
+    val scale = LocalDensity.current.fontScale
+    val label = Type.smallBold.let { it.copy(fontSize = it.fontSize * (minOf(scale, 1.2f) / scale)) }
     Column(modifier = modifier.fillMaxWidth().background(Tokens.p.surface)) {
         Spacer(Modifier.fillMaxWidth().height(Tokens.hairline).background(Tokens.p.hair))
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Tokens.edge, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MainTab.entries.forEach { tab ->
@@ -217,7 +220,7 @@ fun BottomBar(
                     AppIcon(tab.icon, tint = if (on) Tokens.p.text else Tokens.p.secondText, fill = on)
                     Text(
                         text = tab.title,
-                        style = Type.smallBold.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold),
+                        style = label.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold),
                         color = if (on) Tokens.p.text else Tokens.p.secondText,
                     )
                 }

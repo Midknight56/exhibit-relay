@@ -6,6 +6,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 internal fun RegisterText(text: String, emphasis: Boolean = false) {
@@ -85,5 +96,40 @@ internal fun <T> RegisterPicker(
             },
             confirmButton = { QuietButton(S("common.cancel"), onClick = { open = false }) },
         )
+    }
+}
+
+/**
+ * One file action as the kit's list row (inside ListCard), with a real off state while a save runs: the raised fill
+ * and a dashed edge, never a fade alone. A row that opens another screen ends in a chevron.
+ */
+@Composable
+internal fun FileRow(name: String, enabled: Boolean = true, next: Boolean = false, divider: Boolean = false, onClick: () -> Unit) {
+    val p = Tokens.p
+    // 6 dp above and below the tap area inside the card: two rows' tap areas are 12 dp apart, the hairline between.
+    Column(Modifier.fillMaxWidth()) {
+        if (divider) Spacer(Modifier.padding(start = Tokens.edge).fillMaxWidth().height(Tokens.hairline).background(p.hair))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp)
+                .heightIn(min = 52.dp)
+                .then(if (enabled) Modifier else Modifier.background(p.raised).drawBehind {
+                    val inset = 6.dp.toPx()
+                    drawRoundRect(
+                        color = p.line, topLeft = Offset(inset, inset), size = Size(size.width - 2 * inset, size.height - 2 * inset),
+                        cornerRadius = CornerRadius(6.dp.toPx()),
+                        style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
+                    )
+                })
+                .semantics(mergeDescendants = true) { role = Role.Button }
+                .clickable(enabled = enabled, onClick = onClick)
+                .padding(horizontal = Tokens.edge, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Tokens.gap),
+        ) {
+            Text(name, style = Type.bodyBold.copy(fontSize = 18.sp), color = if (enabled) p.text else p.secondOnRaised, modifier = Modifier.weight(1f))
+            if (next) AppIcon("chevron_right", tint = p.secondText)
+        }
     }
 }

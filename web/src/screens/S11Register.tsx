@@ -7,7 +7,7 @@ import { csvForRegister, jsonForRegister } from '../logic/registerActions';
 import { Button, Field, StatusPill, t } from '../ui/parts';
 import { useMedia } from '../ui/theme';
 import { RecordTag } from './S06Object';
-import { ScreenHead } from '../ui/frame';
+import { Icon, ListCard, ScreenHead } from '../ui/frame';
 
 const registerCss = `
 .register-wrap { overflow-wrap: anywhere; }
@@ -88,23 +88,23 @@ export function Register({ rows, reviewOnly = false }: { rows: WorkspaceRecords;
   return <section class="stack" data-screen="S11">
     <div class="register-controls stack">
       <ScreenHead title={title} back={() => go('home')} />
-      <div class="row-btns">
-        {reviewOnly ? <Button onClick={() => go(deskRoutes.register)}>{t('register.title')}</Button> : <>
-          <Button onClick={() => go(deskRoutes.import)}>{t('import.title')}</Button>
-          <Button onClick={() => go(deskRoutes.places)}>{t('locations.title')}</Button>
-          <Button onClick={() => go(deskRoutes.history)}>{t('history.title')}</Button>
+      <ListCard>
+        {reviewOnly ? <FileRow name={t('register.title')} onClick={() => go(deskRoutes.register)} next /> : <>
+          <FileRow name={t('import.title')} onClick={() => go(deskRoutes.import)} next />
+          <FileRow name={t('locations.title')} onClick={() => go(deskRoutes.places)} next />
+          <FileRow name={t('history.title')} onClick={() => go(deskRoutes.history)} next />
         </>}
-      </div>
+      </ListCard>
       <Field id="register-filter" label={t('register.filter')}>
         <input id="register-filter" type="search" class="input" value={filter} onInput={(event) => setFilter(event.currentTarget.value)} />
       </Field>
-      {!reviewOnly && <div class="row-btns">
-        <Button disabled={saving} onClick={() => void save('csv')}>{t('register.export_csv')}</Button>
-        <Button disabled={saving} onClick={() => void save('json')}>{t('register.export_json')}</Button>
-        <Button onClick={() => window.print()}>{t('register.export_pdf')}</Button>
-        <Button disabled={saving} onClick={() => void save('copy')}>{t('register.save_copy')}</Button>
-        <Button onClick={() => go('more?sheet=restore')}>{t('register.open_copy')}</Button>
-      </div>}
+      {!reviewOnly && <ListCard>
+        <FileRow name={t('register.export_csv')} disabled={saving} onClick={() => void save('csv')} />
+        <FileRow name={t('register.export_json')} disabled={saving} onClick={() => void save('json')} />
+        <FileRow name={t('register.export_pdf')} onClick={() => window.print()} />
+        <FileRow name={t('register.save_copy')} disabled={saving} onClick={() => void save('copy')} />
+        <FileRow name={t('register.open_copy')} onClick={() => go('more?sheet=restore')} next />
+      </ListCard>}
     </div>
     <div class="register-screen-rows stack">
       {table.length === 0 ? <p>{empty}</p> : wide ? <RegisterTable columns={columns} rows={table} /> :
@@ -127,4 +127,17 @@ export function Register({ rows, reviewOnly = false }: { rows: WorkspaceRecords;
       {table.length ? <RegisterTable print columns={columns} rows={table} /> : <p>{empty}</p>}
     </article>
   </section>;
+}
+
+/**
+ * One file action as the kit's list row (ListCard, ListRow markup), with a real disabled state while a save runs.
+ * A row that opens another screen ends in a chevron; a row that acts here has none.
+ */
+function FileRow({ name, onClick, disabled, next }: { name: string; onClick: () => void; disabled?: boolean; next?: boolean }) {
+  return <div role="listitem" class="list-item">
+    <button class="list-row" disabled={disabled} onClick={onClick}>
+      <span class="row-body"><span class="row-text"><span class="row-name">{name}</span></span></span>
+      {next && <Icon name="chevron_right" class="row-chevron" />}
+    </button>
+  </div>;
 }

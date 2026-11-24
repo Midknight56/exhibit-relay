@@ -108,3 +108,40 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(ledgerFaults).toEqual([]);
   });
 }
+
+// The register's file actions are list rows in one card each (the kit's ListCard and ListRow), not a grid of buttons.
+// A save in progress turns its rows off: still buttons, disabled, drawn with a dashed edge (never a fade alone).
+for (const scheme of ['light', 'dark'] as const) {
+  test(`${scheme}: the register's file actions are rows in a list card`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await setup(page);
+    await home(page).getByRole('button', { name: 'Register', exact: true }).click();
+    const screen = page.locator('[data-screen="S11"]');
+    const names = ['Import', 'Locations', 'History', 'Export CSV', 'Export JSON', 'Export PDF', 'Save a copy', 'Open a copy'];
+    for (const name of names) {
+      const button = screen.getByRole('button', { name, exact: true });
+      await expect(button, name).toHaveClass(/list-row/);
+      await expect(button.locator('xpath=ancestor::*[contains(@class,"list-card")]'), name).toHaveCount(1);
+    }
+    const faults = await screen.evaluate((el) => {
+      const out: string[] = [];
+      const width = document.documentElement.clientWidth;
+      for (const card of el.querySelectorAll('.register-controls .list-card')) {
+        const r = card.getBoundingClientRect();
+        if (r.left < 16 - 0.5 || width - r.right < 16 - 0.5) out.push(`card ${r.left}..${r.right} not 16 px in`);
+      }
+      for (const row of el.querySelectorAll('.register-controls .list-row')) {
+        const r = row.getBoundingClientRect();
+        if (r.height < 44) out.push(`${row.textContent}: ${r.height} px tall`);
+      }
+      return out;
+    });
+    expect(faults).toEqual([]);
+    const off = await screen.getByRole('button', { name: 'Export CSV', exact: true }).evaluate((b) => {
+      b.setAttribute('disabled', '');
+      const s = getComputedStyle(b);
+      return { outline: s.outlineStyle, border: s.borderStyle };
+    });
+    expect([off.outline, off.border]).toContain('dashed');
+  });
+}

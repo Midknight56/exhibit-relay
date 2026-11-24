@@ -143,6 +143,7 @@ fun ActionButton(
     primary: Boolean,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    icon: String? = null,
     onClick: () -> Unit,
 ) {
     ActionButton(
@@ -151,6 +152,7 @@ fun ActionButton(
         modifier = modifier,
         kind = if (primary) ActionKind.Main else ActionKind.Second,
         enabled = enabled,
+        icon = icon,
     )
 }
 
@@ -161,6 +163,7 @@ fun ActionButton(
     modifier: Modifier = Modifier,
     kind: ActionKind = ActionKind.Main,
     enabled: Boolean = true,
+    icon: String? = null,
 ) {
     val look = buttonLook(kind, enabled, Tokens.p)
     val fill = look.fill
@@ -184,12 +187,16 @@ fun ActionButton(
             .padding(horizontal = Tokens.inner * 2, vertical = Tokens.inner),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = text,
-            style = Type.button,
-            color = ink,
-            textAlign = TextAlign.Center
-        )
+        // An icon sits before the words, in the words' colour; the words name the button.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (icon != null) AppIcon(icon, tint = ink)
+            Text(
+                text = text,
+                style = Type.button,
+                color = ink,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
