@@ -1,5 +1,5 @@
 {
-  "kit_commit": "204898bd9841a305b0bda940f0cc70644207a747",
+  "kit_commit": "63334a683aca9035e75c5f462621a5b8f8a63f2f",
   "name": "Exhibit Relay",
   "short": "Exhibit Relay",
   "slug": "exhibit-relay",
@@ -7,8 +7,5 @@
   "class": "ExhibitRelay",
   "project": "hybrid-ios-proof-mk",
   "ios": true,
-  "resolved": {
-    "ios/ExhibitRelay/Data/AppModel.swift": "204898bd9841a305b0bda940f0cc70644207a747",
-    "ios/ExhibitRelayUITests/TabLayoutTests.swift": "204898bd9841a305b0bda940f0cc70644207a747"
-  }
+  "resolved": {}
 }

@@ -104,8 +104,7 @@ class Core(val env: Env) {
 
     /** "Try again" on the load error: read the saved files again. */
     fun reload() = synchronized(wsLock) {
-        publishWorkspace(env.store.loadWorkspace())
-        priv.value = env.store.loadPrivate()
+        publishStores(env.store.loadWorkspace(), env.store.loadPrivate())
         loadProblem.value = env.store.loadProblem
     }
     private val problemsFlow = MutableStateFlow<Map<String, List<String>>>(emptyMap())
@@ -174,7 +173,7 @@ class Core(val env: Env) {
                 DenyRule("email", Regex("""[\w.+-]+@[\w-]+\.[\w.]+""")),
                 DenyRule("phone", Regex("""\+?\d[\d\p{Zs}()-]{7,}\d""")),
             ) + codeRules(),
-        ).apply { setValues(DomainSync.config().storedPersonalValues(ws.value.domainRecords.values)) },
+        ).apply { setValues(DomainSync.config().storedPersonalValues(ws.value.domainRecords.values, priv.value)) },
         log = PayloadLog(env.prefs),
         clock = env.clock,
         presenter = PreviewPresenter { payload -> sheetTurn.withLock {
@@ -336,7 +335,7 @@ class Core(val env: Env) {
         savingWorkspace = true
         return try {
             env.store.saveWorkspace(next)
-            publishWorkspace(next)
+            publishStores(workspace = next)
             writeError.value = null
             true
         } catch (e: Exception) {
@@ -347,11 +346,12 @@ class Core(val env: Env) {
         }
     }
 
-    private fun publishWorkspace(next: Workspace) {
-        if (next.domainRecords != ws.value.domainRecords) {
-            whatGoesUp.deny.setValues(DomainSync.config().storedPersonalValues(next.domainRecords.values))
+    private fun publishStores(workspace: Workspace = ws.value, privateData: PrivateData = priv.value) {
+        if (workspace.domainRecords != ws.value.domainRecords || privateData != priv.value) {
+            whatGoesUp.deny.setValues(DomainSync.config().storedPersonalValues(workspace.domainRecords.values, privateData))
         }
-        ws.value = next
+        ws.value = workspace
+        priv.value = privateData
     }
 
     fun savePrivate(change: (PrivateData) -> PrivateData): Boolean = synchronized(wsLock) {
@@ -359,7 +359,7 @@ class Core(val env: Env) {
         runCatching {
             val next = change(priv.value)
             env.store.savePrivate(next)
-            priv.value = next
+            publishStores(privateData = next)
         }.isSuccess
     }
 
@@ -367,8 +367,7 @@ class Core(val env: Env) {
 
     internal fun clearWorkspace() = synchronized(wsLock) {
         env.store.clear()
-        publishWorkspace(Workspace())
-        priv.value = PrivateData()
+        publishStores(Workspace(), PrivateData())
         loadProblem.value = null
         writeError.value = null
         problemsFlow.value = emptyMap()
