@@ -1,15 +1,23 @@
+import ExhibitRelayLogic
 import SwiftUI
 
 struct HomeScreen: View {
   let workspace: Workspace
+  @Environment(AppModel.self) private var app
+  @Environment(Nav.self) private var nav
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: T.gap) {
         Text(workspace.name).font(T.title).foregroundStyle(T.p.text).accessibilityAddTraits(.isHeader)
-        Text(S.t("home.placeholder")).font(T.body).foregroundStyle(T.p.secondText)
         #if DEBUG
-        if ShellTestScenario.launched == .tabLayout { TabLayoutForm() }
+        if ShellTestScenario.launched == .tabLayout {
+          TabLayoutForm()
+        } else {
+          work
+        }
+        #else
+        work
         #endif
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -19,5 +27,42 @@ struct HomeScreen: View {
     .scrollDismissesKeyboard(ShellTestScenario.launched == .tabLayout ? .never : .automatic)
     .accessibilityIdentifier("test.tabs.form")
     #endif
+  }
+
+  private var work: some View {
+    let records = app.registerRecords
+    let tiles = workspaceTiles(cards: records.cards, objects: records.objects, places: records.places)
+    return VStack(alignment: .leading, spacing: T.gap) {
+      if records.cards.isEmpty && records.objects.isEmpty {
+        Text(S.t("workspace.empty")).font(T.body).foregroundStyle(T.p.secondText)
+      }
+      MainButton(title: S.t("workspace.add_cards"), id: "workspace.add_cards") { nav.show(.capture) }
+      tile("workspace.cards_waiting", count: tiles.cardsWaiting, route: .review(nil))
+      tile("workspace.records_in_review", count: tiles.recordsInReview, route: .reviewObjects)
+      tile("workspace.duplicates_to_check", count: tiles.duplicatesToCheck, route: .duplicates)
+      tile("workspace.unknowns", count: tiles.unknowns, route: .unknowns)
+      RegisterButton("locations.title") { nav.show(.locations(nil)) }
+      RegisterButton("register.title") { nav.show(.register) }
+    }
+  }
+
+  private func tile(_ key: String, count: Int, route: RegisterRoute) -> some View {
+    Button { nav.show(route) } label: {
+      CardBox {
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: T.gap) { tileWords(key, count) }
+          VStack(alignment: .leading, spacing: T.space.tight) { tileWords(key, count) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }
+    .buttonStyle(.plain)
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier(key)
+  }
+
+  @ViewBuilder private func tileWords(_ key: String, _ count: Int) -> some View {
+    Text(S.t(key)).font(T.bodyBold).foregroundStyle(T.p.text)
+    Text(S.t("workspace.tile_count", ["count": count])).font(T.moneyBody).foregroundStyle(T.p.secondText)
   }
 }

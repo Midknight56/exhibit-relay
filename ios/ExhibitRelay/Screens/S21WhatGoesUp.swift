@@ -20,9 +20,9 @@ struct SendSheet: View {
   var body: some View {
     ScreenFrame(title: S.t("up.title"), close: onNotNow, closeLabel: S.t("up.not_now")) {
       Text(request.title).font(T.bodyBold).foregroundStyle(T.p.text)
-      HStack(spacing: T.gap) {
-        ChipView(text: request.modelName, kind: .cloud, icon: T.icon.cloud)
-        ChipView(text: Bytes.text(request.text.utf8.count + request.files.reduce(0) { $0 + $1.data.count }))
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: T.gap) { sendChips }
+        VStack(alignment: .leading, spacing: T.gap) { sendChips }
       }
       SectionTitle(S.t("up.text_exact"))
       Text(request.text).font(T.body).foregroundStyle(T.p.text).textSelection(.enabled)
@@ -43,7 +43,7 @@ struct SendSheet: View {
     } bar: {
       VStack(spacing: T.gap) {
         MainButton(title: S.t("up.send"), id: "up.send",
-                   why: app.online ? app.cloudBlock(text: request.text) : S.t("chip.offline"),
+                   why: app.online || request.allowOffline ? app.registerSendBlock(request.feature, text: request.text) : S.t("chip.offline"),
                    held: !request.files.isEmpty && !imageTicked) {
           if app.recordSend(request) { onSend() } else { saveFailed = true }
         }
@@ -52,6 +52,14 @@ struct SendSheet: View {
       .padding(T.edge)
     }
     .interactiveDismissDisabled()
+  }
+  @ViewBuilder private var sendChips: some View {
+    if !request.modelName.isEmpty {
+      ChipView(text: request.modelName, kind: .cloud, icon: T.icon.cloud)
+    } else {
+      ChipView(text: S.t("ledger.cloud"), kind: .cloud, icon: T.icon.cloud)
+    }
+    ChipView(text: Bytes.text(request.text.utf8.count + request.files.reduce(0) { $0 + $1.data.count }))
   }
 }
 
@@ -108,7 +116,7 @@ struct PreviewScreen: View {
         CardBox {
           VStack(alignment: .leading, spacing: T.space.tight) {
             HStack {
-              Text(payload.feature).font(T.smallBold)
+              Text(RegisterFeature(rawValue: payload.feature).map { S.t($0.label) } ?? S.t("up.feature_task")).font(T.smallBold)
               Spacer()
               Text(Bytes.text(payload.contentBytes)).font(T.moneyNote)
             }

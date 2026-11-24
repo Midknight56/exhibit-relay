@@ -6,7 +6,7 @@ extension AppModel {
   static let ownerKey = "exhibit-relay.ownerUid"
   /// What one owner holds in the device folder.
   static let ownerFiles = ["workspace.json", "workspace.json.damaged", "private.json", "private.json.damaged",
-                           "sync-journal.json", "jobs.json", "jobs.json.damaged", "archive", "exports"]
+                           "sync-journal.json", "jobs.json", "jobs.json.damaged", "archive", "exports", "card-pictures"]
 
   func ownerFolder(_ uid: String) -> URL {
     let safe = uid.filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }

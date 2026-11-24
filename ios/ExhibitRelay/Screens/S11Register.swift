@@ -1,0 +1,101 @@
+import ExhibitRelayLogic
+import SwiftUI
+import UIKit
+
+struct RegisterListScreen: View {
+  @Environment(AppModel.self) private var app
+  @Environment(Nav.self) private var nav
+  var reviewOnly = false
+  @State private var filter = ""
+  @State private var issue: String?
+  @State private var export: RegisterShare?
+
+  var body: some View {
+    RegisterFrame(title: "register.title") {
+      RegisterEditor(key: "register.filter", value: $filter)
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: T.gap) { navigation }
+        VStack(alignment: .leading, spacing: T.gap) { navigation }
+      }
+      let objects = app.registerRecords.objects.filter { !reviewOnly || $0.status != .approved }
+      let rows = objects.filter { row in
+        filter.isEmpty || [row.number, row.name, row.description].contains { $0.localizedCaseInsensitiveContains(filter) }
+      }
+      if rows.isEmpty {
+        Text(S.t(objects.isEmpty ? "register.empty" : "register.no_matches")).font(T.body)
+      } else {
+        SectionTitle(S.t("register.rows"))
+        ForEach(rows, id: \.id) { row in RegisterObjectLink(object: row) }
+      }
+      if let issue { ErrorLine(text: S.t(issue)) }
+      RegisterButton("register.save_copy") {
+        if let url = app.makeArchive() {
+          export = RegisterShare(url: url)
+          issue = nil
+        } else {
+          issue = "export.failed"
+        }
+      }
+      if !objects.isEmpty {
+        Menu(S.t("export.make")) {
+          Button(S.t("register.export_csv")) { share(Data(app.registerCSV().utf8), format: "csv") }
+          Button(S.t("register.export_json")) { share(app.registerJSON().map { Data($0.utf8) }, format: "json") }
+          Button(S.t("register.export_pdf")) { share(pdf(app.registerRecords), format: "pdf") }
+        }
+        .buttonStyle(.sandbagSecond)
+      }
+    }
+    .sheet(item: $export) { item in
+      ScreenFrame(title: S.t("export.ready"), close: { export = nil }) {
+        ShareLink(item: item.url) { Label(S.t("export.ready"), systemImage: T.icon.share) }
+          .buttonStyle(.sandbagSecond)
+        Text(S.t("export.leaves")).font(T.body).foregroundStyle(T.p.secondText)
+      }
+    }
+  }
+
+  @ViewBuilder private var navigation: some View {
+    RegisterButton("import.title") { nav.show(.importRows) }
+    RegisterButton("history.title") { nav.show(.history) }
+  }
+
+  private func share(_ data: Data?, format: String) {
+    if let data, let url = app.writeRegisterExport(data, format: format) {
+      export = RegisterShare(url: url)
+      issue = nil
+    } else {
+      issue = "err.save"
+    }
+  }
+
+  private func pdf(_ records: WorkspaceRecords) -> Data {
+    let lines = records.objects.map { object in
+      let place = records.places.first { $0.id == object.placeId }?.label
+      return [object.number, object.name, object.description, place].compactMap { $0 }.filter { !$0.isEmpty }
+        .joined(separator: "\n")
+    }
+    let text = ([S.t("register.title")] + lines).joined(separator: "\n\n")
+    let formatter = UISimpleTextPrintFormatter(text: text)
+    formatter.font = .preferredFont(forTextStyle: .body)
+    let pages = RegisterPrintPages()
+    pages.addPrintFormatter(formatter, startingAtPageAt: 0)
+    return UIGraphicsPDFRenderer(bounds: pages.paperRect).pdfData { context in
+      let count = pages.numberOfPages
+      pages.prepare(forDrawingPages: NSRange(location: 0, length: count))
+      for page in 0..<count {
+        context.beginPage()
+        pages.drawPage(at: page, in: pages.paperRect)
+      }
+    }
+  }
+}
+
+private struct RegisterShare: Identifiable {
+  let url: URL
+  var id: URL { url }
+}
+
+nonisolated private final class RegisterPrintPages: UIPrintPageRenderer {
+  nonisolated override var paperRect: CGRect { CGRect(x: 0, y: 0, width: 612, height: 792) }
+  nonisolated override var printableRect: CGRect { paperRect.insetBy(dx: 36, dy: 36) }
+}

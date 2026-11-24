@@ -1,3 +1,4 @@
+import ExhibitRelayLogic
 import Foundation
 import HybridKit
 import HybridKitFirebase
@@ -70,7 +71,11 @@ extension AppModel {
     case let .app(collection, _)?: syncTable.collections[collection].map { URL(fileURLWithPath: $0.schema).lastPathComponent }
     default: nil
     }
-    guard let schema = schemaFile.flatMap({ guards[$0]?.schema }), case let .object(o) = record else { return record }
+    guard let schema = schemaFile.flatMap({ guards[$0]?.schema }), case var .object(o) = record else { return record }
+    if case .app("cards", _)? = syncTable.target(path), let transcript = o["transcript"]?.stringValue {
+      let donor = o["donor_text"]?.stringValue
+      o["transcript"] = .string(removeDonorLines(transcript, donorText: donor))
+    }
     let props = Set(schema["properties"]?.objectValue?.keys.map { $0 } ?? [])
     let shaped = LocalStore.withNulls(.object(o.filter { props.contains($0.key) }), schema: schema)
     return syncTable.cloudBody(path, shaped) ?? shaped
@@ -133,6 +138,8 @@ extension AppModel {
     for p in put {
       guard let path = cloudPath(kind: p.kind, id: p.id), let kind = syncKind(path),
             let record = store.records["\(p.kind)/\(p.id)"] else { continue }
+      if p.kind == "cards", record["state"]?.stringValue != "approved" { continue }
+      if p.kind == "objects", record["status"]?.stringValue == "draft" { continue }
       changes.append((path, kind, cloudShape(path: path, record)))
     }
     for r in remove {

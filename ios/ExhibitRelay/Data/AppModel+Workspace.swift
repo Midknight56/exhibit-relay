@@ -1,3 +1,4 @@
+import ExhibitRelayLogic
 import Foundation
 import HybridKit
 
@@ -13,11 +14,18 @@ extension AppModel {
 
   @discardableResult
   /// fields: the app's own workspace fields, collected by the app's setup screen ([:] in the shell).
-  func startWorkspace(name: String, fields: [String: JSONValue] = [:]) -> Bool {
+  func startWorkspace(name: String, fields: [String: JSONValue] = [:], numbering: String? = nil) -> Bool {
     guard !accountSwitching, !deletingData, !storeUnreadable else { return false }
     let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
     let stamp = Dates.stamp()
     let workspace = Workspace(id: Self.workspaceId, name: name, createdAt: stamp, updatedAt: stamp, fields: fields)
+    if let numbering {
+      guard self.workspace == nil, !numbering.isEmpty else { return false }
+      let settings = SettingsRecord(id: "numbering", pattern: numbering, createdAt: stamp, updatedAt: stamp, revision: 1)
+      guard commit([("workspace", workspace.id, workspace), ("settings", settings.id, settings)]) else { return false }
+      log("setup_save")
+      return true
+    }
     do {
       guard try store.insert(workspace, kind: "workspace", id: workspace.id) else { return false }
       reload()
@@ -56,7 +64,7 @@ extension AppModel {
     await jobStore.clearLocal()
     try? store.clear()
     try? privateStore.clear()
-    for url in [archiveFolder, exportFolder, folder.appending(path: "owners")] {
+    for url in [archiveFolder, exportFolder, cardPhotoFolder, folder.appending(path: "owners")] {
       try? FileManager.default.removeItem(at: url)
     }
     defaults.removeObject(forKey: Self.ownerKey)

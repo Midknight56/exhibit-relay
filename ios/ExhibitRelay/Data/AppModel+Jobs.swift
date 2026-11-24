@@ -112,6 +112,10 @@ extension AppModel {
     let run = Task {
       await previous?.value
       guard !accountSwitching, !deletingData else { return }
+      if !batchHandlerRegistered {
+        await registerBatchHandler()
+        batchHandlerRegistered = true
+      }
       if await jobStore.loadError == nil {
         let before = await jobStore.all()
         do {
