@@ -15,6 +15,7 @@ struct SheetHost: View {
     case .saveCopy: SaveCopyScreen()
     case .restore: RestoreScreen()
     case .older: OlderWorkspacesScreen()
+    case .register: RegisterScreen()
     }
   }
 }
@@ -22,7 +23,17 @@ struct SheetHost: View {
 enum Launcher {
   @MainActor static func apply(nav: Nav) {
     switch Launch.screen {
-    case "S3": nav.tab = .home
+    case "S3", "S03": nav.tab = .home
+    case "S04": nav.show(.capture)
+    case "S05": nav.show(.review(nil))
+    case "S06": nav.show(.object(""))
+    case "S07": nav.show(.source(""))
+    case "S08": nav.show(.duplicates)
+    case "S09": nav.show(.locations(nil))
+    case "S10": nav.show(.unknowns)
+    case "S11": nav.show(.register)
+    case "S12": nav.show(.importRows)
+    case "S13": nav.show(.history)
     case "S19": nav.tab = .more
     case "S20": nav.sheet = .gate
     case "S21": nav.sheet = .preview

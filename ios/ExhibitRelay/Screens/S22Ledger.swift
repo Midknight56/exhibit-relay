@@ -9,7 +9,7 @@ struct LedgerScreen: View {
   var body: some View {
     ScreenFrame(title: S.t("ledger.title"), close: { nav.close() }, closeLabel: S.t("common.back")) {
       ForEach(Set(app.ledgerCounts.keys).union([AIService.probe]).sorted(), id: \.self) { id in
-        let name = id == AIService.probe ? S.t("ledger.probe") : id
+        let name = id == AIService.probe ? S.t("ledger.probe") : featureName(id)
         let c = app.ledgerCounts[id] ?? LedgerCounts()
         CardBox {
           VStack(alignment: .leading, spacing: T.space.snug) {
@@ -33,6 +33,10 @@ struct LedgerScreen: View {
     .task { await app.refreshJobs() }
   }
 
+  private func featureName(_ id: String) -> String {
+    RegisterFeature(rawValue: id).map { S.t($0.label) } ?? S.t("ledger.task")
+  }
+
   private func cell(_ n: Int, _ label: String) -> some View {
     VStack(spacing: T.space.hair) {
       Text(String(n)).font(T.moneyTotal).foregroundStyle(T.p.text)
@@ -52,7 +56,7 @@ struct LedgerScreen: View {
     CardBox {
       VStack(alignment: .leading, spacing: T.pad) {
         HStack {
-          Text(j.kind).font(T.bodyBold).foregroundStyle(T.p.text)
+          Text(featureName(j.feature)).font(T.bodyBold).foregroundStyle(T.p.text)
           Spacer()
           Text(Bytes.text(j.bytes)).font(T.moneyNote).foregroundStyle(T.p.secondText)
         }

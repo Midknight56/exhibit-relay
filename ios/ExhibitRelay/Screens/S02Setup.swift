@@ -4,6 +4,7 @@ struct SetupScreen: View {
   @Environment(AppModel.self) private var app
   var done: () -> Void
   @State private var name = ""
+  @State private var pattern = S.t("register_setup.pattern_example")
   @State private var saveFailed = false
 
   var body: some View {
@@ -12,10 +13,13 @@ struct SetupScreen: View {
         .accessibilityIdentifier("setup.name")
         .accessibilityHint(tooLong ?? "")
         .pointTarget("setup.name")
+      HintField(label: S.t("register_setup.numbering_pattern"), hint: S.t("register_setup.pattern_example"), text: $pattern,
+                capitalization: .never)
+        .accessibilityIdentifier("register_setup.numbering_pattern")
       if saveFailed { ErrorLine(text: S.t("setup.save_failed")) }
       // A name that is too long shows its error under the field, so the button is only greyed (held).
       MainButton(title: S.t("setup.start"), id: "setup.start", why: missing, held: tooLong != nil) {
-        if app.startWorkspace(name: name) { done() } else { saveFailed = true }
+        if app.startWorkspace(name: name, numbering: pattern.trimmingCharacters(in: .whitespacesAndNewlines)) { done() } else { saveFailed = true }
       }
     }
   }

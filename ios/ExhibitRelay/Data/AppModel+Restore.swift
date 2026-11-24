@@ -39,11 +39,15 @@ extension AppModel {
     }
   }
 
-  static func recordCount(in copy: JSONValue) -> Int { copy["workspace"] == nil ? 0 : 1 }
+  static func recordCount(in copy: JSONValue) -> Int {
+    guard copy["workspace"] != nil else { return 0 }
+    return 1 + (copy["register"]?["rows"]?.objectValue?.keys.filter { !$0.hasPrefix("description_draft/") }.count ?? 0)
+  }
 
   private func workspaceRecord(in copy: JSONValue) -> JSONValue? {
     guard copy["format"] == .string(Exporter.format), copy["version"] == .number(1),
           let record = copy["workspace"], validWorkspace(record) else { return nil }
+    do { _ = try checkedRegisterCopy(copy) } catch { return nil }
     return record
   }
 
@@ -93,8 +97,16 @@ extension AppModel {
     }
     record["updated_at"] = .string(Dates.stamp())
 
+    var changed = [("workspace", Self.workspaceId)]
+    var removed: [(String, String)] = []
     do {
-      try store.put(json: .object(record), kind: "workspace", id: Self.workspaceId)
+      if let register = try checkedRegisterCopy(copy) {
+        let rows = try installRegisterCopy(register, workspace: .object(record))
+        changed += rows.put
+        removed += rows.remove
+      } else {
+        try store.put(json: .object(record), kind: "workspace", id: Self.workspaceId)
+      }
     } catch {
       if let saved { discardOlder(saved) }
       lastError = String(describing: error)
@@ -102,7 +114,8 @@ extension AppModel {
     }
     discardOlder(key)
     reload()
-    journalSync(put: [("workspace", Self.workspaceId)], remove: [])
+    journalSync(put: changed, remove: removed)
+    log("copy_open")
     return true
   }
 }

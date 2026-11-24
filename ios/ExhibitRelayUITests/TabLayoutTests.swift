@@ -101,7 +101,7 @@ final class TabLayoutTests: XCTestCase {
     XCTAssertFalse(tabs.home.isSelected)
 
     tabs.home.tap()
-    XCTAssertTrue(app.staticTexts["Your workspace is ready."].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.textFields["test.tabs.name"].waitForExistence(timeout: 5))
     XCTAssertTrue(tabs.home.isSelected)
     XCTAssertFalse(tabs.more.isSelected)
 
@@ -109,7 +109,7 @@ final class TabLayoutTests: XCTestCase {
     XCTAssertTrue(moreTitle.waitForExistence(timeout: 5))
     XCTAssertTrue(tabs.more.isSelected)
     XCTAssertFalse(tabs.home.isSelected)
-    XCTAssertFalse(app.staticTexts["Your workspace is ready."].exists)
+    XCTAssertFalse(app.textFields["test.tabs.name"].exists)
   }
 
   private func assertModelList(_ app: XCUIApplication, inside bounds: CGRect) {

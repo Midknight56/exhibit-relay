@@ -1,3 +1,4 @@
+import ExhibitRelayLogic
 import Foundation
 import HybridKit
 import HybridKitFirebase
@@ -14,6 +15,9 @@ final class AppModel {
   static let workspaceId = "00000000-0000-4000-8000-000000000001"
 
   let shared: URL
+  let registerLogic: DomainLogic
+  let registerAI: RegisterAI
+  var batchHandlerRegistered = false
   let folder: URL
   let guards: [String: SchemaGuard]
   /// The app's own collections (`tables/collections.domain.json`): their rows sync beside the workspace.
@@ -93,6 +97,8 @@ final class AppModel {
     self.finishedJobHandlers = finishedJobHandlers
     let sharedURL = shared ?? AppInfo.sharedURL
     self.shared = sharedURL
+    registerAI = DomainFiles.loadForLaunch { try RegisterAI(shared: sharedURL) }
+    registerLogic = DomainFiles.loadForLaunch { try DomainLogic(shared: sharedURL) }
     let base = folder ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appending(path: "local")
     self.folder = base
     exportFolder = base.appending(path: "exports")
@@ -144,7 +150,9 @@ final class AppModel {
     consent = privateStore.get("consent", "self", as: Consent.self) ?? Consent(ownerKey: owner, updatedAt: Dates.stamp())
     jobStore = FileJobStore(url: base.appending(path: "jobs.json"))
     queue = Self.makeQueue(store: jobStore.memory, signal: flags, cloudSwitch: flags, deviceId: loadedPrefs.deviceId,
-                           models: { [kit] _ in kit.modelList(ModelLists.lightKey) })
+                           models: { [kit] kind in
+                             kit.modelList(kind == RegisterFeature.pairs.rawValue ? ModelLists.heavyKey : ModelLists.lightKey)
+                           })
     // Account sync: the test account when one is passed, else Firestore when the app runs on Firebase.
     var remote: (any AccountRemote)? = account
     if remote == nil, firebase { remote = FirestoreAccountRemote() }
@@ -158,6 +166,7 @@ final class AppModel {
     }
     reload()
     Task { await refreshGate() }
+    ai.register(features: RegisterFeature.allCases.map(\.rawValue))
     // Loads the jobs, then applies a result saved before the app died (row R09), signal or not. Once only: appliedJobs.
     Task { await runQueue() }
     if privateStore.get("prefs", "self", as: Prefs.self) == nil { savePrefs() }

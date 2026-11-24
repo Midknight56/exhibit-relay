@@ -68,6 +68,12 @@ targets:
       - package: GoogleSignIn
         product: GoogleSignIn
     postBuildScripts:
+      - name: Read the camera permission message from the shared strings
+        script: |
+          set -eu
+          words=$(/usr/bin/ruby -rjson -e 'print JSON.parse(File.read(ARGV.fetch(0))).fetch("capture.empty")' "$SRCROOT/../shared/tables/strings.domain.en.json")
+          /usr/bin/plutil -replace NSCameraUsageDescription -string "$words" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+        basedOnDependencyAnalysis: false
       - name: Copy the Firebase config into the built app
         script: sh "$SRCROOT/Kit/tools/copy-firebase-config.sh" exhibit-relay
         basedOnDependencyAnalysis: false
