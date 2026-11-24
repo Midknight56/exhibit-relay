@@ -153,9 +153,9 @@ class JudgeWalkTest {
     }
 
     companion object {
-        const val FIRST = "2026.14.3\nBrass ship compass\nReceived 20 November 2026\nGiven by Sample Person\nShelf B2"
+        const val FIRST = "2026.14.3\nBrass ship compass\nReceived 20 November 2026\nGiven by Ada Moreau\nShelf B2"
         const val SECOND = "2026-014-03\nCompass in a wooden box\nShelf B2"
-        const val DONOR = "Given by Sample Person"
+        const val DONOR = "Given by Ada Moreau"
 
         fun fields(number: String, name: String, date: Pair<String, String>?, place: String, donor: Boolean) = buildJsonObject {
             fun field(key: String, value: String, quote: String = value) = putJsonObject(key) { put("value", value); put("quote", quote) }
