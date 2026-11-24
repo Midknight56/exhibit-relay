@@ -59,44 +59,50 @@ struct DuplicatesScreen: View {
   private func pair(_ first: ObjectRecord, _ second: ObjectRecord, label: String, quotes: [String] = []) -> some View {
     CardBox {
       VStack(alignment: .leading, spacing: T.gap) {
-        SectionTitle(S.t(label))
-        Label { Text(S.t("duplicates.number_pair", ["left": first.number, "right": second.number])) } icon: { SymbolIcon(T.icon.link) }
-          .font(T.moneyBody).foregroundStyle(T.p.error)
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: T.gap) { tags(first, second) }
-          VStack(alignment: .leading, spacing: T.space.snug) { tags(first, second) }
+        HStack(spacing: T.space.cozy) {
+          SymbolIcon(T.icon.link).foregroundStyle(T.p.duplicate)
+          SectionTitle(S.t(label))
         }
+        tags(first, second)
         ForEach(quotes.indices, id: \.self) { i in
           Text(quotes[i]).font(T.body).foregroundStyle(T.p.secondText)
         }
-        RegisterButton("duplicates.keep") {
-          if normalise(first.number) == normalise(second.number) {
-            editNumber(second.id, keeping: first.id)
-          } else {
-            issue = app.keepBoth(first.id, second.id) ? nil : "err.save"
+        // The choices: Keep both and Merge side by side, Give new number under them (chosen once it is open).
+        ButtonPair {
+          RegisterButton("duplicates.keep") {
+            if normalise(first.number) == normalise(second.number) {
+              editNumber(second.id, keeping: first.id)
+            } else {
+              issue = app.keepBoth(first.id, second.id) ? nil : "err.save"
+            }
+          }
+        } second: {
+          RegisterButton("duplicates.merge", icon: T.icon.merge) {
+            issue = app.mergeObjects(keeping: first.id, removing: second.id) ? nil : "err.save"
           }
         }
-        RegisterButton("duplicates.merge") {
-          issue = app.mergeObjects(keeping: first.id, removing: second.id) ? nil : "err.save"
-        }
-        RegisterButton("duplicates.renumber") {
+        let renumbering = renumberPair == second.id
+        RegisterButton("duplicates.renumber", icon: renumbering ? T.icon.check : nil) {
           editNumber(second.id)
           renumberPair = second.id
           target = second.id
         }
+        .overlay { if renumbering { RoundedRectangle(cornerRadius: T.radius.card).strokeBorder(T.p.text, lineWidth: T.stroke.edge) } }
         if selected == second.id {
           if renumberPair == second.id {
             // Give new number changes the record picked here (web S08Duplicates, Android); the other keeps its own.
-            Picker(S.t("history.record"), selection: $target) {
-              ForEach([first, second], id: \.id) { row in
-                Text(S.t("duplicates.number_pair", ["left": row.number, "right": row.name])).tag(row.id)
+            FieldBox(label: S.t("history.record")) {
+              Picker(S.t("history.record"), selection: $target) {
+                ForEach([first, second], id: \.id) { row in
+                  Text(S.t("duplicates.number_pair", ["left": row.number, "right": row.name])).tag(row.id)
+                }
               }
+              .pickerStyle(.menu)
+              .accessibilityIdentifier("duplicates.record")
             }
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("duplicates.record")
           }
           RegisterEditor(key: "duplicates.new_number", value: $newNumber)
-          RegisterButton("common.save") {
+          Button {
             if app.renumberObject(renumberPair == second.id ? target : second.id, number: newNumber, keeping: keepWith) {
               selected = nil
               keepWith = nil
@@ -105,18 +111,18 @@ struct DuplicatesScreen: View {
             } else {
               issue = newNumber.isEmpty ? "reason.missing_number" : "err.save"
             }
-          }
+          } label: { Text(S.t("common.save")) }
+          .buttonStyle(.sandbag)
+          .accessibilityIdentifier("common.save")
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 
-  @ViewBuilder private func tags(_ first: ObjectRecord, _ second: ObjectRecord) -> some View {
-    Button { nav.show(.object(first.id)) } label: { TagView(number: first.number, duplicate: true) }
-      .accessibilityHint(first.name)
-    Button { nav.show(.object(second.id)) } label: { TagView(number: second.number, duplicate: true) }
-      .accessibilityHint(second.name)
+  /// Two tags on one string: the second tag's ring hangs from the first.
+  private func tags(_ first: ObjectRecord, _ second: ObjectRecord) -> some View {
+    TiedTags(first: first, second: second) { nav.show(.object($0.id)) }
   }
 
   private func editNumber(_ id: String, keeping: String? = nil) {
@@ -125,5 +131,24 @@ struct DuplicatesScreen: View {
     renumberPair = nil
     newNumber = ""
     issue = nil
+  }
+}
+
+/// Similar numbers drawn as the plan has them: two tags tied together, each with its object name under it.
+struct TiedTags: View {
+  var first: ObjectRecord
+  var second: ObjectRecord
+  var open: (ObjectRecord) -> Void
+  @State private var firstHeight: CGFloat = 0
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: T.space.cozy) {
+      Button { open(first) } label: { TagView(number: first.number, name: first.name, duplicate: true) }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { firstHeight = $0 }
+      Button { open(second) } label: {
+        TagView(number: second.number, name: second.name, duplicate: true, stringUp: firstHeight + T.space.cozy)
+      }
+    }
+    .buttonStyle(.plain)
   }
 }

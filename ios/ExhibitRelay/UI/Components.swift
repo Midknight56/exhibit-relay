@@ -143,7 +143,7 @@ struct ChipView: View {
     case .plain: (T.p.raised, T.p.text)
     case .outlined: (.clear, T.p.text)
     }
-    let pill = RoundedRectangle(cornerRadius: T.radius.card)
+    let pill = RoundedRectangle(cornerRadius: T.radius.chip)
     HStack(spacing: T.space.chipGap) {
       if let icon { SymbolIcon(icon, scale: T.iconSize.chip) }
       Text(text).font(T.chip).lineLimit(1)
@@ -185,8 +185,8 @@ struct CardBox<Content: View>: View {
     content()
       .padding(T.gap)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(RoundedRectangle(cornerRadius: T.radius.card).fill(raised ? T.p.raised : T.p.surface))
-      .overlay(RoundedRectangle(cornerRadius: T.radius.card).stroke(T.p.line, lineWidth: T.stroke.hairline))
+      .background(RoundedRectangle(cornerRadius: T.radius.surface).fill(raised ? T.p.raised : T.p.surface))
+      .overlay(RoundedRectangle(cornerRadius: T.radius.surface).stroke(T.p.hair, lineWidth: T.stroke.hairline))
   }
 }
 
@@ -203,7 +203,7 @@ struct WaitCard: View {
     .foregroundStyle(T.p.waitingText)
     .padding(T.gap)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(RoundedRectangle(cornerRadius: T.radius.card).fill(T.p.waiting))
+    .background(RoundedRectangle(cornerRadius: T.radius.surface).fill(T.p.waiting))
     .accessibilityElement(children: .combine)
   }
 }
@@ -247,7 +247,7 @@ struct FieldBox<Content: View>: View {
         .frame(minHeight: T.size.field, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: T.radius.field).fill(T.p.surface))
-        .overlay(RoundedRectangle(cornerRadius: T.radius.field).stroke(error == nil ? T.p.line : T.p.error, lineWidth: error == nil ? T.stroke.hairline : T.stroke.edge))
+        .overlay(RoundedRectangle(cornerRadius: T.radius.field).stroke(error == nil ? T.p.line : T.p.error, lineWidth: T.stroke.edge))
       if let error { ErrorLine(text: error) }
     }
   }
@@ -352,16 +352,22 @@ struct ScreenFrame<Content: View, Bar: View>: View {
   /// Test ids: the title's (the screen's string key) and the lead button's.
   var titleId: String?
   var closeId: String?
+  /// A second way out next to Back: the register's Close, kept on its deeper screens.
+  var alsoClose: (() -> Void)?
+  var alsoCloseId: String?
   @ViewBuilder var content: () -> Content
   @ViewBuilder var bar: () -> Bar
 
   init(title: String, close: (() -> Void)? = nil, closeLabel: String = S.t("common.close"), titleId: String? = nil,
-       closeId: String? = nil, @ViewBuilder content: @escaping () -> Content, @ViewBuilder bar: @escaping () -> Bar) {
+       closeId: String? = nil, alsoClose: (() -> Void)? = nil, alsoCloseId: String? = nil,
+       @ViewBuilder content: @escaping () -> Content, @ViewBuilder bar: @escaping () -> Bar) {
     self.title = title
     self.close = close
     self.closeLabel = closeLabel
     self.titleId = titleId
     self.closeId = closeId
+    self.alsoClose = alsoClose
+    self.alsoCloseId = alsoCloseId
     self.content = content
     self.bar = bar
   }
@@ -369,9 +375,15 @@ struct ScreenFrame<Content: View, Bar: View>: View {
   var body: some View {
     VStack(spacing: T.space.none) {
       Header(title: title, titleId: titleId) {
-        if let close {
-          Button(action: close) { BackLabel(text: closeLabel) }.buttonStyle(QuietButtonStyle()).accessibilityLabel(closeLabel)
-            .accessibilityIdentifier(closeId ?? closeLabel)
+        HStack(spacing: T.space.tight) {
+          if let close {
+            Button(action: close) { BackLabel(text: closeLabel) }.buttonStyle(QuietButtonStyle()).accessibilityLabel(closeLabel)
+              .accessibilityIdentifier(closeId ?? closeLabel)
+          }
+          if let alsoClose {
+            Button(S.t("common.close"), action: alsoClose).buttonStyle(QuietButtonStyle())
+              .accessibilityIdentifier(alsoCloseId ?? "common.close")
+          }
         }
       }
       PointingScroll {
@@ -388,9 +400,10 @@ struct ScreenFrame<Content: View, Bar: View>: View {
 
 extension ScreenFrame where Bar == EmptyView {
   init(title: String, close: (() -> Void)? = nil, closeLabel: String = S.t("common.close"), titleId: String? = nil,
-       closeId: String? = nil, @ViewBuilder content: @escaping () -> Content) {
-    self.init(title: title, close: close, closeLabel: closeLabel, titleId: titleId, closeId: closeId, content: content,
-              bar: { EmptyView() })
+       closeId: String? = nil, alsoClose: (() -> Void)? = nil, alsoCloseId: String? = nil,
+       @ViewBuilder content: @escaping () -> Content) {
+    self.init(title: title, close: close, closeLabel: closeLabel, titleId: titleId, closeId: closeId, alsoClose: alsoClose,
+              alsoCloseId: alsoCloseId, content: content, bar: { EmptyView() })
   }
 }
 
@@ -421,9 +434,9 @@ struct ListCard<Content: View>: View {
         }
       }
     }
-    .background(RoundedRectangle(cornerRadius: T.radius.card).fill(T.p.surface))
-    .overlay(RoundedRectangle(cornerRadius: T.radius.card).strokeBorder(T.p.hair, lineWidth: T.stroke.hairline))
-    .clipShape(RoundedRectangle(cornerRadius: T.radius.card))
+    .background(RoundedRectangle(cornerRadius: T.radius.surface).fill(T.p.surface))
+    .overlay(RoundedRectangle(cornerRadius: T.radius.surface).strokeBorder(T.p.hair, lineWidth: T.stroke.hairline))
+    .clipShape(RoundedRectangle(cornerRadius: T.radius.surface))
   }
 }
 
@@ -434,6 +447,8 @@ struct ListRow: View {
   var value: String = ""
   var detail: String = ""
   var icon: String?
+  /// The chevron that says a row opens something; an action row (an export) has none.
+  var chevron = true
   var action: () -> Void
 
   var body: some View {
@@ -452,7 +467,7 @@ struct ListRow: View {
           }
           .frame(maxWidth: .infinity, alignment: .leading)
         }
-        SymbolIcon(T.icon.chevronRight).foregroundStyle(T.p.secondText)
+        if chevron { SymbolIcon(T.icon.chevronRight).foregroundStyle(T.p.secondText) }
       }
       .padding(.leading, T.space.choice)
       .padding(.trailing, T.space.menu)
@@ -555,6 +570,7 @@ enum Fix {
 /// progress words and no tap target.
 struct MainButton: View {
   var title: String
+  var icon: String?
   var id: String
   var why: String?
   var fix: Fix?
@@ -575,7 +591,9 @@ struct MainButton: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: T.space.snug) {
-      Button(title, action: action)
+      Button(action: action) {
+        if let icon { Label { Text(title) } icon: { SymbolIcon(icon) } } else { Text(title) }
+      }
         .buttonStyle(SandbagButtonStyle(kind: kind))
         .disabled(why != nil || busy != nil || held)
         .accessibilityIdentifier(id)
@@ -600,6 +618,19 @@ struct MainButton: View {
           Text(why).font(T.small).foregroundStyle(T.p.text).accessibilityIdentifier("\(id).why")
         }
       }
+    }
+  }
+}
+
+/// Two buttons side by side when both fit, else one above the other.
+struct ButtonPair<A: View, B: View>: View {
+  @ViewBuilder var first: A
+  @ViewBuilder var second: B
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: T.gap) { first; second }
+      VStack(spacing: T.gap) { first; second }
     }
   }
 }

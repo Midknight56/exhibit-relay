@@ -32,6 +32,7 @@ extension T {
     static let account = "account_circle"
     static let saveCopy = "save"
     static let openCopy = "download"
+    static let download = "download"
     static let older = "history"
     static let about = "info"
     static let privacy = "back_hand"

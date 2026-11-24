@@ -62,7 +62,10 @@ struct CardReviewScreen: View {
         picture(card)
         VStack(alignment: .leading, spacing: T.gap) {
           transcript(card)
-          SectionTitle(S.t("card_review.fields"))
+          HStack(spacing: T.gap) {
+            SectionTitle(S.t("card_review.fields"))
+            if let side = proposal?.side, side != .typed { SourceChip(side: side == .device ? .device : .cloud) }
+          }
           ForEach(RegisterField.allCases, id: \.self) { field in
             fieldRow(field, card: card)
           }
@@ -92,9 +95,9 @@ struct CardReviewScreen: View {
   private func transcript(_ card: CardRecord) -> some View {
     VStack(alignment: .leading, spacing: T.space.snug) {
       SectionTitle(S.t("card_review.transcript"))
-      Text(highlighted(card)).font(T.body).textSelection(.enabled)
+      IndexCard(lines: indexLines(card))
       if card.state != .approved, !card.transcript.isEmpty {
-        RegisterButton("card_review.mark_donor_line") { markDonor.toggle() }
+        RegisterButton("card_review.mark_donor_line", icon: T.icon.lock) { markDonor.toggle() }
         if markDonor {
           let lines = card.transcript.split(whereSeparator: \.isNewline)
           ForEach(Array(lines.indices), id: \.self) { index in
@@ -114,16 +117,21 @@ struct CardReviewScreen: View {
     }
   }
 
-  private func highlighted(_ card: CardRecord) -> AttributedString {
-    var text = AttributedString(card.transcript)
-    for field in RegisterField.allCases {
-      let words = fieldValue(field, card: card).quote
-      if !words.isEmpty, let range = text.range(of: words) {
-        text[range].backgroundColor = T.p.waiting
-        text[range].foregroundColor = T.p.waitingText
+  /// The card's lines, with the words each field came from marked, then the donor lines (kept on this phone).
+  private func indexLines(_ card: CardRecord) -> [IndexLine] {
+    var out: [IndexLine] = []
+    for line in card.transcript.split(separator: "\n", omittingEmptySubsequences: false).map(String.init) {
+      var text = AttributedString(line)
+      for field in RegisterField.allCases {
+        let words = fieldValue(field, card: card).quote
+        if !words.isEmpty, let range = text.range(of: words) { text[range].backgroundColor = T.p.tagInk.opacity(0.14) }
       }
+      out.append(IndexLine(id: out.count, words: text))
     }
-    return text
+    for line in (card.donorText ?? "").split(whereSeparator: \.isNewline) {
+      out.append(IndexLine(id: out.count, words: AttributedString(String(line)), donor: true))
+    }
+    return out
   }
 
   private func fieldValue(_ key: RegisterField, card: CardRecord) -> CardField {
@@ -135,9 +143,16 @@ struct CardReviewScreen: View {
   private func fieldRow(_ key: RegisterField, card: CardRecord) -> some View {
     let field = fieldValue(key, card: card)
     let label = "field.\(key.rawValue)"
+    // A value the model proposed and nobody has saved yet is Proposed; one a person typed in this review is Edited.
+    let proposed = card.state != .approved && proposal != nil && card.fields[keyPath: key.path].value.isEmpty
+      && !edited.contains(key) && !field.value.isEmpty
     return CardBox {
       VStack(alignment: .leading, spacing: T.space.snug) {
-        SectionTitle(S.t(label))
+        HStack(spacing: T.gap) {
+          SectionTitle(S.t(label))
+          if proposed { ChipView(text: S.t("card_review.proposal"), kind: .waiting, icon: T.icon.pending) }
+          else if edited.contains(key) { ChipView(text: S.t("card_review.edited"), kind: .plain, icon: T.icon.edit) }
+        }
         if edit == key {
           RegisterEditor(key: label, value: $value)
             // A typed value keeps the card words it came from: each box follows the other while it is empty or the
@@ -145,7 +160,7 @@ struct CardReviewScreen: View {
             .onChange(of: value) { old, new in if quote.isEmpty || quote == old { quote = new } }
           RegisterEditor(key: "card_review.source_words", value: $quote)
             .onChange(of: quote) { old, new in if value.isEmpty || value == old { value = new } }
-          RegisterButton("card_review.approve") {
+          Button {
             if app.reviewField(key, value: value, quote: quote, on: card.id) {
               edited.insert(key)
               refused.remove(key)
@@ -153,16 +168,23 @@ struct CardReviewScreen: View {
             } else {
               refused.insert(key)
             }
-          }
+          } label: { Label { Text(S.t("card_review.approve")) } icon: { SymbolIcon(T.icon.check) } }
+          .buttonStyle(.sandbag)
+          .accessibilityIdentifier("card_review.approve")
         } else {
-          if !field.value.isEmpty { Text(field.value).font(T.bodyBold).foregroundStyle(T.p.text) }
+          if !field.value.isEmpty {
+            switch key {
+            case .number: TagView(number: field.value)
+            case .objectName: Text(field.value).font(T.objectName).foregroundStyle(T.p.text)
+            default: Text(field.value).font(T.bodyBold).foregroundStyle(T.p.text)
+            }
+          }
           if !field.quote.isEmpty {
             Text(S.t("card_review.source_words")).font(T.smallBold).foregroundStyle(T.p.secondText)
-            Text(field.quote).font(T.body).foregroundStyle(T.p.secondText)
+            Text(field.quote).font(T.typed).foregroundStyle(T.p.secondText)
           }
-          if edited.contains(key) { Text(S.t("card_review.edited")).font(T.small) }
           if card.state != .approved {
-            RegisterButton("card_review.edit", id: "card_review.edit.\(key.rawValue)") {
+            RegisterButton("card_review.edit", id: "card_review.edit.\(key.rawValue)", icon: T.icon.edit) {
               value = field.value
               quote = field.quote
               edit = key

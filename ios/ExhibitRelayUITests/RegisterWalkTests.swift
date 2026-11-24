@@ -67,7 +67,8 @@ final class RegisterWalkTests: XCTestCase {
     let picker = app.buttons["duplicates.record"]
     XCTAssertTrue(picker.waitForExistence(timeout: 5))
     picker.tap()
-    let pick = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Green jug")).firstMatch
+    // The tag above the picker also names Green jug; the open menu is on top, so its item is the last match.
+    let pick = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Green jug")).allElementsBoundByIndex.last ?? picker
     XCTAssertTrue(pick.waitForExistence(timeout: 5))
     pick.tap()
     let number = app.textFields["duplicates.new_number"].exists ? app.textFields["duplicates.new_number"] : app.textViews["duplicates.new_number"]

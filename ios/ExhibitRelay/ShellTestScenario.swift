@@ -9,6 +9,12 @@ enum ShellTestScenario: String {
   case unknownSource, deviceSource, cloudSource, topBars, imageSend, tabLayout
   /// Two tags on their own screen, for the tag alignment test.
   case tagRows
+  /// A card, an approved record, a near duplicate and a third record: what the board's four screens show.
+  case boardData
+
+  /// The ids `boardData` made, for -screen S05 and S06 to open.
+  nonisolated(unsafe) static var boardCard: String?
+  nonisolated(unsafe) static var boardObject: String?
 
   static var launched: Self? {
     guard Launch.fresh else { return nil }
@@ -22,6 +28,19 @@ enum ShellTestScenario: String {
       return AppModel(folder: app.folder, backend: app.ai.backend, online: app.online)
     case .tabLayout:
       app.startWorkspace(name: S.nameHint, fields: WorkspaceSample.fields)
+    case .boardData:
+      app.startWorkspace(name: "Studio", fields: WorkspaceSample.fields)
+      if let card = app.captureCard("2026.14.3\nBrass ship compass\nReceived 20 November 2026\nGiven by Ada Moreau\nShelf B2") {
+        Self.boardCard = card
+        _ = app.reviewField(.number, value: "2026.14.3", quote: "2026.14.3", on: card)
+        _ = app.reviewField(.objectName, value: "Brass ship compass", quote: "Brass ship compass", on: card)
+      }
+      if let first = app.addObject(number: "2026.14.3", name: "Brass ship compass") {
+        Self.boardObject = first
+        _ = app.approveObject(first)
+      }
+      _ = app.addObject(number: "2026-014-03", name: "Compass in a wooden box")
+      if let third = app.addObject(number: "2025.3.1", name: "Tin lantern") { _ = app.approveObject(third) }
     case .cancelledLink:
       app.linker = TestGoogleLinker(result: .cancelled)
     case .blockedLink:

@@ -39,6 +39,8 @@ struct TagView: View {
   var number: String
   var name: String?
   var duplicate = false
+  /// A second tag on the same string: the string comes down from the tag above, this many points above this ring.
+  var stringUp: CGFloat?
 
   var body: some View {
     VStack(alignment: .leading, spacing: T.space.tight) {
@@ -46,6 +48,7 @@ struct TagView: View {
         paper.padding(.leading, TagMetrics.ring - TagMetrics.underRing)
         ring
       }
+      .background { string }
       if let name {
         Text(name).font(T.objectName).foregroundStyle(T.p.text)
           .padding(.leading, TagMetrics.numberInset)
@@ -54,6 +57,18 @@ struct TagView: View {
     }
     .accessibilityElement(children: .combine)
     .accessibilityLabel([S.t("object.number_tag", ["number": number]), name].compactMap { $0 }.joined(separator: ", "))
+  }
+
+  /// The string from the tag above to this ring's centre; the ring covers its end.
+  @ViewBuilder private var string: some View {
+    if let up = stringUp {
+      GeometryReader { g in
+        Rectangle().fill(T.p.duplicate)
+          .frame(width: TagMetrics.ringLineDuplicate, height: up + g.size.height / 2)
+          .position(x: TagMetrics.ring / 2, y: g.size.height / 2 - (up + g.size.height / 2) / 2)
+      }
+      .accessibilityHidden(true)
+    }
   }
 
   private var ring: some View {

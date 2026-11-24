@@ -244,8 +244,14 @@ extension T {
 
   /// Corner radii.
   enum radius {
+    /// Buttons: 6.
     static let card: CGFloat = T.corner
-    static let field: CGFloat = 10
+    /// Fields: 6.
+    static let field: CGFloat = 6
+    /// Cards and grouped lists: 8.
+    static let surface: CGFloat = 8
+    /// Chips: 14.
+    static let chip: CGFloat = 14
     static let control: CGFloat = 8
     static let tile: CGFloat = 6
     static let accent: CGFloat = 2
@@ -256,7 +262,8 @@ extension T {
   /// Line widths.
   enum stroke {
     static let hairline: CGFloat = 1
-    static let edge: CGFloat = 2
+    /// Control outlines: 1.5.
+    static let edge: CGFloat = 1.5
     static let dash: [CGFloat] = [5, 4]
   }
 
