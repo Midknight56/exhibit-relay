@@ -1,0 +1,82 @@
+import XCTest
+
+/// With the keyboard up, each button between the top of the screen and the keyboard takes its own tap: it is the
+/// element under its hit point, and the tap does not move the tab bar to another tab. Web phones lost 29 of 30 such
+/// taps to the tab bar; this is the iPhone proof. The register screens open full screen, above the tab bar.
+@MainActor
+final class KeyboardTapTests: XCTestCase {
+  func testEveryButtonAboveTheKeyboardTakesItsTapOnCapture() {
+    XCTAssertEqual(missedTaps(screen: "S04", field: "capture.card_text", first: "capture.type"), [])
+  }
+
+  func testEveryButtonAboveTheKeyboardTakesItsTapOnTheRegister() {
+    XCTAssertEqual(missedTaps(screen: "S11", field: "register.filter"), [])
+  }
+
+  /// Opens the screen once to list its buttons, then opens it fresh for each button, focuses the field and taps it.
+  private func missedTaps(screen: String, field: String, first opener: String? = nil) -> [String] {
+    continueAfterFailure = false
+    let first = focused(screen: screen, field: field, opener: opener)
+    let names = visibleButtons(first).map(\.name)
+    XCTAssertFalse(names.isEmpty, "no button above the keyboard")
+    var missed = underTheTabBar(first)
+    for (index, name) in names.enumerated() {
+      let app = focused(screen: screen, field: field, opener: opener)
+      let tab = selectedTab(app)
+      let buttons = visibleButtons(app)
+      guard index < buttons.count, buttons[index].name == name else {
+        missed.append("\(name): not found the second time")
+        continue
+      }
+      buttons[index].element.tap()
+      if let now = selectedTab(app), now != tab { missed.append("\(name): went to the tab bar") }
+    }
+    return missed
+  }
+
+  private func focused(screen: String, field: String, opener: String?) -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = ["-fresh", "-fakeModel", "-offline", "-seed", "-screen", screen]
+    app.launch()
+    if let opener {
+      XCTAssertTrue(app.buttons[opener].waitForExistence(timeout: 10))
+      app.buttons[opener].tap()
+    }
+    let input = app.textFields[field].exists ? app.textFields[field] : app.textViews[field]
+    XCTAssertTrue(input.waitForExistence(timeout: 10))
+    input.tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard did not open")
+    return app
+  }
+
+  private func selectedTab(_ app: XCUIApplication) -> String? {
+    let tab = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab.' AND selected == true")).firstMatch
+    return tab.exists ? tab.identifier : nil
+  }
+
+  /// The app's own buttons (the keyboard is in its own window) that lie whole between the screen top and the keyboard.
+  private func buttonsAboveTheKeyboard(_ app: XCUIApplication) -> [XCUIElement] {
+    let window = app.windows.firstMatch.frame
+    let keyboardTop = app.keyboards.firstMatch.frame.minY
+    return app.windows.firstMatch.buttons.allElementsBoundByIndex.filter { button in
+      let frame = button.frame
+      return !button.identifier.hasPrefix("tab.") && !frame.isEmpty && frame.minY >= window.minY && frame.maxY <= keyboardTop
+    }
+  }
+
+  /// The buttons a person can tap now: a button under a full screen sheet is not on this screen.
+  private func visibleButtons(_ app: XCUIApplication) -> [(name: String, element: XCUIElement)] {
+    buttonsAboveTheKeyboard(app).filter(\.isHittable).map { button in
+      (button.identifier.isEmpty ? button.label : button.identifier, button)
+    }
+  }
+
+  /// A button that the tab bar, on top, covers in part or whole.
+  private func underTheTabBar(_ app: XCUIApplication) -> [String] {
+    let tabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab.'")).allElementsBoundByIndex
+      .filter(\.isHittable).map(\.frame)
+    return buttonsAboveTheKeyboard(app).filter { button in
+      !button.isHittable && tabs.contains { $0.intersects(button.frame) }
+    }.map { "\($0.identifier.isEmpty ? $0.label : $0.identifier): covered by the tab bar" }
+  }
+}
