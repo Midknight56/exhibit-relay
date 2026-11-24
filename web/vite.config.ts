@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { privacyPlugin } from './privacy-page.mjs';
 import { swPlugin } from './kit/swBuild.mjs';
 import { requireKeys } from './kit/requireKeys.mjs';
+import { authDomainPlugin } from './auth-domain.mjs';
 import { themePlugin } from '../tools/theme.mjs';
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -41,7 +42,7 @@ function erColours() {
 }
 
 export default defineConfig({
-  plugins: [requireKeys({ keys: REQUIRED_KEYS, envDir: r('..') }), preact(), themePlugin(), erColours(), privacyPlugin({ policyPath: r('../PRIVACY.md'), appName: JSON.parse(readFileSync(r('../shared/tables/app.json'), 'utf8')).app_name }), swPlugin({ name: 'exhibit-relay' })],
+  plugins: [authDomainPlugin(r('../firebase.json')), requireKeys({ keys: REQUIRED_KEYS, envDir: r('..') }), preact(), themePlugin(), erColours(), privacyPlugin({ policyPath: r('../PRIVACY.md'), appName: JSON.parse(readFileSync(r('../shared/tables/app.json'), 'utf8')).app_name }), swPlugin({ name: 'exhibit-relay' })],
   envDir: r('..'),
   resolve: { alias: {
     '@kit': r('./kit/index.ts'), '@shared': r('../shared'),
