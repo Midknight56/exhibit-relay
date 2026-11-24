@@ -1,4 +1,4 @@
-Exhibit Relay test counts on main 7e6e64d, 23 Nov 2026 11:14 PM
+Exhibit Relay test counts on main 5a4c29c, 24 Nov 2026 01:21 AM
 -- npm run test:shared
  Test Files  23 passed (23)
       Tests  129 passed (129)
@@ -11,6 +11,14 @@ Exhibit Relay test counts on main 7e6e64d, 23 Nov 2026 11:14 PM
       Tests  21 failed | 8 passed (29)
 -- web e2e
   1 skipped
-  63 passed (58.3s)
+  63 passed (1.2m)
+-- tap keyboard
+tap_keyboard: PASS (30 taps on 8 screens with a text field, each button in the tab bar's strip)
 -- Android :app:testDebugUnitTest
       215 tests, 0 failed, 0 skipped
+tap_keyboard: PASS (30 taps on 8 screens with a text field, each button in the tab bar's strip)
+-- gates
+wiring_gate: PASS
+layout_gate: PASS (22 routes x 6 sizes = 132 screens)
+a11y_gate: PASS (22 routes x 2 sizes = 44 screens; 0 faults)
+reach_320: PASS (23 screens at 320 px, text 200%, keyboard open where there is a field)
