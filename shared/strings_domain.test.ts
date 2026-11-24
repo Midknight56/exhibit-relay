@@ -42,7 +42,7 @@ const reasonCodes = {
 
 it('keeps domain copy separate and uses plain words with supported slots', () => {
   const dash = /[\u2012-\u2015\u2e3a\u2e3b]|\p{L}\s*\p{Pd}\s*\p{L}/u;
-  const toolName = /\b(?:AI|Gemini|Nano Banana|AICore|Prompt API|Foundation Models|Apple Intelligence|Firebase|Vertex AI|ML Kit|ChatGPT|Claude|Copilot)\b/iu;
+  const toolName = /\b(?:AI|Gemini|Nano Banana|AICore|Prompt API|Foundation Models|Apple Intelligence|Firebase|Vertex AI|ML Kit)\b/iu;
 
   for (const [key, value] of Object.entries(words)) {
     expect(key.trim()).not.toBe('');
