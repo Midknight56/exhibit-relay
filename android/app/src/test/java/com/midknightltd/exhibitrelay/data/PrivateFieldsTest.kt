@@ -100,7 +100,8 @@ class PrivateFieldsTest {
         assertTrue(core.recordDomainChange("objects/${second.id}", null))
         assertTrue(core.recordDomainChange("objects/$digitHeavyId",
             StoreJson.encodeToJsonElement(current.copy(id = digitHeavyId)).jsonObject))
-        assertTrue("phone" in core.whatGoesUp.deny.findings(Payload("f5_pairs", digitHeavyId)))
+        // A whole record id is not a phone number since the kit's id skip (4309c1a); the batch still sends row aliases, not ids.
+        assertFalse("phone" in core.whatGoesUp.deny.findings(Payload("f5_pairs", digitHeavyId)))
         assertTrue(core.cloudOpen())
 
         w.setOnline(false)

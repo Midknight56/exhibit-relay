@@ -171,7 +171,7 @@ class Core(val env: Env) {
         deny = DenyList(
             listOf(
                 DenyRule("email", Regex("""[\w.+-]+@[\w-]+\.[\w.]+""")),
-                DenyRule("phone", Regex("""\+?\d[\d\p{Zs}()-]{7,}\d""")),
+                DenyRule.phone,
             ) + codeRules(),
         ).apply { setValues(DomainSync.config().storedPersonalValues(ws.value.domainRecords.values, priv.value)) },
         log = PayloadLog(env.prefs),
