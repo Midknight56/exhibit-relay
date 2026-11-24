@@ -42,6 +42,15 @@ final class RegisterLayoutTests: XCTestCase {
     XCTAssertTrue(tappable(app, "locations.title"), "no Locations button on the Register")
   }
 
+  func testImportLocationsAndHistoryAreAboveFilter() {
+    let app = register()
+    let filter = app.descendants(matching: .any)["register.filter"]
+    let import_ = app.buttons.matching(identifier: "import.title").allElementsBoundByIndex.first { $0.isHittable }
+    XCTAssertTrue(filter.exists, "no Filter field")
+    XCTAssertNotNil(import_, "no Import button on the Register")
+    XCTAssertLessThan(import_?.frame.maxY ?? .infinity, filter.frame.minY, "the buttons are not above Filter")
+  }
+
   func testTheStatusSitsOnTheTagsLine() {
     let app = launch("rowRows")
     let ring = app.descendants(matching: .any).matching(identifier: "tag.ring").element(boundBy: 0)

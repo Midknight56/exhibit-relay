@@ -122,5 +122,20 @@ What differs from the board, on purpose:
   kept beside Back (the register walk taps it).
 - The Object record keeps its editable Number, Object name and Description fields under the tag, and shows Move beside
   View sources (the board shows History there; History is a Register button).
-- The Home and More tabs keep the kit's mark in the header until the app icon branch lands.
 - Tapping a tab on the Register or the Object record leaves the register for that tab.
+
+### App icon and the header mark (branch ios2-er-icon)
+
+| Picture | What |
+| --- | --- |
+| ios-home.png | The board's icon (left), then Home in light and dark: the header mark is the app's icon as a tile |
+
+The home screen icon is the board's icon (`exhibit-relay-icon.svg`), no longer the shared four squares. `ios/tools/app_mark.py`
+keeps the vector in the `AppMark` image set and drops the metadata block. Launch the debug app once with
+`-renderIcon <path>/icon-1024.png` to draw the 1024 picture, opaque, from it. `AppIconTests` (red first: no image set)
+and the kit's `AppTileTests` check the set, the 1024 size without alpha, and that no credential words are left in the
+files. The board has no tab screen header, so the tile is the only place the mark shows in the app.
+
+Two small points from the board, made on this branch: "Fields" is the serif heading, and the Register puts Import,
+Locations and History above Filter (`RegisterLayoutTests`, red first).
+

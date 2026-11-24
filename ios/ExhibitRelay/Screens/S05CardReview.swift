@@ -65,7 +65,9 @@ struct CardReviewScreen: View {
         }
         VStack(alignment: .leading, spacing: T.gap) {
           HStack(spacing: T.gap) {
-            SectionTitle(S.t("card_review.fields"))
+            // "Fields" is a heading in the serif, as the board draws it, not a small label.
+            Text(S.t("card_review.fields")).font(T.name(20)).foregroundStyle(T.p.text)
+              .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
             if let side = proposal?.side, side != .typed { SourceChip(side: side == .device ? .device : .cloud) }
           }
           if card.state != .approved {

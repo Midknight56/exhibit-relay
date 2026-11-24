@@ -12,8 +12,9 @@ struct RegisterListScreen: View {
 
   var body: some View {
     RegisterFrame(title: "register.title", tabBar: true) {
-      RegisterEditor(key: "register.filter", value: $filter)
+      // The board puts Import, Locations and History above Filter.
       navigation
+      RegisterEditor(key: "register.filter", value: $filter)
       let objects = app.registerRecords.objects.filter { !reviewOnly || $0.status != .approved }
       let rows = objects.filter { row in
         filter.isEmpty || [row.number, row.name, row.description].contains { $0.localizedCaseInsensitiveContains(filter) }
