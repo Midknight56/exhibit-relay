@@ -37,7 +37,7 @@ test('a judge can type a card offline, is stopped on a value not on the card, an
   await page.getByRole('navigation').getByRole('button', { name: 'Home', exact: true }).click();
   await press(page, 'Register');
   await press(page, 'Import');
-  const csv = 'sample-old-register.csv';
+  const csv = 'old-register.csv';
   await page.getByLabel('Choose CSV file', { exact: true })
     .setInputFiles({ name: csv, mimeType: 'text/csv', buffer: readFileSync(resolve('public', csv)) });
   await press(page, 'Preview');

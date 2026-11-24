@@ -6,10 +6,10 @@ import { resolve } from 'node:path';
 // The test build's fake model gets the answers a real model would give for these two cards.
 export const walk = {
   workspace: 'Harbour museum',
-  donor: 'Given by Sample Person',
+  donor: 'Given by Ada Moreau',
   cards: [
     {
-      text: '2026.14.3\nBrass ship compass\nReceived 20 November 2026\nGiven by Sample Person\nShelf B2',
+      text: '2026.14.3\nBrass ship compass\nReceived 20 November 2026\nGiven by Ada Moreau\nShelf B2',
       name: 'Brass ship compass',
       answer: {
         number: { value: '2026.14.3', quote: '2026.14.3' },
@@ -36,7 +36,7 @@ export const walk = {
   newNumber: '2026.14.4',
   draft: 'The compass is made of brass.',
   place: 'Shelf B2',
-  csv: 'sample-old-register.csv',
+  csv: 'old-register.csv',
 } as const;
 
 /** Adds scripted answers to the test build's model factory before the app imports it. */
