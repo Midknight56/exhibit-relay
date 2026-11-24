@@ -1,0 +1,63 @@
+package com.midknightltd.exhibitrelay.ui
+
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.midknightltd.exhibitrelay.logic.TestShared
+import com.midknightltd.hybridkit.gate.DeviceStatus
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The Android bad walk in docs/JUDGES.md: no signal and no model, the card typed by hand, a value that is not on the
+ * card refused, then the card's own words approved. The refusal was switched off once and this walk failed
+ * (docs/receipts/judge-walk-guards.txt).
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w393dp-h851dp-xxhdpi")
+class JudgeWalkBadTest {
+    @get:Rule val rule = createComposeRule()
+    private lateinit var walk: AndroidJudgeWalk
+
+    @Before fun setUp() {
+        TestShared.install()
+        walk = AndroidJudgeWalk(rule, "android-bad")
+    }
+
+    @After fun tearDown() = walk.stop()
+
+    @Test fun offlineWithNoModelATypedValueNotOnTheCardIsRefused() = with(walk) {
+        start(device = DeviceStatus.UNAVAILABLE, online = false)
+        tour()
+        fill(S("register_setup.workspace_name"), "Harbour museum")
+        press(S("setup.start"))
+        step(1, "type the card offline") {
+            press(S("workspace.add_cards"))
+            see(S("capture.model_missing"))
+            press(S("capture.type"))
+            fill(S("capture.card_text"), "2026.14.3\nBrass ship compass\nShelf B2")
+            press(S("capture.save"))
+            see(S("card_review.title"))
+        }
+        step(2, "a value not on the card") {
+            fill(S("field.number"), "2026.14.3")
+            fill(S("field.object_name"), "Silver pocket watch")
+            press(S("card_review.approve_card"))
+            see(S("reason.value_refused"))
+        }
+        check(rule.onAllNodes(hasText(S("card_review.approve_card")) and hasClickAction()).fetchSemanticsNodes().isNotEmpty())
+        step(3, "the card's own words") {
+            fill(S("field.object_name"), "Brass ship compass")
+            press(S("card_review.approve_card"))
+            see(S("object.title"))
+            see("Brass ship compass")
+        }
+    }
+}
