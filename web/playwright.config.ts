@@ -1,8 +1,13 @@
+import { execFileSync } from 'node:child_process';
 import { defineConfig, devices } from '@playwright/test';
 
 // Headless only, sound muted, one worker. The test build (`--mode e2e`) keeps the fake model and fake cloud (?fake=1).
-// Its own port (other apps on this PC use 4192), so two lanes can run browser tests at once. E2E_PORT changes it.
-const port = Number(process.env.E2E_PORT || 4202);
+// A free port of this run's own, so two apps' browser tests can run at once. It is kept in E2E_PORT, so Playwright's
+// worker processes (which load this file again) use the same port. Set E2E_PORT to choose one.
+process.env.E2E_PORT ||= execFileSync(process.execPath, ['-e',
+  "const s=require('net').createServer().listen(0,'127.0.0.1',()=>{process.stdout.write(String(s.address().port));s.close()})"],
+{ encoding: 'utf8' });
+const port = Number(process.env.E2E_PORT);
 
 export default defineConfig({
   testDir: 'tests/e2e',
