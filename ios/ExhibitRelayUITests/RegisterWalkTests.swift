@@ -33,6 +33,80 @@ final class RegisterWalkTests: XCTestCase {
     walk(app)
   }
 
+  /// A card typed by hand, with no model: the person types each value and the card words follow it, so the card
+  /// can be approved (web S05Review and Android ScreensReview do the same).
+  func testAHandTypedCardCanBeApproved() {
+    let app = launchSeeded()
+    typedCard("2026.15.1", "Green jug", in: app)
+    shot("S06 Object from a typed card")
+  }
+
+  /// Two records share a number. Give new number changes the record picked under Record, and the other keeps its own
+  /// number (web S08Duplicates and Android; before, iPhone always changed the second).
+  func testGiveNewNumberChangesThePickedRecord() {
+    let app = launchSeeded()
+    typedCard("2026.15.1", "Green jug", in: app)
+    tap("register.close", in: app)
+    typedCard("2026.15.1", "Blue jug", in: app)
+    tap("register.close", in: app)
+
+    tap("workspace.duplicates_to_check", in: app)
+    tap("duplicates.renumber", in: app)
+    let picker = app.buttons["duplicates.record"]
+    XCTAssertTrue(picker.waitForExistence(timeout: 5))
+    picker.tap()
+    let pick = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Green jug")).firstMatch
+    XCTAssertTrue(pick.waitForExistence(timeout: 5))
+    pick.tap()
+    let number = app.textFields["duplicates.new_number"].exists ? app.textFields["duplicates.new_number"] : app.textViews["duplicates.new_number"]
+    XCTAssertTrue(number.waitForExistence(timeout: 5))
+    number.tap()
+    number.typeText("2026.15.9")
+    tap("common.save", in: app)
+    XCTAssertTrue(number.waitForNonExistence(timeout: 5))
+    tap("register.close", in: app)
+
+    tap("register.title", in: app)
+    let row = { (number: String, name: String) in
+      app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", number, name)).firstMatch
+    }
+    XCTAssertTrue(row("2026.15.9", "Green jug").waitForExistence(timeout: 5))
+    XCTAssertTrue(row("2026.15.1", "Blue jug").exists)
+    shot("S11 Register after Give new number")
+  }
+
+  private func launchSeeded() -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = ["-fresh", "-fakeModel", "-offline", "-seed"]
+    app.launch()
+    return app
+  }
+
+  /// A card typed by hand, with no model: the person types each value and the card words follow it, so the card
+  /// can be approved (web S05Review and Android ScreensReview do the same).
+  private func typedCard(_ cardNumber: String, _ name: String, in app: XCUIApplication) {
+    tap("workspace.add_cards", in: app)
+    tap("capture.type", in: app)
+    let text = app.textViews["capture.card_text"]
+    XCTAssertTrue(text.waitForExistence(timeout: 5))
+    text.tap()
+    text.typeText("\(cardNumber)\n\(name)")
+    tap("capture.save", in: app)
+
+    for (field, typed) in [("number", cardNumber), ("object_name", name)] {
+      tap("card_review.edit.\(field)", in: app)
+      let box = app.textFields["field.\(field)"].exists ? app.textFields["field.\(field)"] : app.textViews["field.\(field)"]
+      XCTAssertTrue(box.waitForExistence(timeout: 5), field)
+      box.tap()
+      box.typeText(typed)
+      tap("card_review.approve", in: app)
+      // An approved value closes its editor; a refused one stays open with the refusal.
+      XCTAssertTrue(box.waitForNonExistence(timeout: 3), "\(field) was refused")
+    }
+    tap("card_review.approve_card", in: app)
+    XCTAssertTrue(app.staticTexts["object.title"].waitForExistence(timeout: 5))
+  }
+
   private var fits: (String) -> Void = { _ in }
   private var suffixName = ""
 

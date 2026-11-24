@@ -8,6 +8,9 @@ struct DuplicatesScreen: View {
   @State private var selected: String?
   @State private var newNumber = ""
   @State private var keepWith: String?
+  /// Give new number: the pair being renumbered (by its second record) and the record picked to change.
+  @State private var renumberPair: String?
+  @State private var target = ""
   @State private var issue: String?
   @State private var queuing = false
 
@@ -76,13 +79,28 @@ struct DuplicatesScreen: View {
         RegisterButton("duplicates.merge") {
           issue = app.mergeObjects(keeping: first.id, removing: second.id) ? nil : "err.save"
         }
-        RegisterButton("duplicates.renumber") { editNumber(second.id) }
+        RegisterButton("duplicates.renumber") {
+          editNumber(second.id)
+          renumberPair = second.id
+          target = second.id
+        }
         if selected == second.id {
+          if renumberPair == second.id {
+            // Give new number changes the record picked here (web S08Duplicates, Android); the other keeps its own.
+            Picker(S.t("history.record"), selection: $target) {
+              ForEach([first, second], id: \.id) { row in
+                Text(S.t("duplicates.number_pair", ["left": row.number, "right": row.name])).tag(row.id)
+              }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("duplicates.record")
+          }
           RegisterEditor(key: "duplicates.new_number", value: $newNumber)
           RegisterButton("common.save") {
-            if app.renumberObject(second.id, number: newNumber, keeping: keepWith) {
+            if app.renumberObject(renumberPair == second.id ? target : second.id, number: newNumber, keeping: keepWith) {
               selected = nil
               keepWith = nil
+              renumberPair = nil
               issue = nil
             } else {
               issue = newNumber.isEmpty ? "reason.missing_number" : "err.save"
@@ -104,6 +122,7 @@ struct DuplicatesScreen: View {
   private func editNumber(_ id: String, keeping: String? = nil) {
     selected = id
     keepWith = keeping
+    renumberPair = nil
     newNumber = ""
     issue = nil
   }

@@ -140,7 +140,11 @@ struct CardReviewScreen: View {
         SectionTitle(S.t(label))
         if edit == key {
           RegisterEditor(key: label, value: $value)
+            // A typed value keeps the card words it came from: each box follows the other while it is empty or the
+            // same text (Android ScreensReview, web S05Review), so a hand typed card can be approved.
+            .onChange(of: value) { old, new in if quote.isEmpty || quote == old { quote = new } }
           RegisterEditor(key: "card_review.source_words", value: $quote)
+            .onChange(of: quote) { old, new in if value.isEmpty || value == old { value = new } }
           RegisterButton("card_review.approve") {
             if app.reviewField(key, value: value, quote: quote, on: card.id) {
               edited.insert(key)
