@@ -9,6 +9,7 @@ import { Review } from './S05Review';
 import { ObjectScreen } from './S06Object';
 import { Source } from './S07Source';
 import { Duplicates } from './S08Duplicates';
+import '../ui/tapGuard';
 import { Places } from './S09Places';
 import { Unknowns } from './S10Unknowns';
 import { Register, RegisterStyles } from './S11Register';

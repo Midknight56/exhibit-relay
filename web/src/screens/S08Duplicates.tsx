@@ -126,8 +126,7 @@ function Group({ id, title, records, history, pair }: {
       </Field>
       {/* Keep the keyboard open through the tap: on a phone the tab bar comes back when the field loses focus and
           would take the tap meant for Save (the same guard as Approve card). */}
-      <Button type="submit" kind="main" disabled={busy}
-        onPointerDown={(event) => { if (document.activeElement?.matches('input, textarea')) event.preventDefault(); }}>
+      <Button type="submit" kind="main" disabled={busy}>
         {t('common.save')}</Button>
     </form>}
     {error && <p class="err flush" role="alert">{t(error)}</p>}

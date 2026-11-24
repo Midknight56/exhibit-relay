@@ -1,0 +1,6 @@
+tap_keyboard on er-tap, 24 Nov 2026 12:07 AM: the phone tab bar must not take a button's tap while a text field has focus
+-- guard off (import '../ui/tapGuard' removed from web/src/screens/S03Home.tsx):
+tap_keyboard: FAIL (30 of 30 taps)
+-- guard on:
+tap_keyboard: PASS (30 taps on 8 screens with a text field, each button in the tab bar's strip)
+-- same commit: web unit 167 passed, browser 63 passed 1 skipped; app gates 12 of 12 pass on the final code
