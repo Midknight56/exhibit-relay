@@ -5,6 +5,8 @@ import Observation
 /// Every schema file in `shared/schemas`, its `local` and `ai` folders, one guard each, keyed by file name.
 /// `$ref` between files resolves by file name, so `../enums.json#/$defs/uuid` finds `enums.json`.
 enum Schemas {
+  static let copyWorkspace = "shared/workspace.schema.json"
+
   static func load(shared: URL) throws -> [String: SchemaGuard] {
     let domainURL = shared.appending(path: "schemas/workspace_fields.schema.json")
     var all: [String: JSONValue] = [:]
@@ -15,6 +17,7 @@ enum Schemas {
         if let data = try? Data(contentsOf: file), let value = try? JSONValue(data: data) { all[file.lastPathComponent] = value }
       }
     }
+    all[copyWorkspace] = all["workspace.schema.json"]
     if let bundled = Bundle.main.urls(forResourcesWithExtension: "json", subdirectory: nil) {
       for file in bundled where ["workspace", "prefs", "consent", "payload_log"].contains(file.lastPathComponent.replacingOccurrences(of: ".schema.json", with: "")) {
         if let data = try? Data(contentsOf: file), let value = try? JSONValue(data: data) {
@@ -30,17 +33,18 @@ enum Schemas {
       }
       all[domainURL.lastPathComponent] = domain
       if let fields = schema["properties"]?.objectValue, !fields.isEmpty {
-        let workspaceFile = "workspace.schema.json"
-        guard var workspace = all[workspaceFile]?.objectValue else {
-          throw DomainFiles.LoadError.invalid(file: domainURL.lastPathComponent, reason: "missing workspace schema")
+        for workspaceFile in ["workspace.schema.json", copyWorkspace] {
+          guard var workspace = all[workspaceFile]?.objectValue else {
+            throw DomainFiles.LoadError.invalid(file: domainURL.lastPathComponent, reason: "missing workspace schema")
+          }
+          let shellFields = workspace["properties"]?.objectValue ?? [:]
+          workspace["properties"] = .object(try DomainFiles.merge(shellFields, fields, from: domainURL))
+          // The app's required fields are required on the workspace too, as web and Android check them.
+          let required = (workspace["required"]?.arrayValue ?? []) + (schema["required"]?.arrayValue ?? [])
+          var seen = Set<JSONValue>()
+          workspace["required"] = .array(required.filter { seen.insert($0).inserted })
+          all[workspaceFile] = .object(workspace)
         }
-        let shellFields = workspace["properties"]?.objectValue ?? [:]
-        workspace["properties"] = .object(try DomainFiles.merge(shellFields, fields, from: domainURL))
-        // The app's required fields are required on the workspace too, as web and Android check them.
-        let required = (workspace["required"]?.arrayValue ?? []) + (schema["required"]?.arrayValue ?? [])
-        var seen = Set<JSONValue>()
-        workspace["required"] = .array(required.filter { seen.insert($0).inserted })
-        all[workspaceFile] = .object(workspace)
       }
     }
     let frozen = all
