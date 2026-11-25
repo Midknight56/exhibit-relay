@@ -12,10 +12,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 
-private val tableWords = Regex("""\S+""")
+// The pieces a line may not be broken inside: a space ends one, and so does a hyphen that no digit follows, so
+// "gemini-3.5-flash-lite" is "gemini-3.5-", "flash-" and "lite".
+private val tableWords = Regex("""(?:[^\s-]|-(?=\d))+-?|-""")
+
+// Android keeps a hyphenated name on one line or cuts it anywhere. A zero width space (it draws nothing) after each such
+// hyphen lets the line break there instead.
+private val breakableHyphen = Regex("""-(?=[^\s\d])""")
+private fun withBreaks(text: String) = text.replace(breakableHyphen, "-​")
 
 @Composable
 internal fun AdaptiveTableRow(
@@ -48,7 +58,13 @@ internal fun AdaptiveTableRow(
             val available = constraints.maxWidth
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.inner)) {
                 Text(first, wholeWordScroll(wordWidth(first, labelStyle), available), color = labelColor, style = labelStyle)
-                Text(second, wholeWordScroll(wordWidth(second, valueStyle), available), color = valueColor, style = valueStyle)
+                // Drawn with the break marks; read and found as written.
+                Text(
+                    withBreaks(second),
+                    wholeWordScroll(wordWidth(second, valueStyle), available).semantics { text = AnnotatedString(second) },
+                    color = valueColor,
+                    style = valueStyle,
+                )
             }
         }
     }
