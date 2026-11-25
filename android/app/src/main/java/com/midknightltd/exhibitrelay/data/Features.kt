@@ -3,6 +3,7 @@ package com.midknightltd.exhibitrelay.data
 import android.graphics.Bitmap
 import com.midknightltd.exhibitrelay.logic.*
 import com.midknightltd.hybridkit.ai.Feature
+import com.midknightltd.hybridkit.ai.flatSchemaText
 import com.midknightltd.hybridkit.ai.KitPrompt
 import com.midknightltd.hybridkit.ai.RunResult
 import com.midknightltd.hybridkit.core.FailureKind
@@ -44,34 +45,13 @@ internal suspend fun Core.resumeRegisterQueue() {
 
 private fun schema(id: String) = Shared.text("schemas/ai/$id.schema.json")
 
-/**
- * An answer schema as the cloud takes it. The kit wants the flat wire schema and stops at a "$ref", so every "$ref" (to
- * this file's $defs or to schemas/domain_enums.json) is replaced by what it names, and $schema, $id and $defs are left out.
- * (The on device prompt still carries the whole file, from [schema].)
- */
+/** The cloud gets a flattened answer schema; device prompts still carry the whole file from [schema]. */
 private fun answerShape(id: String): String = runCatching { flatAnswerShape(id) }.getOrElse { schema(id) }
 
 // A shared file set with a missing link target (a test's cut down tables) keeps the raw text; CloudSchemaTest checks that
 // every registered schema is flat in the real app.
-private fun flatAnswerShape(id: String): String {
-    val own = Shared.element("schemas/ai/$id.schema.json")
-    fun target(ref: String): JsonElement {
-        val file = ref.substringBefore('#')
-        val document = if (file.isEmpty()) own else Shared.element("schemas/" + file.removePrefix("../"))
-        return ref.substringAfter('#').split('/').filter { it.isNotEmpty() }
-            .fold(document) { node, part -> node.jsonObject.getValue(part) }
-    }
-    fun inline(item: JsonElement): JsonElement = when (item) {
-        is JsonArray -> JsonArray(item.map(::inline))
-        is JsonObject -> {
-            val ref = (item["\$ref"] as? JsonPrimitive)?.content
-            if (ref != null) inline(target(ref))
-            else JsonObject(item.filterKeys { it !in setOf("\$schema", "\$id", "\$defs") }.mapValues { inline(it.value) })
-        }
-        else -> item
-    }
-    return inline(own).toString()
-}
+private fun flatAnswerShape(id: String): String =
+    flatSchemaText("ai/$id.schema.json") { Shared.text("schemas/$it") }
 
 private val slot = Regex("""\{([a-z_]+)\}""")
 
