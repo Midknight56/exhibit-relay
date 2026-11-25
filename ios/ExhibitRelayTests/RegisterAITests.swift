@@ -7,7 +7,7 @@ import Testing
 
 @MainActor
 struct RegisterAITests {
-  private static let f2 = #"{"number":{"value":"2026.14.3","quote":"2026.14.3"},"object_name":{"value":"Blue bowl","quote":"Blue bowl"},"date_received":{"value":"","quote":""},"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}"#
+  private static let f2 = DeviceAnswerShapeTests.fields
 
   private func allowCloud(_ app: AppModel) {
     app.remoteFresh = true
@@ -30,8 +30,10 @@ struct RegisterAITests {
   }
 
   @Test func fieldsRetryBadAnswerAndBlankAValueOutsideTheCard() async throws {
+    let longValue = String(repeating: "a", count: 501)
+    let badShape = Self.f2.replacingOccurrences(of: #""value":"Blue bowl""#, with: #""value":"\#(longValue)""#)
     let badValue = Self.f2.replacingOccurrences(of: #""value":"Blue bowl""#, with: #""value":"Silver bowl""#)
-    let rig = Rig(steps: [.answer("{}", source: .onDevice), .answer(Self.f2, source: .onDevice),
+    let rig = Rig(steps: [.answer(badShape, source: .onDevice), .answer(Self.f2, source: .onDevice),
                            .answer(badValue, source: .onDevice), .answer(badValue, source: .onDevice)])
     defer { rig.fixture.cleanUp() }
     let app = rig.app
@@ -48,7 +50,7 @@ struct RegisterAITests {
   }
 
   @Test func fieldCloudFallbackUsesOnlyTheLoggedCleanText() async throws {
-    let rig = Rig(steps: [.fail(.deviceMissing), .answer(Self.f2, source: .inCloud)])
+    let rig = Rig(steps: [.fail(.deviceMissing), .answer("```json\n[\(Self.f2)]\n```", source: .inCloud)])
     defer { rig.fixture.cleanUp() }
     let app = rig.app
     allowCloud(app)
@@ -94,7 +96,7 @@ struct RegisterAITests {
     let fake = try #require(app.ai.backend as? FakeBackend)
     fake.push(.answer("{}", source: .inCloud),
               .answer("""
-              {"pairs":[{"a":"\(first)","b":"\(second)","quote_a":"Blue bowl","quote_b":"Blue bowl","why":"Same words"}]}
+              [{"a":"\(first)","b":"\(second)","quote_a":"Blue bowl","quote_b":"Blue bowl","why":"Same words"}]
               """, source: .inCloud))
     #expect(app.recordSend(send))
     #expect(await app.enqueueBatch(approved: send))
