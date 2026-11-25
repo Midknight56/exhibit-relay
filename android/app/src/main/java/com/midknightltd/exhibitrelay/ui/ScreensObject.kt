@@ -38,6 +38,7 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
     var linking by rememberSaveable { mutableStateOf(false) }
     var drafting by remember { mutableStateOf(false) }
     var draft by rememberSaveable { mutableStateOf(false) }
+    var draftSide by rememberSaveable { mutableStateOf<String?>(null) }
     var issue by rememberSaveable { mutableStateOf<String?>(null) }
     ScreenFrame(title = S("object.title"), onBack = { nav.back() }) {
         if (id != null && record == null) {
@@ -65,6 +66,7 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
                         if (result.text != null) {
                             description = result.text
                             draft = true
+                            draftSide = result.side
                         } else issue = result.reason
                     } finally { drafting = false }
                 }
@@ -79,7 +81,11 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
             } else Modifier,
             verticalArrangement = Arrangement.spacedBy(Tokens.inner),
         ) {
-            if (showDraftCard) ChipView(S("object.draft"), kind = ChipKind.Waiting)
+            if (showDraftCard) {
+                ChipView(S("object.draft"), kind = ChipKind.Waiting)
+                // Which side wrote it, as on the web.
+                draftSide?.let { SourceChip(it) }
+            }
             HintField(label = S("field.description"), value = description, placeholder = "",
                 onValueChange = { description = it; draft = false })
             if (record == null && draft) ChipView(S("object.draft"), kind = ChipKind.Waiting)

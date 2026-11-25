@@ -94,6 +94,12 @@ function plainDraft(value: unknown) {
   return typeof draft === 'string' ? { ...(value as object), draft: plainAnswer(draft) } : value;
 }
 
+/** The checked draft with the side that answered, for its label ("unknown" when the SDK does not say). */
+function checkedDraft(answer: RunResult, fields: ApprovedFields) {
+  const checked = checkF4(plainDraft(answer.value), fields);
+  return 'draft' in checked ? { ...checked, side: answer.sourceReported ? answer.source : 'unknown' as const } : checked;
+}
+
 export async function draftDescription(approved: ApprovedFields, signal?: AbortSignal) {
   const { router, config, preview } = app.hybrid;
   const owner = app.store;
@@ -105,7 +111,7 @@ export async function draftDescription(approved: ApprovedFields, signal?: AbortS
     if (await askUp(desc) === 'send' && owner === app.store && !signal?.aborted && cloudOpen() && app.signal.online()) {
       try {
         const answer = await router.run('f4_description', input, { mode: 'ONLY_IN_CLOUD', consentGiven: true, signal });
-        return owner === app.store ? checkF4(plainDraft(answer.value), fields) : null;
+        return owner === app.store ? checkedDraft(answer, fields) : null;
       } catch (error) {
         if (classifyError(error).kind !== 'rate_limited') return null;
       }
@@ -114,7 +120,7 @@ export async function draftDescription(approved: ApprovedFields, signal?: AbortS
   if (owner !== app.store || signal?.aborted) return null;
   try {
     const answer = await router.run('f4_description', input, { mode: 'ONLY_ON_DEVICE', signal });
-    return owner === app.store ? checkF4(plainDraft(answer.value), fields) : null;
+    return owner === app.store ? checkedDraft(answer, fields) : null;
   } catch {
     return null;
   }

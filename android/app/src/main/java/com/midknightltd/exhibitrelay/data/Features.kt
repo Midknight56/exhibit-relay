@@ -164,7 +164,8 @@ private fun JsonElement.plainDraft(): JsonElement {
     return JsonObject(row + ("draft" to JsonPrimitive(plainAnswer(draft))))
 }
 
-internal data class DescriptionDraft(val text: String? = null, val reason: String? = null)
+/** [side]: which side wrote the draft, for its label. */
+internal data class DescriptionDraft(val text: String? = null, val reason: String? = null, val side: String? = null)
 
 internal suspend fun Core.draftRegisterDescription(id: String): DescriptionDraft {
     val workspaceId = workspace.value.record?.id
@@ -186,7 +187,8 @@ internal suspend fun Core.draftRegisterDescription(id: String): DescriptionDraft
     val donor = registerRecords().cards.mapNotNull { it.donor_text }.joinToString("\n")
     val safe = text?.takeIf { removeDonorLines(it, donor) == it && !containsDraftNumber(it) }
     telemetry.log("description_draft", mapOf("outcome" to if (safe == null) "refused" else "kept"))
-    return DescriptionDraft(safe, if (safe == null) checked.stringValue("reason") ?: "invalid_answer" else null)
+    return DescriptionDraft(safe, if (safe == null) checked.stringValue("reason") ?: "invalid_answer" else null,
+        side = if (safe == null) null else if (cloud is RunResult.Ok) "cloud" else "device")
 }
 
 private data class Batch(
