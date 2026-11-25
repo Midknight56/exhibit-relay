@@ -60,7 +60,7 @@ class JudgeWalkTest {
             see(S("register_setup.title"))
             fill(S("register_setup.workspace_name"), "Harbour museum")
         }
-        press(S("setup.start"))
+        press(S("register_setup.start"))
         see(S("home.title"))
 
         step(3, "type the first card") { typeCard(FIRST) }

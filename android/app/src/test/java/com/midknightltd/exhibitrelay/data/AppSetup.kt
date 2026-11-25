@@ -14,7 +14,7 @@ internal object AppSetup {
     fun completeSetup(rule: ComposeContentTestRule): String {
         val name = "New workspace"
         rule.onNode(hasSetTextAction()).performTextInput(name)
-        rule.onNodeWithText(S("setup.start")).assertIsEnabled().performClick()
+        rule.onNodeWithText(S("register_setup.start")).assertIsEnabled().performClick()
         rule.onNodeWithText(S("home.empty")).assertExists()
         return name
     }

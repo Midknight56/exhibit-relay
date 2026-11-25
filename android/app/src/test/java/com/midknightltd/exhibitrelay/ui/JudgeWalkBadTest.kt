@@ -39,7 +39,7 @@ class JudgeWalkBadTest {
         start(device = DeviceStatus.UNAVAILABLE, online = false)
         tour()
         fill(S("register_setup.workspace_name"), "Harbour museum")
-        press(S("setup.start"))
+        press(S("register_setup.start"))
         step(1, "type the card offline") {
             press(S("workspace.add_cards"))
             see(S("capture.model_missing"))
@@ -69,7 +69,7 @@ class JudgeWalkBadTest {
         start(device = DeviceStatus.UNAVAILABLE, online = false)
         tour()
         fill(S("register_setup.workspace_name"), "Harbour museum")
-        press(S("setup.start"))
+        press(S("register_setup.start"))
         press(S("workspace.add_cards"))
         press(S("capture.type"))
         fill(S("capture.card_text"), "2026.14.3\nBrass ship compass\nShelf B2")

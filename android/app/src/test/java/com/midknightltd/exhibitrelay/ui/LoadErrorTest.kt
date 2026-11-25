@@ -45,7 +45,7 @@ class LoadErrorTest {
         rule.waitForIdle()
         assertTrue(has(S("err.load")), "the load error shows")
         assertTrue(has(S("common.retry")))
-        assertFalse(has(S("setup.start")), "no setup: it would start a second workspace")
+        assertFalse(has(S("register_setup.start")), "no setup: it would start a second workspace")
         assertFalse(has(S("common.skip")), "no tour")
         assertEquals("{broken", f.readText(), "nothing was written")
         // Try again while the file is still damaged: still the error, still nothing written.

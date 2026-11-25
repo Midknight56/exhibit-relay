@@ -94,7 +94,7 @@ class TitleWordsTest {
         see("From a box to a register."); check()
         tour()
         see(S("register_setup.title")); fill(S("register_setup.workspace_name"), "Harbour museum"); check()
-        press(S("setup.start")); see(S("home.title")); check()
+        press(S("register_setup.start")); see(S("home.title")); check()
         press(S("workspace.add_cards")); press(S("capture.type")); fill(S("capture.card_text"), JudgeWalkTest.FIRST); check()
         press(S("capture.save")); see(S("card_review.title"))
         press(S("card_review.mark_donor_line")); press(JudgeWalkTest.DONOR)

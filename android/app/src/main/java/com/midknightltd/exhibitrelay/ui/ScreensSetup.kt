@@ -30,7 +30,7 @@ fun SetupScreen(core: Core, nav: NavState) {
             }
             if (failed) ErrorLine(S("setup.save_failed"))
             ActionButton(
-                text = S("setup.start"),
+                text = S("register_setup.start"),
                 primary = true,
                 enabled = clean.codePointCount(0, clean.length) in 1..60 && pattern.isNotBlank(),
                 onClick = {

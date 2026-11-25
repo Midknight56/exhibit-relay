@@ -62,6 +62,14 @@ class BoardSetupTest {
             .assertDoesNotExist()
     }
 
+    // The setup button is Start, as on the web and in docs/JUDGES.md.
+    @Test fun theSetupButtonSaysStart() {
+        show()
+        openSetup()
+        rule.onNode(hasText("Start") and hasClickAction()).assertExists()
+        rule.onNodeWithText("Start my workspace").assertDoesNotExist()
+    }
+
     @Test fun setupGetsHomesBrandRowWithoutStatusOrActions() {
         show()
         openSetup()
@@ -70,7 +78,7 @@ class BoardSetupTest {
         val setupHeader = rule.onNodeWithTag("top-bar").fetchSemanticsNode().boundsInRoot
         rule.onNode(hasContentDescription(S("register_setup.workspace_name")) and hasSetTextAction())
             .performTextReplacement("Harbour museum")
-        press("setup.start")
+        press("register_setup.start")
         rule.onAllNodesWithText(S("home.title")).onFirst().assertExists()
         val homeHeader = rule.onNodeWithTag("top-bar").fetchSemanticsNode().boundsInRoot
         assertEquals(homeHeader.height, setupHeader.height, 0.5f)
