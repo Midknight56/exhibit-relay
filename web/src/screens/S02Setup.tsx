@@ -51,7 +51,9 @@ export function Setup() {
             maxLength={settingsSchema.properties.pattern.maxLength} onInput={(e) => setPattern(e.currentTarget.value)} />
           <datalist id="numbering-examples"><option value={t('register_setup.pattern_example')} /></datalist>
         </Field>
-        <button type="submit" class="btn main" disabled={busy || !name.trim() || !pattern.trim()}>{t('register_setup.start')}</button>
+        <button type="submit" class="btn main" disabled={busy || !name.trim() || !pattern.trim()}
+          aria-describedby={name.trim() ? undefined : 'start-reason'}>{t('register_setup.start')}</button>
+        {!name.trim() && <p id="start-reason" class="small">{t('setup.name_required')}</p>}
       </form>
     </section>
   );

@@ -50,3 +50,24 @@ describe('shell cloud send scan', () => {
     expect(backend.calls).toHaveLength(0);
   });
 });
+
+// A feature that must ask every time never has a standing yes: a queued compare job sent only on an old saved yes (the
+// old sheet offered "Do not ask again" for it) now waits for a Send. A feature that may be remembered still runs.
+describe('a saved yes for a feature that asks every time', () => {
+  it.each([['f5_pairs', 0], ['model_test', 1]] as const)('a queued %s job with only a saved yes runs %i time(s)', async (feature, runs) => {
+    const handler = vi.fn(async () => ({ done: true }));
+    const owner = createMemoryOwnerStore('local/test');
+    const hybrid = createHybrid({
+      backend: createFakeBackend(), kv: createMemoryStore(), ask: vi.fn(async () => 'send' as const), owner: () => owner,
+      signal: createManualSignal(true), deviceId: 'test', source: {
+        fetchAndActivate: async () => true, getString: (key: string) => key === 'cloud_enabled' ? 'true' : undefined, hasFetched: () => true,
+      },
+      isCloudOn: () => true, hasStandingYes: () => true, handlers: { [feature]: handler }, personalValues: () => [],
+    });
+    await hybrid.config.fetch();
+    await hybrid.queue.enqueue(feature, feature, { ids: [] }, { private: true, bytes: 1 });
+    await hybrid.queue.tick();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handler).toHaveBeenCalledTimes(runs);
+  });
+});

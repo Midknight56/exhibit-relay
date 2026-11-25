@@ -27,7 +27,8 @@ function WorkspaceSheet({ onClose }: { onClose: () => void }) {
         <Field id="edit-workspace" label={t('setup.name')}>
           <input id="edit-workspace" class="input" value={name} maxLength={60} required onInput={(e) => setName(e.currentTarget.value)} />
         </Field>
-        <Button kind="main" type="submit" disabled={!name.trim()}>{t('common.save')}</Button>
+        <Button kind="main" type="submit" disabled={!name.trim()} aria-describedby={name.trim() ? undefined : 'save-reason'}>{t('common.save')}</Button>
+        {!name.trim() && <p id="save-reason" class="small">{t('setup.name_required')}</p>}
       </form>
     </Sheet>
   );
