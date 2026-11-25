@@ -166,7 +166,7 @@ fun ScreensMore(
                 if (syncAsk) {
                     Text(text = S("more.sync_on_title"), style = AppType.bodyBold, color = AppTheme.pal.text)
                     Text(text = S("more.sync_on_line"), style = AppType.small, color = AppTheme.pal.secondText)
-                    ToolRow {
+                    ButtonRow {
                         ActionButton(text = S("more.enable_sync"), primary = true, modifier = Modifier.testTag("more-sync-yes"), onClick = { syncAsk = false; core.setSync(true) })
                         ActionButton(text = S("more.keep_local"), primary = false, onClick = { syncAsk = false })
                     }
@@ -239,7 +239,7 @@ fun ScreensMore(
                         } else {
                             val pending = core.pendingChanges()
                             if (pending > 0) Text(text = S("more.sign_out_warn", "n" to pending), style = AppType.small, color = AppTheme.pal.secondText)
-                            ToolRow {
+                            ButtonRow {
                                 ActionButton(text = S("more.sign_out"), kind = ActionKind.Danger, modifier = Modifier.testTag("more-sign-out-yes"), onClick = { scope.launch { core.signOutAccount(); outAsk = false } })
                                 ActionButton(text = S("common.cancel"), primary = false, onClick = { outAsk = false })
                             }
@@ -279,7 +279,7 @@ fun ScreensMore(
                     if (r != null) {
                         Text(text = S("restore.ready", "date" to Format.date(r.madeOn), "n" to r.count), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-restore-ready"))
                         Text(text = S("restore.kept"), style = AppType.small, color = AppTheme.pal.secondText)
-                        ToolRow {
+                        ButtonRow {
                             ActionButton(text = S("restore.open"), primary = true, modifier = Modifier.testTag("more-restore-open"), onClick = { openWorkspace(r.name) })
                             ActionButton(text = S("restore.keep"), primary = false, modifier = Modifier.testTag("more-restore-keep"), onClick = { ready = null; open = null })
                         }
@@ -302,7 +302,7 @@ fun ScreensMore(
                         Text(text = p.name, style = AppType.bodyBold, color = AppTheme.pal.text)
                         Text(text = S("more.older_row", "date" to Format.date(p.date), "n" to p.count), style = AppType.body, color = AppTheme.pal.text)
                         Text(text = S("restore.kept"), style = AppType.small, color = AppTheme.pal.secondText)
-                        ToolRow {
+                        ButtonRow {
                             ActionButton(text = S("restore.open"), primary = true, modifier = Modifier.testTag("more-older-open"), onClick = { openWorkspace(p.key) })
                             ActionButton(text = S("common.cancel"), primary = false, onClick = { picked = null })
                         }
@@ -370,7 +370,7 @@ private fun DeleteCard(core: Core, onOpenCopy: () -> Unit, onDone: () -> Unit) {
             Text(text = S("delete.step1"), style = AppType.bodyBold, color = AppTheme.pal.text)
             if (phase == "failed") {
                 Text(text = S("delete.failed"), style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-delete-failed"))
-                ToolRow {
+                ButtonRow {
                     ActionButton(text = S("common.retry"), kind = ActionKind.Danger, modifier = Modifier.testTag("more-delete-retry"), onClick = { go(cloud) })
                     ActionButton(text = S("common.cancel"), primary = false, onClick = onDone)
                 }
@@ -381,7 +381,7 @@ private fun DeleteCard(core: Core, onOpenCopy: () -> Unit, onDone: () -> Unit) {
                 if (cloud) Text(text = S("delete.scope_cloud"), style = AppType.body, color = AppTheme.pal.text)
                 val archives = remember { core.env.store.archiveCount() }
                 if (archives > 0) Text(text = S("delete.scope_archives", "n" to archives), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-delete-archives"))
-                ToolRow {
+                ButtonRow {
                     ActionButton(text = S("delete.export_first"), primary = false, onClick = onOpenCopy)
                     ActionButton(text = S("common.next"), kind = ActionKind.Danger, modifier = Modifier.testTag("more-delete-next"), onClick = { step = 2 })
                 }
@@ -389,7 +389,7 @@ private fun DeleteCard(core: Core, onOpenCopy: () -> Unit, onDone: () -> Unit) {
                 HintField(label = S("delete.type"), value = typed, onValueChange = { typed = it }, placeholder = "", modifier = Modifier.testTag("more-delete-type"))
                 val noSignal = cloud && !core.online
                 if (noSignal) Text(text = S("delete.needs_signal"), style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-delete-needs-signal"))
-                ToolRow {
+                ButtonRow {
                     ActionButton(
                         text = if (noSignal) S("delete.local_only") else S("delete.go"), kind = ActionKind.Danger, enabled = typed.trim() == S("delete.phrase"),
                         modifier = Modifier.testTag("more-delete-go"),

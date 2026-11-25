@@ -268,7 +268,9 @@ internal fun Ledger(content: @Composable () -> Unit) {
     val er = ErColors.current
     Column(
         Modifier.fillMaxWidth().testTag("ledger").clip(RoundedCornerShape(10.dp)).background(Tokens.p.surface)
-            .border(1.dp, er.hair, RoundedCornerShape(10.dp)).padding(horizontal = 4.dp),
+            .border(1.dp, er.hair, RoundedCornerShape(10.dp))
+            // With the row's own 8, the content starts 16 in; very large text takes 4 of that back for its width.
+            .padding(horizontal = if (largeText()) 4.dp else 8.dp),
     ) { content() }
 }
 
@@ -307,7 +309,7 @@ internal fun StrungTags(items: List<Pair<String, String>>, onOpen: ((Int) -> Uni
                 }
                 val row = Modifier.fillMaxWidth().testTag("strung-row")
                 Box(if (onOpen != null) row.clickable(role = Role.Button) { onOpen(i) } else row) {
-                    TaggedName(number, name, duplicate = true, ringModifier = ring, strung = true)
+                    TaggedName(number, name, duplicate = true, ringModifier = ring, strung = largeText())
                 }
             }
         }
@@ -350,6 +352,38 @@ internal fun ToolButton(text: String, icon: String, onClick: () -> Unit, modifie
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             AppIcon(icon, tint = look.ink, size = 18.sp)
             Text(text = shown(text), style = Type.button, color = look.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.asWritten(text))
+        }
+    }
+}
+
+/** True above 1.3 times text, where some layouts give up their board spacing to keep words whole. */
+@Composable
+internal fun largeText(): Boolean = LocalDensity.current.fontScale > 1.3f
+
+/**
+ * Buttons side by side at equal widths, as the board draws a pair, while every label fits its share on one line.
+ * They stack at full width when one does not.
+ */
+@Composable
+internal fun ButtonRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val gap = with(LocalDensity.current) { Tokens.gap.roundToPx() }
+    androidx.compose.ui.layout.Layout(content = content, modifier = modifier.fillMaxWidth()) { measurables, constraints ->
+        val width = constraints.maxWidth
+        if (measurables.isEmpty()) return@Layout layout(width, 0) {}
+        val share = (width - gap * (measurables.size - 1)) / measurables.size
+        if (measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= share }) {
+            val height = measurables.maxOf { it.minIntrinsicHeight(share) }
+            val placeables = measurables.map { it.measure(Constraints(share, share, height, height)) }
+            layout(width, height) {
+                var x = 0
+                placeables.forEach { it.placeRelative(x, 0); x += it.width + gap }
+            }
+        } else {
+            val placeables = measurables.map { it.measure(Constraints(width, width, 0, Constraints.Infinity)) }
+            layout(width, placeables.sumOf { it.height } + gap * (placeables.size - 1)) {
+                var y = 0
+                placeables.forEach { it.placeRelative(0, y); y += it.height + gap }
+            }
         }
     }
 }

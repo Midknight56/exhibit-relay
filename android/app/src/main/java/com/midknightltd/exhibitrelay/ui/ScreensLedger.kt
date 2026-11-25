@@ -127,7 +127,7 @@ private fun JobCard(core: Core, j: CloudJob, title: String, online: Boolean, onT
             if (j.status == JobStatus.FAILED && j.uncertain) Text(text = S("job.uncertain"), style = AppType.small, color = AppTheme.pal.error, modifier = Modifier.testTag("job-uncertain"))
             if (!here && j.status != JobStatus.DONE) Text(text = S("ledger.on_phone"), style = AppType.small, color = AppTheme.pal.secondText)
             if (here) {
-                ToolRow {
+                ButtonRow {
                     // A blocked job (sign in again) has no wait time: Try now runs it again once access is back.
                     if (((waiting && !early) || j.status == JobStatus.BLOCKED) && online) ActionButton(text = S("ledger.try_now"), primary = false, onClick = onTryNow)
                     if (waiting) ActionButton(text = S("common.cancel"), primary = false, onClick = onCancel)
