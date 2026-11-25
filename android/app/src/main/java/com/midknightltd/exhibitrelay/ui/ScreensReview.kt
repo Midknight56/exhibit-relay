@@ -62,12 +62,7 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
             if (localSave()) editing = false else notice = "setup.save_failed"
         }
     } else {
-        val donorLines = marks.lineSequence().filter(String::isNotBlank).toSet()
-        // Approval removes donor lines from the saved transcript. Show the locally held lines only in this view.
-        val shownText = if (approved) {
-            (listOf(transcript).filter(String::isNotBlank) + (donorLines - transcript.lines().toSet())).joinToString("\n")
-        } else transcript
-        IndexCard(shownText, donorLines, values.values.map { it.quote })
+        IndexCard(transcript, marks.lines().filter(String::isNotBlank).toSet(), values.values.map { it.quote })
         if (!approved) RegisterButton(S("card_review.edit"), enabled = !loading) { editing = true }
     }
     if (!approved) {

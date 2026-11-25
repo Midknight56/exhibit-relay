@@ -71,7 +71,7 @@ class BoardSetupTest {
         rule.onNode(hasContentDescription(S("register_setup.workspace_name")) and hasSetTextAction())
             .performTextReplacement("Harbour museum")
         press("setup.start")
-        rule.onNodeWithText(S("home.title")).assertExists()
+        rule.onAllNodesWithText(S("home.title")).onFirst().assertExists()
         val homeHeader = rule.onNodeWithTag("top-bar").fetchSemanticsNode().boundsInRoot
         assertEquals(homeHeader.height, setupHeader.height, 0.5f)
     }

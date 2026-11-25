@@ -33,7 +33,7 @@ class BoardReviewTest {
     @Before fun setUp() = TestShared.install()
     @After fun tearDown() = scope.cancel()
 
-    private fun show(approved: Boolean = false, withPhoto: Boolean = false) {
+    private fun show(withPhoto: Boolean = false) {
         val core = DebugWorld(scope).core
         Seed.workspace(core)
         val photo = if (withPhoto) {
@@ -44,7 +44,6 @@ class BoardReviewTest {
             assertNotNull(core.saveCardPhoto(bytes.toByteArray()))
         } else null
         val card = assertNotNull(core.saveCard(JudgeWalkTest.FIRST, photo = photo, donor = JudgeWalkTest.DONOR))
-        if (approved) assertNotNull(core.confirmCard(card.id, blankFields))
         rule.setContent { ExhibitRelayApp(core, Screen.Review(card.id)) }
         rule.waitForIdle()
     }
@@ -83,11 +82,5 @@ class BoardReviewTest {
         assertTrue(top(rule.onNode(picture)) < top(rule.onNodeWithText(S("card_review.transcript"))))
         rule.onNodeWithText(S("card_review.no_picture")).assertDoesNotExist()
         rule.onNodeWithTag("review-empty-picture").assertDoesNotExist()
-    }
-
-    @Test fun approvingTheCardKeepsTheMarkedLineVisibleOnThisDevice() {
-        show(approved = true)
-        assertMarkedDonorLine()
-        rule.onNode(hasText(S("card_review.mark_donor_line")) and hasClickAction()).assertDoesNotExist()
     }
 }

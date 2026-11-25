@@ -90,7 +90,7 @@ class BoardObjectTest {
         assertOrder(tag("tag-num"), headingNode, tag("object-heading-rule"), words("object.status"),
             tag("object-status-rule"), words("object.location"), sources, field("field.number"),
             field("field.object_name"), button("object.draft_description"), field("field.description"),
-            words("object.links"), rule.onNode(hasText(name) and hasClickAction()),
+            words("object.links"), rule.onNode(hasText(name) and hasClickAction() and !hasSetTextAction()),
             button("object.link_card"), button("object.approve"))
         rule.onNode(hasText(S("object.approved")) and hasAnyAncestor(hasTestTag("object-summary-status")),
             useUnmergedTree = true).assertExists()
