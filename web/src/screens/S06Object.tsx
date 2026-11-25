@@ -3,7 +3,7 @@ import type { ObjectRecord, WorkspaceRecords } from '@shared/logic/records';
 import { guarded } from '../app/core';
 import { cardRoute, deskRoutes, go, sourceRoute } from '../app/route';
 import { approveDescription, approveObject, linkCard, requestDescription } from '../logic/registerActions';
-import { Button, Field, Reading, StatusPill, t, Select } from '../ui/parts';
+import { SourceChip, Button, Field, Reading, StatusPill, t, Select } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
 import { useFitLine } from '../ui/fit';
 
@@ -94,7 +94,7 @@ function ObjectDetails({ object, rows }: { object: ObjectRecord; rows: Workspace
       {call && <Reading onStop={() => { call.abort(); setCall(undefined); }} />}
       {proposal && 'reason' in proposal && <p role="alert" class="err flush">{t(`reason.${proposal.reason}`)}</p>}
       {draft && <div class="card stack-s">
-        <div><span class="chip wait">{t('object.draft')}</span></div>
+        <div class="row-line wrap"><span class="chip wait">{t('object.draft')}</span><SourceChip source={draft.side} /></div>
         <p class="flush">{draft.draft}</p>
         <Button kind="main" disabled={busy} onClick={() => void save(() => approveDescription(id, draft))}>{t('object.approve')}</Button>
       </div>}
