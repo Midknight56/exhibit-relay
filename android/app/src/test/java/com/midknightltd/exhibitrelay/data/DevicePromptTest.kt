@@ -95,6 +95,8 @@ class DevicePromptTest {
         val call = world.engine.calls.single()
         assertPlainPrompt(call.prompt)
         assertTrue(call.prompt.contains("shaped like this:\n{\"draft\":"), call.prompt)
+        // On the phone it called a "Brass ship lamp" a lamp "shaped like a ship's light": looks the card never gave.
+        assertTrue(call.prompt.contains("Do not say what the object looks like"), call.prompt)
         assertEquals(256, call.spec.deviceAnswerTokens)
         assertEquals(0f, call.spec.temperature)
     }

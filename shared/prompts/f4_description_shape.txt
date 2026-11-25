@@ -1,2 +1,3 @@
+Use only the words in the fields. Do not say what the object looks like, is made of or is used for unless a field says it.
 Answer with one JSON object and nothing else, shaped like this:
 {"draft":"<one or two plain sentences>"}
