@@ -18,7 +18,7 @@ struct SetupScreen: View {
         .accessibilityIdentifier("register_setup.numbering_pattern")
       if saveFailed { ErrorLine(text: S.t("setup.save_failed")) }
       // A name that is too long shows its error under the field, so the button is only greyed (held).
-      MainButton(title: S.t("setup.start"), id: "setup.start", why: missing, held: tooLong != nil) {
+      MainButton(title: S.t("register_setup.start"), id: "setup.start", why: missing, held: tooLong != nil) {
         if app.startWorkspace(name: name, numbering: pattern.trimmingCharacters(in: .whitespacesAndNewlines)) { done() } else { saveFailed = true }
       }
     }
