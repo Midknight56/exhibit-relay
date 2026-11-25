@@ -179,7 +179,7 @@ fun UpSheetHost(core: Core) {
                     Text(text = S("up.free_line"), style = AppType.small, color = AppTheme.pal.secondText)
                     if (isPhoto) TickLine(S("up.image_tick"), ticked, "up-tick") { ticked = it }
                     if (canRemember) TickLine(S("up.dont_ask"), dontAsk, "up-dont-ask") { dontAsk = it }
-                    ToolRow {
+                    ButtonRow {
                         ActionButton(text = S("up.send"), primary = true, enabled = !isPhoto || ticked, modifier = Modifier.testTag("up-send"), onClick = { answer(Decision.SEND) })
                         ActionButton(text = S("up.not_now"), primary = false, modifier = Modifier.testTag("up-not-now"), onClick = { answer(Decision.NOT_NOW) })
                     }

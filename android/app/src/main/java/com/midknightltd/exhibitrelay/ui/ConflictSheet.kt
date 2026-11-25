@@ -48,7 +48,7 @@ fun ConflictSheetHost(core: Core) {
         ) {
             SectionTitle(S("conflict.line"))
             if (name.isNotBlank()) Text(text = name, style = AppType.bodyBold, color = AppTheme.pal.text, modifier = Modifier.testTag("conflict-name"))
-            ToolRow {
+            ButtonRow {
                 ActionButton(text = S("conflict.mine"), primary = true, modifier = Modifier.testTag("conflict-mine"),
                     onClick = { scope.launch { core.keepMine(key); core.syncNow() } })
                 ActionButton(text = S("conflict.theirs"), primary = false, modifier = Modifier.testTag("conflict-theirs"),

@@ -78,7 +78,8 @@ internal fun <T> RegisterPicker(
             contentAlignment = Alignment.CenterStart,
         ) {
             val color = if (enabled) Tokens.p.text else Tokens.p.secondText
-            if (recordValue != null) {
+            // Very large text gives the number and the name a line each; else the value reads as one line that wraps.
+            if (recordValue != null && largeText()) {
                 RecordPickerValue(recordValue.first, recordValue.second, selected, color)
             } else {
                 Row(
