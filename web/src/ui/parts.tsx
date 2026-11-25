@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { t } from '../app/strings';
 import { BackButton, Icon, StatusChips } from './frame';
-import { useBarHeight } from './fit';
+import { useBarHeight, useFitWord } from './fit';
 export { t };
 
 export function WholeWords({ text }: { text: string }) {
@@ -64,6 +64,8 @@ export function Reading({ word = 'common.reading', onStop }: { word?: string; on
 let open = 0;
 export function Sheet({ title, onClose, children, label, screen }: { title: string; onClose?: () => void; children: ComponentChildren; label?: string; screen?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  // A sheet's title never breaks inside a word, as a screen's title: its size steps down until the longest word fits.
+  const fit = useFitWord<HTMLHeadingElement>();
   useEffect(() => {
     // While a sheet is open the screen behind it is inert: it cannot be clicked, focused or read out.
     open += 1;
@@ -88,7 +90,7 @@ export function Sheet({ title, onClose, children, label, screen }: { title: stri
             {onClose ? <BackButton word="close" onClick={onClose} /> : <span />}
             <StatusChips />
           </div>
-          <h2 class="title head-title">{title}</h2>
+          <h2 class="title head-title" ref={fit}>{title}</h2>
         </div>
         {/* Only the body scrolls, so the sheet's own padding stays clear at the bottom edge. */}
         <div class="sheet-body">{children}</div>

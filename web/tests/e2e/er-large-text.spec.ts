@@ -43,6 +43,18 @@ async function faults(page: Page) {
         }
       }
     }
+    // A heading never splits a word, however long: its text steps down instead.
+    for (const heading of document.querySelectorAll('h1, h2, .head-title')) {
+      if (!heading.getClientRects().length || getComputedStyle(heading).visibility === 'hidden') continue;
+      const walk = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      for (let node = walk.nextNode() as Text | null; node; node = walk.nextNode() as Text | null) {
+        for (const match of node.data.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, match.index); range.setEnd(node, match.index + match[0].length);
+          if (new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size > 1) out.push(`split heading "${match[0]}"`);
+        }
+      }
+    }
     return [...new Set(out)];
   });
 }
@@ -102,3 +114,42 @@ test('the check finds a planted split word and a planted cut word', async ({ pag
   expect(found).toContain('split word "Locations"');
   expect(found).toContain('cut text "Historical"');
 });
+
+// Every sheet (a panel over the screen) too: the layout list holds screens only, and the walk missed the sheets
+// ("Workspac / e details" in the Workspace sheet's title).
+const sheets: Array<{ name: string; path: string; open?: (page: Page) => Promise<void> }> = [
+  ...['workspace', 'account', 'delete', 'copy', 'restore', 'older'].map((name) => ({ name, path: `/?fake=1&seed=workspace#/more?sheet=${name}` })),
+  { name: 'sync', path: '/?fake=1&seed=workspace#/more', open: async (page) => {
+    const sync = page.getByRole('switch', { name: 'Sync my data' });
+    if (await sync.isChecked()) await sync.click();
+    await expect(sync).not.toBeChecked();
+    await sync.click();
+  } },
+  { name: 'model help', path: '/?fake=1&seed=workspace&device=no_api#/model', open: async (page) => {
+    await page.getByRole('button', { name: 'How to turn it on', exact: true }).click();
+  } },
+];
+
+for (const sheet of sheets) {
+  test(`320 px, 200% text: the ${sheet.name} sheet`, async ({ page }) => {
+    await page.goto(sheet.path);
+    await page.waitForSelector('main [data-screen]');
+    await sheet.open?.(page);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await faults(page)).toEqual([]);
+  });
+}
+
+test('320 px, 200% text: the reason under Save can be scrolled into view', async ({ page }) => {
+  await page.goto('/?fake=1&seed=workspace#/more?sheet=workspace');
+  const dialog = page.getByRole('dialog', { name: 'Workspace details' });
+  await dialog.getByLabel('Workspace name').fill('');
+  await faults(page);
+  const reason = dialog.getByText('Enter a workspace name.');
+  await reason.scrollIntoViewIfNeeded();
+  const [box, body] = [await reason.boundingBox(), await dialog.locator('.sheet-body').boundingBox()];
+  expect(box!.y).toBeGreaterThanOrEqual(body!.y - 1);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(Math.min(640, body!.y + body!.height) + 1);
+});
+
