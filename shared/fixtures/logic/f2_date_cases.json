@@ -1,0 +1,117 @@
+{
+ "note": "A real answer from Chrome's on device model (25 Nov): the right date, with the word Received kept in its quote. It was refused on the live site.",
+ "cases": [
+  {
+   "name": "the real answer: the quote keeps the word before the date",
+   "transcript": "2026.14.3\nBrass ship compass\nReceived 20 November 2026\nGiven by Ada Moreau\nShelf B2",
+   "answer": {
+    "date_received": {
+     "value": "20 November 2026",
+     "quote": "Received 20 November 2026"
+    }
+   },
+   "expected": {
+    "value": "20 November 2026",
+    "quote": "20 November 2026"
+   }
+  },
+  {
+   "name": "a number form of the same date",
+   "transcript": "2026.14.3\nBrass ship compass\nReceived 20 November 2026\nGiven by Ada Moreau\nShelf B2",
+   "answer": {
+    "date_received": {
+     "value": "2026-11-20",
+     "quote": "Received 20 November 2026"
+    }
+   },
+   "expected": {
+    "value": "2026-11-20",
+    "quote": "20 November 2026"
+   }
+  },
+  {
+   "name": "month first with the word before it",
+   "transcript": "Received November 20, 2026",
+   "answer": {
+    "date_received": {
+     "value": "November 20, 2026",
+     "quote": "Received November 20, 2026"
+    }
+   },
+   "expected": {
+    "value": "November 20, 2026",
+    "quote": "November 20, 2026"
+   }
+  },
+  {
+   "name": "a different day",
+   "transcript": "2026.14.3\nBrass ship compass\nReceived 20 November 2026\nGiven by Ada Moreau\nShelf B2",
+   "answer": {
+    "date_received": {
+     "value": "21 November 2026",
+     "quote": "Received 20 November 2026"
+    }
+   },
+   "expected": {
+    "value": "",
+    "quote": ""
+   }
+  },
+  {
+   "name": "only part of the date",
+   "transcript": "2026.14.3\nBrass ship compass\nReceived 20 November 2026\nGiven by Ada Moreau\nShelf B2",
+   "answer": {
+    "date_received": {
+     "value": "November 2026",
+     "quote": "Received 20 November 2026"
+    }
+   },
+   "expected": {
+    "value": "",
+    "quote": ""
+   }
+  },
+  {
+   "name": "a quote that is not on the card",
+   "transcript": "2026.14.3\nBrass ship compass\nReceived 20 November 2026\nGiven by Ada Moreau\nShelf B2",
+   "answer": {
+    "date_received": {
+     "value": "20 November 2025",
+     "quote": "Received 20 November 2025"
+    }
+   },
+   "expected": {
+    "value": "",
+    "quote": ""
+   }
+  },
+  {
+   "name": "a quote with no date",
+   "transcript": "2026.14.3\nBrass ship compass\nReceived 20 November 2026\nGiven by Ada Moreau\nShelf B2",
+   "answer": {
+    "date_received": {
+     "value": "20 November 2026",
+     "quote": "Received"
+    }
+   },
+   "expected": {
+    "value": "",
+    "quote": ""
+   }
+  },
+  {
+   "name": "a quote with two dates",
+   "transcript": "Made 3 May 1890. Received 20 November 2026",
+   "answer": {
+    "date_received": {
+     "value": "20 November 2026",
+     "quote": "Made 3 May 1890. Received 20 November 2026"
+    }
+   },
+   "expected": {
+    "value": "",
+    "quote": ""
+   }
+  }
+ ]
+}

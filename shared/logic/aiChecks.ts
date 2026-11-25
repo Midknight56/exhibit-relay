@@ -101,6 +101,10 @@ export function checkF2(answer: unknown, transcript: string): CheckedFields {
         : name === 'number' ? value === quote.trim().replace(/^(?:No\.|#)\s*/iu, '')
         : value === quote;
       if (matches) result = { value, quote };
+      else if (name === 'date_received') {
+        const written = onlyDate(quote);
+        if (written && normalizeDate(value) === normalizeDate(written)) result = { value, quote: written };
+      }
     }
     return [name, result];
   })) as Record<FieldName, Field>;
@@ -113,6 +117,12 @@ const datePattern = new RegExp([
   `\\b${dayWord}\\s+(?:${monthWord})(?:\\.?[\\s,]+${yearWord})?\\b`,
   `\\b(?:${monthWord})\\.?\\s+(?:${yearWord}|${dayWord}(?:[\\s,]+${yearWord})?)\\b`,
 ].join('|'), 'giu');
+
+/** The one date a quote holds, as written. A model may keep the words around it: "Received 20 November 2026". */
+function onlyDate(quote: string): string | null {
+  const found = [...quote.matchAll(datePattern)];
+  return found.length === 1 ? found[0]![0] : null;
+}
 const numberPattern = /[+\-−]?(?:\p{N}+(?:[.,/:-]\p{N}+)*|[.,]\p{N}+)(?:e[+\-]?\d+)?/giu;
 const numberWords = [
   'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
