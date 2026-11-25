@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
@@ -117,7 +118,60 @@ object CaptureKit {
             }
         }
         out += a11yProblems(rule, density, rootMatcher)
+        out += contrastProblems(rule, rootMatcher)
         return out.distinct()
+    }
+
+    /**
+     * Drawn text stands out from what is behind it, measured on the pixels (WCAG 2.2 1.4.3): 4.5 to 1 or more, 3 to 1
+     * for large text (24 sp, or 18.66 sp bold). The ground is the commonest colour in the text's box; the ink is the
+     * colour there, seen on 3 pixels or more (any pixel when none is), that stands out most. Not measured: a control that is off, a text cut by a
+     * scroll edge, and the screen behind an open sheet (a node tagged "...-sheet"). A palette test cannot catch a text
+     * drawn in a colour no pair lists: "Ready to send." in a chip's fill on a white card was 1.05 to 1.
+     */
+    fun contrastProblems(rule: ComposeContentTestRule, rootMatcher: SemanticsMatcher? = null): List<String> {
+        val root = (rootMatcher?.let { rule.onNode(it, useUnmergedTree = true) }
+            ?: rule.onRoot(useUnmergedTree = true)).fetchSemanticsNode()
+        // A box in its own window is photographed by its dialog node: the picture of the window's root shows the
+        // screen behind the box.
+        val shown = if (rootMatcher == null) rule.onRoot() else rule.onNode(isDialog())
+        val picture = shown.captureToImage().asAndroidBitmap()
+        val origin = shown.fetchSemanticsNode().boundsInRoot
+        fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { all(it) }
+        val nodes = all(root)
+        val sheet = nodes.lastOrNull { it.config.getOrNull(SemanticsProperties.TestTag)?.endsWith("-sheet") == true }
+        fun off(n: SemanticsNode): Boolean = n.config.contains(SemanticsProperties.Disabled) || n.parent?.let { off(it) } == true
+        val out = mutableListOf<String>()
+        for (n in if (sheet != null) all(sheet) else nodes) {
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            val layout = layouts.firstOrNull() ?: continue
+            val words = layout.layoutInput.text.text
+            if (words.isBlank() || off(n)) continue
+            val seenAt = n.boundsInRoot
+            if (seenAt.height + 1 < n.size.height || seenAt.width + 1 < n.size.width) continue
+            // Where the words are in the picture, which starts at the measured root.
+            val box = seenAt.translate(-origin.left, -origin.top)
+            val x0 = box.left.toInt().coerceAtLeast(0)
+            val x1 = box.right.toInt().coerceAtMost(picture.width)
+            val y0 = box.top.toInt().coerceAtLeast(0)
+            val y1 = box.bottom.toInt().coerceAtMost(picture.height)
+            if (x1 - x0 < 4 || y1 - y0 < 4) continue
+            val seen = HashMap<Int, Int>()
+            for (y in y0 until y1) for (x in x0 until x1) picture.getPixel(x, y).let { seen[it] = (seen[it] ?: 0) + 1 }
+            val ground = seen.maxByOrNull { it.value }!!.key
+            // A one letter text ("!") at a low test density is all edge pixels, none seen 3 times: then every colour
+            // counts. Text drawn in the ground's own colour leaves only the ground, and reads 1 to 1.
+            val others = seen.filterKeys { it != ground }
+            val inks = others.filterValues { it >= 3 }.keys.ifEmpty { others.keys }
+            val best = inks.maxOfOrNull { com.midknightltd.hybridkit.a11y.Contrast.ratio(it, ground) } ?: 1.0
+            val style = layout.layoutInput.style
+            val size = if (style.fontSize.isSp) style.fontSize.value else 14f
+            val large = size >= 24f || (size >= 18.66f && (style.fontWeight?.weight ?: 400) >= 700)
+            val needs = if (large) 3.0 else 4.5
+            if (best < needs) out += "\"${words.take(40)}\": ${"%.2f".format(best)} to 1 (needs $needs)"
+        }
+        return out
     }
 
     /**
