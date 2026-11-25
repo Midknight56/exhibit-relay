@@ -282,6 +282,8 @@ function ReviewCard({ card, object, previous, next }: {
                 }}
                 onClick={() => void approve()}>{t('card_review.approve_card')}</Button>
               : object && <Button kind="main" onClick={() => go(sourceRoute(object.id))}>{t('object.view_source')}</Button>}
+            {!approved && (!numberLength || !nameLength) &&
+              <p class="small">{t(!numberLength ? 'reason.missing_number' : 'reason.name_missing')}</p>}
           </div>
         </div>
       </div>

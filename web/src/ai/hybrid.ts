@@ -1,4 +1,5 @@
 // Wires the kit for this app: config with in app defaults, schema guard, router, gate, preview, ledger, queue.
+import { mayRemember } from './asks';
 import {
   createKitConfig, createRouter, createWebGate, createPreview, createLedger, createKvLedgerStore,
   createCloudQueue, createMemoryJobStore, exponentialBackoff, nextHourTop, type AiBackend, type KeyValueStore,
@@ -130,6 +131,7 @@ export function createHybrid(o: {
   const guard = schemaGuard;
   const preview = createPreview({
     store: o.kv, ask: o.ask, account: () => o.owner().ownerKey,
+    canRemember: mayRemember,
     personalCodes, personalValues: o.personalValues,
   });
   const kitLedger = createLedger({ store: createKvLedgerStore(o.kv), now: o.now });
@@ -146,7 +148,9 @@ export function createHybrid(o: {
   const jobs = createKvJobStore(o.owner);
   const queue = createCloudQueue({
     store: jobs, payloads: o.kv, deviceId: o.deviceId, policy: queuePolicy(Number(config.number('queue_min_gap_ms')) || 4000),
-    handlers: o.handlers, signal: o.signal, isCloudOn: o.isCloudOn, hasStandingYes: o.hasStandingYes,
+    handlers: o.handlers, signal: o.signal, isCloudOn: o.isCloudOn,
+    // A feature that must ask every time never has a standing yes, even one saved before this rule.
+    hasStandingYes: (feature) => preview.canRemember(feature) && o.hasStandingYes(feature),
     modelCount: (feature) => config.modelList(features.find((f) => f.id === feature)?.modelListKey ?? 'cloud_models_light').length,
     refreshAuth: o.refreshAuth, onFinished: o.onFinished, now: o.now,
   });

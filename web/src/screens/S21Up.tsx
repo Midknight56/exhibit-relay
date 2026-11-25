@@ -10,6 +10,7 @@ import { time } from '../app/format';
 import { CLOSED_WORDS, REGION_CODES } from '../ai/consent';
 import { AdaptiveTable } from '../ui/AdaptiveTable';
 import { ScreenHead } from '../ui/frame';
+import { mayRemember } from '../ai/asks';
 
 // Country names come from strings.en.json (country.XX). The open list is cloud-regions.json; the rest close the cloud.
 const OTHER = ['GB', 'IE', 'FR', 'DE', 'MX', 'BS', 'BB', 'TT', 'ZZ'] as const;
@@ -39,7 +40,8 @@ function Questions({ onDone }: { onDone: () => void }) {
 export function WhatGoesUp({ req }: { req: AskRequest }) {
   const s = useApp();
   const d = req.desc;
-  const canRemember = d.kind === 'text' && d.feature !== 'f2_fields';
+  // The app's rule (ai/asks.ts) and the payload's own say which sends may be remembered.
+  const canRemember = d.kind === 'text' && d.canRemember !== false && mayRemember(d.feature);
   const [ticked, setTicked] = useState(false);
   const [dontAsk, setDontAsk] = useState(false);
   const why = closedReason();
