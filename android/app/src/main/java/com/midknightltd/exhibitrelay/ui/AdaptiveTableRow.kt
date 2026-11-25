@@ -19,7 +19,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 
 // The pieces a line may not be broken inside: a space ends one, and so does a hyphen that no digit follows, so
-// "gemini-3.5-flash-lite" is "gemini-3.5-", "flash-" and "lite".
+// "name-2.5-quick-small" is "name-2.5-", "quick-" and "small".
 private val tableWords = Regex("""(?:[^\s-]|-(?=\d))+-?|-""")
 
 // Android keeps a hyphenated name on one line or cuts it anywhere. A zero width space (it draws nothing) after each such
