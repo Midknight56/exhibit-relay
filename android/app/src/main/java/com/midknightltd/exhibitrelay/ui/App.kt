@@ -1,5 +1,6 @@
 package com.midknightltd.exhibitrelay.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,22 +64,30 @@ private fun ShellContent(
             // While the What goes up sheet is open, the screen behind it is hidden from the screen reader.
             .then(if (sheetOpen) Modifier.clearAndSetSemantics { } else Modifier),
     ) {
-        if (currentScreen is Screen.Setup) {
-            TopBar(brandOnly = true)
-        } else if (currentScreen !is Screen.Tour) {
-            TopBar(
-                online = online,
-                syncWords = syncChipWords(
-                    privateData.consent?.syncOn == true, account is SignInState.SignedIn, core.waitingCount,
-                ),
-                syncIcon = syncChipIcon(
-                    privateData.consent?.syncOn == true, account is SignInState.SignedIn, ws.unsynced.size,
-                ),
-                onOpenLedger = { nav.to(Screen.LedgerScreen) },
-            )
-            val gateNow by core.gate.state.collectAsState()
-            ModelBar(gateNow)
+        // At a large text size the header scrolls with the page (LocalPageHead); at normal text it is pinned here.
+        val header: @Composable () -> Unit = {
+            Column {
+                if (currentScreen is Screen.Setup) {
+                    TopBar(brandOnly = true)
+                } else {
+                    TopBar(
+                        online = online,
+                        syncWords = syncChipWords(
+                            privateData.consent?.syncOn == true, account is SignInState.SignedIn, core.waitingCount,
+                        ),
+                        syncIcon = syncChipIcon(
+                            privateData.consent?.syncOn == true, account is SignInState.SignedIn, ws.unsynced.size,
+                        ),
+                        onOpenLedger = { nav.to(Screen.LedgerScreen) },
+                    )
+                    val gateNow by core.gate.state.collectAsState()
+                    ModelBar(gateNow)
+                }
+            }
         }
+        val hasHead = currentScreen !is Screen.Tour
+        val headInPage = hasHead && largeText()
+        if (hasHead && !headInPage) header()
 
         Box(
             modifier = Modifier
@@ -87,6 +96,7 @@ private fun ShellContent(
                 // The gap keeps content off the tab bar; a pinned step takes the tab bar's place and sits on the edge.
                 .padding(bottom = if (currentScreen.tab() != null && !LocalHead.current.hasBottom) Tokens.gap else 0.dp),
         ) {
+            CompositionLocalProvider(LocalPageHead provides if (headInPage) header else null) {
             when (currentScreen) {
                 is Screen.Tour -> TourScreen(core = core, nav = nav)
                 is Screen.Setup -> SetupScreen(core = core, nav = nav)
@@ -117,6 +127,7 @@ private fun ShellContent(
                 is Screen.Register -> RegisterScreen(core, nav, currentScreen.reviewOnly)
                 Screen.Import -> ImportScreen(core, nav)
                 Screen.History -> HistoryScreen(core, nav)
+            }
             }
         }
 

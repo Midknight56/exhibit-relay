@@ -17,6 +17,9 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.midknightltd.exhibitrelay.debug.DebugWorld
+import com.midknightltd.exhibitrelay.debug.FakeDeviceControl
+import com.midknightltd.hybridkit.fake.FakeWorld
+import com.midknightltd.hybridkit.gate.DeviceStatus
 import com.midknightltd.exhibitrelay.logic.TestShared
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,13 +62,14 @@ class KeyboardRoomTest {
     private fun mainWindow() = rule.onAllNodes(isRoot()).onFirst()
 
     /** A keyboard as Android reports it: an ime inset over the bottom of the window. Returns the top of the keyboard. */
-    private fun keyboard(): Float {
+    private fun keyboard(statusDp: Int = 0): Float {
         val high = mainWindow().fetchSemanticsNode().size.height
         val px = (high * 0.42f).toInt()
         rule.runOnUiThread {
             val insets = WindowInsetsCompat.Builder()
                 .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, px))
                 .setVisible(WindowInsetsCompat.Type.ime(), true)
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, (statusDp * rule.density.density).toInt(), 0, 0))
                 .build()
             ViewCompat.dispatchApplyWindowInsets(rule.activity.findViewById<ViewGroup>(android.R.id.content), insets)
         }
@@ -87,9 +91,15 @@ class KeyboardRoomTest {
         assertTrue(rule.onNodeWithTag("probe").fetchSemanticsNode().boundsInRoot.bottom <= top + 1f)
     }
 
-    @Test fun theNewNumberFieldAndSaveStayAboveTheKeyboard() {
-        val core = DebugWorld(scope).core
-        runBlocking { core.start() }
+    @Test fun theNewNumberFieldAndSaveStayAboveTheKeyboard() = newNumber(downloading = false)
+
+    // The tallest top there is: the phone's status bar and the model download bar under the header.
+    @Test fun theyStillDoWithTheStatusBarAndTheModelDownloadBar() = newNumber(downloading = true)
+
+    private fun newNumber(downloading: Boolean) {
+        val core = DebugWorld(scope, device = FakeDeviceControl(if (downloading) DeviceStatus.DOWNLOADING else DeviceStatus.UNAVAILABLE),
+            world = FakeWorld(deviceAvailable = false, online = false), online = false).core
+        runBlocking { core.start(); if (downloading) core.gate.refresh() }
         Seed.workspace(core)
         core.seedBoardRecord("2026.14.3", "Brass ship compass")
         core.seedBoardRecord("2026-014-03", "Compass in a wooden box")
@@ -99,11 +109,12 @@ class KeyboardRoomTest {
         val field = rule.onNode(hasSetTextAction() and hasContentDescription(S("duplicates.new_number")))
         field.performScrollTo().performClick()
         field.performTextReplacement("2026.14.4")
-        val top = keyboard()
+        val top = keyboard(if (downloading) 24 else 0)
         // A phone brings the field with focus into view.
         field.performScrollTo()
         rule.waitForIdle()
-        picture("er-keyboard-duplicates")
+        picture(if (downloading) "er-keyboard-duplicates-downloading" else "er-keyboard-duplicates")
+        rule.onAllNodesWithTag("model-bar", useUnmergedTree = true).assertCountEquals(if (downloading) 1 else 0)
         val dp = rule.density.density
         val node = field.fetchSemanticsNode()
         val seen = node.boundsInRoot

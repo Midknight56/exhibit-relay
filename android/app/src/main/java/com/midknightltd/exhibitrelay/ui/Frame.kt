@@ -3,6 +3,7 @@ package com.midknightltd.exhibitrelay.ui
 // The frame shared by every app (redesign of 24 Nov 2026): icons, the status chips, the two-row header (Back or the
 // app name with the chips, then the screen's large title), the tab bar with icons, the pinned bar of a task screen,
 // and list rows. Words come from strings; nothing here changes what a screen does, only where things sit.
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -335,28 +336,36 @@ fun ScreenFrame(
             .fillMaxSize()
             .background(Tokens.p.background)
     ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Tokens.edge)
-                .padding(top = 4.dp, bottom = Tokens.edge),
-            verticalArrangement = Arrangement.spacedBy(Tokens.gap)
-        ) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                itemVerticalAlignment = Alignment.CenterVertically,
+        Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            LocalPageHead.current?.invoke()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Tokens.edge)
+                    .padding(top = 4.dp, bottom = Tokens.edge),
+                verticalArrangement = Arrangement.spacedBy(Tokens.gap)
             ) {
-                FitTitle(title)
-                if (actionText != null && onAction != null) QuietButton(text = actionText, onClick = onAction)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FitTitle(title)
+                    if (actionText != null && onAction != null) QuietButton(text = actionText, onClick = onAction)
+                }
+                content()
             }
-            content()
         }
         if (bottom != null) BottomAction(content = bottom)
     }
 }
+
+/**
+ * The app's header when it belongs to the page: at a large text size it scrolls with the page. Pinned, with the model
+ * download bar and a keyboard up, it left a 320 x 568 phone no room for the field being typed in. Null: the header is
+ * pinned above the page.
+ */
+val LocalPageHead = compositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /**
  * The screen title. It never breaks inside a word: when its longest word is wider than the screen (a long word at

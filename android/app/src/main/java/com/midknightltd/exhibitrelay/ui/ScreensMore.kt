@@ -116,12 +116,10 @@ fun ScreensMore(
         if (core.openOlderWorkspace(name)) { ready = null; picked = null; open = null; olderTick++; onOpenHome() }
     }
 
+    Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("more-screen")) {
+        LocalPageHead.current?.invoke()
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .testTag("more-screen"),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(text = S("tab.more"), style = AppType.title, color = AppTheme.pal.text)
@@ -336,6 +334,7 @@ fun ScreensMore(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
+    }
     }
 }
 
