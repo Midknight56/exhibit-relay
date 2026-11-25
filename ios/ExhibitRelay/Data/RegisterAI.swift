@@ -6,24 +6,6 @@ import Synchronization
 import HybridKitTesting
 #endif
 
-nonisolated enum RegisterFeature: String, CaseIterable, Sendable {
-  case picture = "f1_card_text"
-  case fields = "f2_fields"
-  case description = "f4_description"
-  case pairs = "f5_pairs"
-
-  var mode: InferenceMode {
-    switch self {
-    case .picture: .onlyOnDevice
-    case .fields: .preferOnDevice
-    case .description: .preferInCloud
-    case .pairs: .onlyInCloud
-    }
-  }
-
-  var label: String { "up.feature_\(rawValue)" }
-}
-
 nonisolated struct PairCandidate: Decodable, Equatable, Sendable {
   let a: String
   let b: String
@@ -70,13 +52,13 @@ nonisolated struct RegisterAI: Sendable {
     schemas.isValid(answer, schema: "ai/\(feature.rawValue).schema.json")
   }
 
-  func instructions(_ feature: RegisterFeature, deviceDraft: Bool = false) -> String {
-    if deviceDraft { return "Reply with a JSON object with one draft sentence using only these fields." }  // words-ok: model instruction or log reason, never on screen
+  func instructions(_ feature: RegisterFeature, approved: Bool) -> String {
+    if feature == .description, !approved { return "Write one draft sentence using only these fields." }  // words-ok: model instruction or log reason, never on screen
     let prompt = prompts[feature, default: ""]
       .replacingOccurrences(of: "{transcript}", with: "")
       .replacingOccurrences(of: "{fields}", with: "the approved input fields")  // words-ok: model instruction or log reason, never on screen
       .replacingOccurrences(of: "{records}", with: "")
-    return "Reply with a JSON object only.\n" + prompt  // words-ok: model instruction or log reason, never on screen
+    return approved ? "Reply with a JSON object only.\n" + prompt : prompt  // words-ok: model instruction or log reason, never on screen
   }
 
   func batch(from text: String) -> [BatchRecord]? {
@@ -105,13 +87,14 @@ extension AppModel {
     // Device reads are pinned for privacy. A later cloud attempt gets its own preview and approval.
     let mode: InferenceMode
     switch feature {
-    case .picture, .pairs: mode = feature.mode
-    case .fields: mode = approved ? .onlyInCloud : feature.mode
+    case .picture: mode = .onlyOnDevice
+    case .pairs: mode = .onlyInCloud
+    case .fields: mode = approved ? .onlyInCloud : .onlyOnDevice
     case .description: mode = approved ? .preferInCloud : .onlyOnDevice
     }
     let names = models ?? config.modelList(feature == .fields ? ModelLists.lightKey : ModelLists.heavyKey)
     return FeatureSpec(id: feature.rawValue, mode: mode, cloudModels: approved ? names : [],
-                       instructions: registerAI.instructions(feature, deviceDraft: feature == .description && !approved),
+                       instructions: registerAI.instructions(feature, approved: approved),
                        deviceAnswerTokens: feature == .description ? 180 : nil,
                        deviceAfterCloud: false)
   }
@@ -147,12 +130,14 @@ extension AppModel {
   /// iOS picture capture has a device text recognition step. The kit's iOS model can only take text.
   func readCardPicture(_ recognizedText: String) async -> String? {
     guard canEditRegister, !recognizedText.isEmpty else { return nil }
+    let feature = RegisterFeature.picture
     let rules = registerAI
-    let result = await ai.router.run(spec(.picture), prompt: recognizedText) { text in
-      if let json = try? LogicJSON(json: text), rules.checks.checkF1(json) != .null { return .pass }
+    let result = await feature.read(using: ai.router, spec: spec(feature), prompt: recognizedText,
+                                    generating: CardTextAnswer.self) { json in
+      if let json, rules.checks.checkF1(json) != .null { return .pass }
       return .fail(rule: "Return nonempty card text in the text field.")  // words-ok: model instruction or log reason, never on screen
     }
-    let read = result.answer.flatMap { try? LogicJSON(json: $0.value) }
+    let read = result.json
       .flatMap { rules.checks.checkF1($0)["proposal"]?["text"]?.text }
     log("card_read", ["side": .word("device"), "outcome": .word(read == nil ? "refused" : "read")])
     return read
@@ -198,8 +183,9 @@ extension AppModel {
 
     let side: Side = request == nil ? .device : .cloud
     let partial = Mutex<FieldProposal?>(nil)
-    let result = await ai.router.run(spec(.fields, approved: request != nil), prompt: prompt) { text in
-      guard let json = try? LogicJSON(json: text),
+    let result = await feature.read(using: ai.router, spec: spec(feature, approved: request != nil), prompt: prompt,
+                                    generating: CardFieldsAnswer.self) { json in
+      guard let json,
             let proposal = rules.fieldProposal(json, transcript: clean, side: side, model: nil) else {
         partial.withLock { $0 = nil }
         return .fail(rule: "Return all five fields with value and quote, and donor_present.")  // words-ok: model instruction or log reason, never on screen
@@ -211,9 +197,9 @@ extension AppModel {
       return .pass
     }
     guard canEditRegister, self.card(id) == card else { return nil }
-    log("card_read", ["side": .word(side.rawValue), "outcome": .word(result.answer == nil ? "refused" : "read")])
-    if let answer = result.answer, let json = try? LogicJSON(json: answer.value) {
-      return rules.fieldProposal(json, transcript: clean, side: side, model: answer.modelName)
+    log("card_read", ["side": .word(side.rawValue), "outcome": .word(result.json == nil ? "refused" : "read")])
+    if let json = result.json {
+      return rules.fieldProposal(json, transcript: clean, side: side, model: result.model)
     }
     // Only checked fields are kept when the second answer still contains a refused value.
     return result.failure == .badOutput ? partial.withLock { $0 } : nil
@@ -266,8 +252,9 @@ extension AppModel {
       return false
     }
     let rules = registerAI
-    let result = await ai.router.run(spec(.description, approved: request != nil), prompt: prompt) { text in
-      guard let json = try? LogicJSON(json: text), rules.checks.checkF4(json, fields: fields)["draft"] != nil else {
+    let result = await feature.read(using: ai.router, spec: spec(feature, approved: request != nil), prompt: prompt,
+                                    generating: DescriptionAnswer.self) { json in
+      guard let json, rules.checks.checkF4(json, fields: fields)["draft"] != nil else {
         return .fail(rule: "Use only facts, dates, names and numbers from the approved fields.")  // words-ok: model instruction or log reason, never on screen
       }
       return .pass
@@ -275,7 +262,7 @@ extension AppModel {
     if request != nil, let failure = result.failure, [.offline, .cloudOff, .rateLimited].contains(failure) {
       return await draftDescription(id)
     }
-    let draft = result.answer.flatMap { try? LogicJSON(json: $0.value) }
+    let draft = result.json
       .flatMap { rules.checks.checkF4($0, fields: fields)["draft"]?.text }
     guard canEditRegister, savedObject(id) == object else { return false }
     let saved = draft.map { commit([("description_draft", id, $0)]) } ?? false
@@ -324,13 +311,13 @@ extension AppModel {
           registerSendBlock(job.feature, text: job.payload) == nil,
           let batch = rules.batch(from: job.payload) else { throw HybridError(.cloudOff) }
     let result = await ai.router.run(spec(.pairs, approved: true, models: [model]), prompt: job.payload) { text in
-      guard let json = try? LogicJSON(json: text), rules.schema(.pairs, accepts: json),
+      guard let json = feature.answerJSON(text), rules.schema(.pairs, accepts: json),
             rules.checks.checkF5(json, batch: batch)["pairs"]?.array?.count == json["pairs"]?.array?.count else {
         return .fail(rule: "Use existing record IDs and exact quotes from both records.")  // words-ok: model instruction or log reason, never on screen
       }
       return .pass
     }
-    guard let answer = result.answer, let json = try? LogicJSON(json: answer.value) else {
+    guard let answer = result.answer, let json = feature.answerJSON(answer.value) else {
       throw HybridError(result.failure ?? .badOutput)
     }
     return try rules.checks.checkF5(json, batch: batch).canonicalJSON()
