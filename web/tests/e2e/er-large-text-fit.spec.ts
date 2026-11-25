@@ -74,27 +74,49 @@ test('at 320 px with large text a record number shows whole in its tag', async (
   expect(m.textRight, JSON.stringify(m)).toBeLessThanOrEqual(Math.min(m.paperRight, m.screen) - 1);
 });
 
-test('at 320 px with large text the cloud model names show whole', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto('/?fake=1&seed=workspace#/more');
-  const models = page.locator('.model-list');
-  await expect(models).toBeVisible();
-  await bigText(page);
-  // A name's own span has no size of its own in the styles, so it follows the list, as with a phone's large text.
-  await models.evaluate((el) => {
-    el.querySelectorAll<HTMLElement>('.whole-word').forEach((w) => w.style.removeProperty('font-size'));
-    window.dispatchEvent(new Event('resize'));
+for (const width of [320, 390]) {
+  test(`at ${width} px with large text each cloud model name has its own line, at full size, broken only after a hyphen`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/?fake=1&seed=workspace#/more');
+    const models = page.locator('.model-list');
+    await expect(models).toBeVisible();
+    const normal = await models.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    await bigText(page);
+    // A name's own span has no size of its own in the styles, so it follows the list, as with a phone's large text.
+    await models.evaluate((el) => {
+      el.querySelectorAll<HTMLElement>(':scope > *').forEach((w) => w.style.removeProperty('font-size'));
+      window.dispatchEvent(new Event('resize'));
+    });
+    await page.waitForTimeout(200);
+    const hidden = await models.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const card = el.closest('.card')!.getBoundingClientRect();
+      return Math.max(el.scrollWidth - el.clientWidth, Math.round(range.getBoundingClientRect().right - card.right));
+    });
+    expect(hidden, 'px of the model names out of sight').toBeLessThanOrEqual(1);
+    const names = await models.evaluate((el) => [...el.querySelectorAll<HTMLElement>(':scope > *')].map((w) => {
+      // The lines of the letters, not of the name's box: a name in a box of its own can break inside it.
+      const text = w.textContent ?? '';
+      const node = [...w.childNodes].find((n) => n.nodeType === Node.TEXT_NODE) as Text | undefined;
+      const tops: number[] = [];
+      const breaks: string[] = [];
+      if (node) for (let i = 0; i < node.data.length; i++) {
+        const range = document.createRange();
+        range.setStart(node, i); range.setEnd(node, i + 1);
+        const r = [...range.getClientRects()].find((rect) => rect.width > 0);
+        if (!r) continue;
+        if (tops.length && Math.abs(r.top - tops.at(-1)!) > 1) breaks.push(node.data[i - 1] ?? '');
+        tops.push(r.top);
+      }
+      return { text, size: parseFloat(getComputedStyle(w).fontSize), first: tops[0] ?? 0, last: tops.at(-1) ?? 0, breaks };
+    }));
+    expect(names.length, 'model names shown').toBeGreaterThan(0);
+    // 200% text is 200%: a name drawn smaller than the text set for it is not large text (WCAG 1.4.4).
+    expect(names.filter((n) => n.size < normal * 2 - 0.5).map((n) => `${n.text} at ${n.size} px`), `names under ${normal * 2} px`).toEqual([]);
+    expect(names.filter((n) => n.breaks.some((c) => c !== '-')).map((n) => n.text), 'names broken other than after a hyphen').toEqual([]);
+    expect(names.filter((n, i) => i > 0 && n.first <= names[i - 1]!.last + 1).map((n) => n.text), 'names sharing a line with the one before').toEqual([]);
+    await models.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await models.locator('xpath=ancestor::*[contains(@class, "card")][1]').screenshot({ path: `test-results/large-text-fit/models-${width}.png` });
   });
-  await page.waitForTimeout(200);
-  const hidden = await models.evaluate((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const card = el.closest('.card')!.getBoundingClientRect();
-    return Math.max(el.scrollWidth - el.clientWidth, Math.round(range.getBoundingClientRect().right - card.right));
-  });
-  expect(hidden, 'px of the model names out of sight').toBeLessThanOrEqual(1);
-  // And no name is broken in two.
-  expect(await models.evaluate((el) => [...el.querySelectorAll('.whole-word')]
-    .filter((w) => new Set([...w.getClientRects()].map((r) => Math.round(r.top))).size > 1).map((w) => w.textContent))).toEqual([]);
-  await expect(models.locator('.whole-word')).not.toHaveCount(0);
-});
+}
