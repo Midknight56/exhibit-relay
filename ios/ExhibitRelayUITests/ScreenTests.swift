@@ -204,6 +204,18 @@ final class ScreenTests: XCTestCase {
     shot("shell-header-long-name")
   }
 
+  /// The setup button says Start, as the spec (S02), the web and the judges' steps do; not "Start my workspace".
+  func testTheSetupButtonSaysStart() {
+    let app = launch("-offline")
+    let skip = app.buttons["Skip"]
+    if skip.waitForExistence(timeout: 5) { skip.tap() }
+    let start = app.buttons["setup.start"]
+    XCTAssertTrue(start.waitForExistence(timeout: 5))
+    shot("setup-start")
+    XCTAssertEqual(start.label, "Start")
+    XCTAssertFalse(app.staticTexts["Start my workspace"].exists)
+  }
+
   func testTheSetupErrorIsPlainTextUnderTheField() {
     let app = launch("-offline")
     let skip = app.buttons["Skip"]
@@ -239,6 +251,10 @@ final class ScreenTests: XCTestCase {
     attachment.name = name
     attachment.lifetime = .keepAlways
     add(attachment)
+    // PICS (TEST_RUNNER_PICS on xcodebuild) names a folder on the Mac for the receipt pictures.
+    if let dir = ProcessInfo.processInfo.environment["PICS"] {
+      try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appending(path: "\(name).png"))
+    }
   }
 
   private func launch(_ flags: String...) -> XCUIApplication {

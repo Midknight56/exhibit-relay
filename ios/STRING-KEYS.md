@@ -20,7 +20,6 @@ New keys and workspace wording for the shared string table. The iOS bundle suppl
 | `setup.name_required` | Enter a workspace name. |
 | `setup.name_too_long` | Use 120 characters or fewer. |
 | `setup.save_failed` | The workspace could not be saved. Try again. |
-| `setup.start` | Start my workspace |
 | `more.link_blocked` | Your browser closed the Google window. Allow popups for this site, then try again. |
 | `more.collision` | This Google account already has a workspace. |
 | `more.collision_row` | {n} records, saved {date} |
