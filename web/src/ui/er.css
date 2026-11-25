@@ -96,3 +96,6 @@ button.list-row:disabled { background: var(--raised); color: var(--second-on-rai
 .sheet-head { gap: var(--gap); }
 /* A label in a card is as wide as its words. */
 .card > .chip { align-self: flex-start; }
+/* The keyboard hint shows where a keyboard is likely: a mouse or pad that hovers and points finely. */
+.key-hint { display: none; }
+@media (hover: hover) and (pointer: fine) { .key-hint { display: block; } }

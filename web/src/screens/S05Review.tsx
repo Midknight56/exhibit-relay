@@ -241,7 +241,7 @@ function ReviewCard({ card, object, previous, next }: {
               {busy && running.current && <Reading word="capture.reading" />}
               {failed && <p role="status">{t('reason.fields_refused')}</p>}
               {proposal && <SourceChip source={proposal.side ?? 'unknown'} />}
-              <p class="small">{t('card_review.key_tab')} {t('card_review.key_enter')}</p>
+              <p class="small key-hint">{t('card_review.key_tab')} {t('card_review.key_enter')}</p>
             </>}
             {cardFields.map((field) => {
               const entry = shown[field];
