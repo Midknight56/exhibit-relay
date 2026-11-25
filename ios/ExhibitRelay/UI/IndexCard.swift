@@ -21,7 +21,9 @@ struct IndexCard: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(RoundedRectangle(cornerRadius: T.radius.tile).fill(T.p.tagPaper))
     .shadow(color: T.p.tagInk.opacity(0.25), radius: 0, x: 0, y: 1)
-    .accessibilityElement(children: .contain)
+    // The card reads as one block of words ("2026.14.3. Brass ship compass. ..."), not a bare number on its own.
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(lines.map { String($0.words.characters) }.joined(separator: ". "))
     .accessibilityIdentifier("card_review.index_card")
   }
 

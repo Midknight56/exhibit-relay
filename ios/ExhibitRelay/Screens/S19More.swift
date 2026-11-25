@@ -189,9 +189,10 @@ struct StatusSheet: View {
 
   var body: some View {
     ScreenFrame(title: S.t("chip.status"), close: { nav.close() }) {
-      HStack(spacing: T.gap) {
-        ChipView(text: app.signalWords, kind: app.online ? .plain : .waiting, icon: app.online ? "wifi" : "wifi.slash")
-        StatusChips.sync(app)
+      // Both chips on one line; one under the other when they do not fit.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: T.gap) { StatusChips.signal(app); StatusChips.sync(app) }
+        VStack(alignment: .leading, spacing: T.space.none) { StatusChips.signal(app); StatusChips.sync(app) }
       }
       Text(S.t(app.online ? "more.signal_on" : "more.signal_off")).font(T.body).foregroundStyle(T.p.text)
       Button(S.t("more.ledger")) { nav.sheet = .ledger }.buttonStyle(.sandbag)

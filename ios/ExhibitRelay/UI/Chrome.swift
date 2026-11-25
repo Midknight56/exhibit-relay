@@ -149,9 +149,12 @@ struct Header<Lead: View>: View {
       Text(title).font(T.title).foregroundStyle(T.p.text).accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier(titleId ?? title)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.top, T.space.hair)
         .padding(.bottom, T.gap)
     }
+    // The header keeps its whole height: at the largest text the scrolling part under it gives way, not the header.
+    .fixedSize(horizontal: false, vertical: true)
     .padding(.horizontal, T.edge)
   }
 

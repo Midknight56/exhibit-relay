@@ -5,6 +5,7 @@ import SwiftUI
 struct LedgerScreen: View {
   @Environment(AppModel.self) private var app
   @Environment(Nav.self) private var nav
+  @Environment(\.dynamicTypeSize) private var textSize
 
   var body: some View {
     ScreenFrame(title: S.t("ledger.title"), close: { nav.close() }, closeLabel: S.t("common.back")) {
@@ -14,11 +15,15 @@ struct LedgerScreen: View {
         CardBox {
           VStack(alignment: .leading, spacing: T.space.snug) {
             Text(name).font(T.bodyBold).foregroundStyle(T.p.text)
-            HStack(alignment: .top, spacing: T.space.tight) {
-              cell(c.device, S.t("ledger.device"))
-              cell(c.cloud, S.t("ledger.cloud"))
-              cell(c.waiting, S.t("ledger.waiting"))
-              cell(c.rejected, S.t("ledger.rejected"))
+            // Four counts side by side; at the largest text one under another, so no label breaks inside a word.
+            let rows = textSize.isAccessibilitySize
+            let layout = rows ? AnyLayout(VStackLayout(alignment: .leading, spacing: T.space.snug))
+                              : AnyLayout(HStackLayout(alignment: .top, spacing: T.space.tight))
+            layout {
+              cell(c.device, S.t("ledger.device"), row: rows)
+              cell(c.cloud, S.t("ledger.cloud"), row: rows)
+              cell(c.waiting, S.t("ledger.waiting"), row: rows)
+              cell(c.rejected, S.t("ledger.rejected"), row: rows)
             }
           }
         }
@@ -37,12 +42,15 @@ struct LedgerScreen: View {
     RegisterFeature(rawValue: id).map { S.t($0.label) } ?? S.t("ledger.task")
   }
 
-  private func cell(_ n: Int, _ label: String) -> some View {
-    VStack(spacing: T.space.hair) {
+  private func cell(_ n: Int, _ label: String, row: Bool = false) -> some View {
+    let layout = row ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: T.gap))
+                     : AnyLayout(VStackLayout(spacing: T.space.hair))
+    return layout {
       Text(String(n)).font(T.moneyTotal).foregroundStyle(T.p.text)
-      Text(label).font(T.small).foregroundStyle(T.p.secondText).multilineTextAlignment(.center).minimumScaleFactor(0.8)
+      Text(label).font(T.small).foregroundStyle(T.p.secondText).multilineTextAlignment(row ? .leading : .center)
+        .minimumScaleFactor(row ? 1 : 0.8)
     }
-    .frame(maxWidth: .infinity)
+    .frame(maxWidth: .infinity, alignment: row ? .leading : .center)
   }
 
   /// Why Try now is greyed: no signal, or the cloud asked for a wait that is not over.

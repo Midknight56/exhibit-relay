@@ -101,7 +101,10 @@ struct CardReviewScreen: View {
           .accessibilityIdentifier("card_review.picture_box")
       } else {
         // No picture: a dashed box with its icon and the words.
-        Label { Text(S.t("card_review.no_picture")).font(T.small) } icon: { SymbolIcon(T.icon.image) }
+        HStack(alignment: .top, spacing: T.space.cozy) {
+          SymbolIcon(T.icon.image)
+          Text(S.t("card_review.no_picture")).font(T.small).fixedSize(horizontal: false, vertical: true)
+        }
           .foregroundStyle(T.p.secondText)
           .padding(T.gap)
           .frame(maxWidth: .infinity, alignment: .leading)

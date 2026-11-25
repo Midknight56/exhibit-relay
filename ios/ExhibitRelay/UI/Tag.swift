@@ -60,7 +60,7 @@ struct TagView: View {
       }
     }
     .accessibilityElement(children: .combine)
-    .accessibilityLabel([S.t("object.number_tag", ["number": number]), name].compactMap { $0 }.joined(separator: ", "))
+    .accessibilityLabel([S.t("field.number"), S.t("object.number_tag", ["number": number]), name].compactMap { $0 }.joined(separator: ", "))
   }
 
   /// The string from the tag above to this ring's centre; the ring covers its end.

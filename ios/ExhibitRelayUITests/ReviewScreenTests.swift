@@ -52,6 +52,7 @@ final class ReviewScreenTests: XCTestCase {
     let app = launch()
     let card = app.descendants(matching: .any)["card_review.index_card"]
     XCTAssertTrue(card.exists)
-    XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Ada Moreau'")).firstMatch.exists, "no donor line")
+    // The card reads as one block of words, with the donor line among them.
+    XCTAssertTrue(card.label.contains("Ada Moreau"), "no donor line in the card text: \(card.label)")
   }
 }

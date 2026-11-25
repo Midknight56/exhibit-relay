@@ -139,3 +139,30 @@ files. The board has no tab screen header, so the tile is the only place the mar
 Two small points from the board, made on this branch: "Fields" is the serif heading, and the Register puts Import,
 Locations and History above Filter (`RegisterLayoutTests`, red first).
 
+### Large text walk (branch ios2-er-walk)
+
+`AccessibilityWalkTests` walks every tab and 21 screens at the largest accessibility text size in dark mode, on the iPhone
+SE size simulator and on the iPhone 17 size one. It checks cut text, texts over each other, a word broken across lines,
+anything running off the side of the screen, buttons under 44 points, controls with no name, and buttons that no swipe
+reaches. It opens the `boardData` scenario so the new Review, Duplicates, Object and Register screens have their data.
+
+| Picture (before left, after right) | What the walk found |
+| --- | --- |
+| ios-walk-S06.png | Object record: the header rows touched and overlapped. The header now keeps its whole height |
+| ios-walk-S22.png | Ledger: the count labels broke inside words ("devi ce"). At the largest text the counts sit in a column |
+| ios-walk-status.png | Status sheet: the chips and words ran off both sides of the screen, and `wifi.slash` (an Apple symbol the icon font does not have) stopped the debug app. It uses the kit's signal chip and the chips stack |
+| ios-walk-S21.png | What goes up: the Model and Sync switch had no name |
+| ios-walk-S05.png | Review: the dashed picture box wraps its words whole |
+
+Also fixed: a tag read as a bare number (it reads "Number, 2025.3.1"), a History row read as a bare number (the name and
+its value read together), and the Review card's text, which is read as one block. `IconNamesTests` (red first) checks
+every icon name in the code against the icon font and that no screen asks for an Apple symbol.
+
+Test blind spots fixed: the buttons under a full screen cover (Home's) were counted as unreachable; the walk now looks at
+the sheet alone (`sheet.host`). Nothing running off the side of the screen is a new check. A combined element and its own
+child text are not judged as overlapping (1.5 points of slack).
+
+One named skip: two texts both inside the Review card (`card_review.index_card`). Selectable text keeps UIKit's insets in its
+accessibility frame, so two lines overlap by 15 points there, while on screen the lines are apart and every letter is
+whole (ios-walk-S05.png).
+

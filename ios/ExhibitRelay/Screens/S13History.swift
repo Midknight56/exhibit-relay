@@ -56,6 +56,8 @@ struct RegisterHistoryScreen: View {
       Text(S.t(key)).font(T.smallBold).foregroundStyle(T.p.secondText)
       Text(value).font(T.body).foregroundStyle(T.p.text)
     }
+    // The name and its value read together ("Record, 2025.3.1"), so a bare number is never read alone.
+    .accessibilityElement(children: .combine)
   }
 
   private func action(_ code: String) -> String {
