@@ -35,7 +35,7 @@ internal fun Core.registerRegisterFeatures() {
     router.register(Feature(F4, Mode.PREFER_IN_CLOUD, heavy, cloudTimeoutMs = 120_000,
         answerSchema = answerShape(F4), deviceAnswerTokens = 256))
     router.register(Feature(F5, Mode.ONLY_IN_CLOUD, heavy, cloudTimeoutMs = 120_000, answerSchema = answerShape(F5)))
-    whatGoesUp.canRememberFor = { it !in setOf(F2, F4, F5) }
+    whatGoesUp.canRememberFor = { false }
 }
 
 internal suspend fun Core.resumeRegisterQueue() {

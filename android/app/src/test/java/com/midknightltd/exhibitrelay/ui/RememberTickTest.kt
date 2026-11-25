@@ -1,11 +1,15 @@
 package com.midknightltd.exhibitrelay.ui
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.midknightltd.exhibitrelay.data.Core
 import com.midknightltd.exhibitrelay.data.F1
 import com.midknightltd.exhibitrelay.data.F2
+import com.midknightltd.exhibitrelay.data.F4
+import com.midknightltd.exhibitrelay.data.F5
+import com.midknightltd.exhibitrelay.data.MODEL_TEST
 import com.midknightltd.exhibitrelay.data.answerEligibility
 import com.midknightltd.exhibitrelay.data.setCloudHelp
 import com.midknightltd.exhibitrelay.debug.DebugWorld
@@ -18,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -26,6 +31,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 @RunWith(RobolectricTestRunner::class)
@@ -39,31 +45,25 @@ class RememberTickTest {
     @After fun tearDown() = scope.cancel()
     @Before fun setUp() = TestShared.install()
 
-    @Test fun fieldsTextDoesNotShowTheRememberTickOrGrantAStandingYes() {
-        val world = DebugWorld(scope)
-        runBlocking { world.core.start() }
-        world.core.answerEligibility(true, "US")
-        world.core.setCloudHelp(true)
-        val answer = CompletableDeferred<Decision>()
-        world.core.sheetFlow.value = Core.SheetRequest(Payload(F2, "Field text"), answer)
-        rule.setContent { ProvideAppPalette { UpSheetHost(world.core) } }
+    @Test fun noFeatureShowsTheRememberTickOrGrantsAStandingYes() {
+        val core = DebugWorld(scope).core
+        runBlocking { core.start() }
+        core.answerEligibility(true, "US")
+        core.setCloudHelp(true)
+        rule.setContent { ProvideAppPalette { UpSheetHost(core) } }
 
-        rule.onNodeWithTag("up-dont-ask").assertDoesNotExist()
-        CaptureKit.save(rule, "er-upsheet-find-fields-390")
-        rule.onNodeWithTag("up-send").performClick()
-
-        assertFalse(F2 in world.core.consent.textFeatures)
-    }
-
-    @Test fun cardTextShowsTheRememberTick() {
-        val world = DebugWorld(scope)
-        runBlocking { world.core.start() }
-        world.core.answerEligibility(true, "US")
-        world.core.setCloudHelp(true)
-        world.core.sheetFlow.value = Core.SheetRequest(Payload(F1, "Card text"), CompletableDeferred())
-        rule.setContent { ProvideAppPalette { UpSheetHost(world.core) } }
-
-        rule.onNodeWithTag("up-dont-ask").assertExists()
-        CaptureKit.save(rule, "er-upsheet-card-text-390")
+        for (feature in listOf(F1, F2, F4, F5, MODEL_TEST)) {
+            val answer = CompletableDeferred<Decision>()
+            rule.runOnIdle {
+                core.sheetFlow.value = Core.SheetRequest(Payload(feature, "Brass compass on shelf B2."), answer)
+            }
+            rule.onNodeWithTag("up-send").assertIsDisplayed()
+            if (feature == F1) CaptureKit.save(rule, "er-port-remember-tick")
+            rule.onNodeWithTag("up-dont-ask").assertDoesNotExist()
+            assertFalse(core.whatGoesUp.canRemember(feature), feature)
+            rule.onNodeWithTag("up-send").performClick()
+            assertEquals(Decision.SEND, runBlocking { withTimeout(5_000) { answer.await() } })
+            assertFalse(feature in core.consent.textFeatures, feature)
+        }
     }
 }
