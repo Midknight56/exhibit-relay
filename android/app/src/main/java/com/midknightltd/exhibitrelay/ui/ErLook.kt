@@ -253,7 +253,10 @@ internal fun LedgerRow(
         Text(name, style = Type.bodyBold, modifier = Modifier.padding(start = TagNumberX))
         for ((label, value) in details) {
             Box(Modifier.padding(start = TagNumberX)) {
-                AdaptiveTableRow(label, value, valueStyle = Type.small, labelStyle = Type.smallBold)
+                AdaptiveTableRow(
+                    label, value, valueStyle = Type.small, valueColor = Tokens.p.secondText,
+                    labelStyle = Type.smallBold, labelColor = Tokens.p.secondText, between = 6.dp,
+                )
             }
         }
     }

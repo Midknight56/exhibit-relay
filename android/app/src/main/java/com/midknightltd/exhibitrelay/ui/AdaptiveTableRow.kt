@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 
 // The pieces a line may not be broken inside: a space ends one, and so does a hyphen that no digit follows, so
 // "name-2.5-quick-small" is "name-2.5-", "quick-" and "small".
@@ -31,8 +32,9 @@ internal fun AdaptiveTableRow(
     numeric: Boolean = false,
     stackedValueLabel: String? = null,
     labelStyle: TextStyle = AppType.bodyBold,
+    labelColor: Color = AppTheme.pal.text,
+    between: Dp = Tokens.gap,
 ) {
-    val labelColor = AppTheme.pal.text
     val measure = rememberTextMeasurer()
     val density = LocalDensity.current
     fun width(text: String, style: TextStyle) = measure.measure(text, style, softWrap = false).size.width
@@ -41,9 +43,9 @@ internal fun AdaptiveTableRow(
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val labelWidth = if (numeric) wordWidth(label, labelStyle) else width(label, labelStyle)
         val valueWidth = if (numeric) width(value, valueStyle) else wordWidth(value, valueStyle)
-        val gap = with(density) { Tokens.gap.roundToPx() }
+        val gap = with(density) { between.roundToPx() }
         if (labelWidth + gap + valueWidth <= constraints.maxWidth) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(between)) {
                 Text(label, Modifier.then(if (numeric) Modifier.weight(1f) else Modifier), color = labelColor, style = labelStyle)
                 Text(
                     withBreaks(value),
