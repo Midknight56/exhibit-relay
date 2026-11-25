@@ -94,6 +94,9 @@ struct RootView: View {
       SheetHost(sheet: sheet)
         // The cover is laid out outside the root frame, so the test width is set again here.
         .frame(maxWidth: testWidth)
+        // A walk reads this screen alone: what is under a full screen cover is not on the screen.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("sheet.host")
         .environment(app).environment(nav)
         .preferredColorScheme(T.p.hasDark ? nil : .light)
         .tint(T.p.accent)
