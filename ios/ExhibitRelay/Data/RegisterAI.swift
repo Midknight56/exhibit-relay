@@ -132,7 +132,7 @@ extension AppModel {
     guard canEditRegister, !recognizedText.isEmpty else { return nil }
     let feature = RegisterFeature.picture
     let rules = registerAI
-    let result = await feature.read(using: ai.router, spec: spec(feature), prompt: recognizedText,
+    let result = await feature.read(using: ai.router, spec: spec(.picture), prompt: recognizedText,
                                     generating: CardTextAnswer.self) { json in
       if let json, rules.checks.checkF1(json) != .null { return .pass }
       return .fail(rule: "Return nonempty card text in the text field.")  // words-ok: model instruction or log reason, never on screen
@@ -183,7 +183,7 @@ extension AppModel {
 
     let side: Side = request == nil ? .device : .cloud
     let partial = Mutex<FieldProposal?>(nil)
-    let result = await feature.read(using: ai.router, spec: spec(feature, approved: request != nil), prompt: prompt,
+    let result = await feature.read(using: ai.router, spec: spec(.fields, approved: request != nil), prompt: prompt,
                                     generating: CardFieldsAnswer.self) { json in
       guard let json,
             let proposal = rules.fieldProposal(json, transcript: clean, side: side, model: nil) else {
@@ -252,7 +252,7 @@ extension AppModel {
       return false
     }
     let rules = registerAI
-    let result = await feature.read(using: ai.router, spec: spec(feature, approved: request != nil), prompt: prompt,
+    let result = await feature.read(using: ai.router, spec: spec(.description, approved: request != nil), prompt: prompt,
                                     generating: DescriptionAnswer.self) { json in
       guard let json, rules.checks.checkF4(json, fields: fields)["draft"] != nil else {
         return .fail(rule: "Use only facts, dates, names and numbers from the approved fields.")  // words-ok: model instruction or log reason, never on screen
