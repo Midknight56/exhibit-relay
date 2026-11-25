@@ -1,13 +1,36 @@
+import UIKit
 import XCTest
 
-/// One real answer on the phone's own model, with no scripted answers. Run by hand on a cabled iPhone.
+/// On-device model proof for a connected iPhone or iPad.
 @MainActor
 final class PhoneProofTests: XCTestCase {
-  private func shot(_ app: XCUIApplication, _ name: String) {
-    let a = XCTAttachment(screenshot: app.screenshot())
-    a.name = name
-    a.lifetime = .keepAlways
-    add(a)
+  private func shot(_ app: XCUIApplication, _ name: String) throws {
+    let screenshot = XCUIScreen.main.screenshot()
+    let image = try XCTUnwrap(screenshot.image.cgImage, "Could not read the screen screenshot")
+    let scale = UIScreen.main.scale
+    let frame = app.windows.firstMatch.frame
+    let screen = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+    let crop = frame.applying(CGAffineTransform(scaleX: scale, y: scale)).integral.intersection(screen)
+
+    let attachment: XCTAttachment
+    if crop == screen {
+      attachment = XCTAttachment(screenshot: screenshot)
+    } else {
+      let window = try XCTUnwrap(image.cropping(to: crop), "Could not crop the screenshot to the app window")
+      attachment = XCTAttachment(image: UIImage(cgImage: window))
+    }
+    attachment.name = name
+    attachment.lifetime = .keepAlways
+    add(attachment)
+  }
+
+  private func useFakeModel() throws -> Bool {
+    // Set TEST_RUNNER_PHONE_FAKE=1 on xcodebuild to pass PHONE_FAKE to the test runner.
+    let useFakeModel = ProcessInfo.processInfo.environment["PHONE_FAKE"] == "1"
+    #if targetEnvironment(simulator)
+    try XCTSkipUnless(useFakeModel, "The real on-device model requires a physical device")
+    #endif
+    return useFakeModel
   }
 
   private func chip(_ app: XCUIApplication) -> XCUIElement {
@@ -28,11 +51,11 @@ final class PhoneProofTests: XCTestCase {
   }
 
   func testOneAnswerOnThisPhone() throws {
+    let useFakeModel = try useFakeModel()
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-fresh", "-offline", "-seed", "-screen", "S04"]
-    // PHONE_FAKE=1 (TEST_RUNNER_PHONE_FAKE on xcodebuild) checks the tap path on a simulator with scripted answers.
-    if ProcessInfo.processInfo.environment["PHONE_FAKE"] == "1" { app.launchArguments.append("-fakeModel") }
+    if useFakeModel { app.launchArguments.append("-fakeModel") }
     app.launch()
     if app.buttons["Skip"].waitForExistence(timeout: 4) { app.buttons["Skip"].tap() }
     tap(app, "capture.type")
@@ -40,21 +63,21 @@ final class PhoneProofTests: XCTestCase {
     tap(app, "capture.save")
     tap(app, "up.feature_f2_fields")
     let ok = chip(app).waitForExistence(timeout: 120)
-    shot(app, "P01-answer")
+    try shot(app, "P01-answer")
     XCTAssertTrue(ok, "no On this device chip: \(app.staticTexts.allElementsBoundByIndex.prefix(14).map(\.label))")
   }
 
   func testTryItOnThisPhone() throws {
+    let useFakeModel = try useFakeModel()
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-fresh", "-offline", "-seed", "-screen", "S20"]
-    // PHONE_FAKE=1 (TEST_RUNNER_PHONE_FAKE on xcodebuild) checks the tap path on a simulator with scripted answers.
-    if ProcessInfo.processInfo.environment["PHONE_FAKE"] == "1" { app.launchArguments.append("-fakeModel") }
+    if useFakeModel { app.launchArguments.append("-fakeModel") }
     app.launch()
     if app.buttons["Skip"].waitForExistence(timeout: 4) { app.buttons["Skip"].tap() }
     tap(app, "gate.try")
     let ok = chip(app).waitForExistence(timeout: 120)
-    shot(app, "P02-try-it")
+    try shot(app, "P02-try-it")
     XCTAssertTrue(ok, "no On this device chip: \(app.staticTexts.allElementsBoundByIndex.prefix(14).map(\.label))")
   }
 }
