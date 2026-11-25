@@ -70,7 +70,13 @@ class LinearWalkTest {
     private val sendSample = Payload(F2, "Brass compass in a wooden box\nShelf B2")
     private lateinit var core: Core
 
-    @Test fun lightWalk() = walk {
+    @Test fun lightWalk() = walk { allScreens() }
+
+    // The smallest phone height: the header and a pinned step must still leave room to scroll.
+    @Config(qualifiers = "w320dp-h568dp-xxhdpi", fontScale = 2f)
+    @Test fun smallPhoneWalk() = walk { allScreens() }
+
+    private fun CoroutineScope.allScreens() {
         mount(DebugWorld(this, signedIn = true, device = FakeDeviceControl(DeviceStatus.UNAVAILABLE)).core)
 
         visit("tour-1", Screen.Tour)
@@ -421,6 +427,15 @@ class LinearWalkTest {
         val tolerance = density * 0.5f
         val exposure = mutableMapOf<Int, Exposure>()
         val start = root(window)
+        // An area that scrolls must be at least a quarter of the screen tall, or its rows cannot be reached.
+        val screenDp = rule.activity.resources.configuration.screenHeightDp
+        for (area in nodes(start)) {
+            val axis = area.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) ?: continue
+            val tall = area.size.height / density
+            if (rule.runOnIdle { axis.maxValue() } > 0f && tall < screenDp / 4f) {
+                report(screen, "scroll area", "only ${tall.toInt()} dp tall on a $screenDp dp screen")
+            }
+        }
         val widthDp = if (window == null) 320 else (start.size.width / density).toInt()
         val scroll = nodes(start).firstOrNull {
             it.config.contains(SemanticsProperties.VerticalScrollAxisRange) && it.config.contains(SemanticsActions.ScrollBy)
