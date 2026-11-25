@@ -16,6 +16,7 @@ import com.midknightltd.hybridkit.preview.PersonalDataLeak
 import com.midknightltd.hybridkit.queue.CloudJob
 import com.midknightltd.hybridkit.queue.HandlerResult
 import com.midknightltd.hybridkit.queue.JobStatus
+import com.midknightltd.hybridkit.text.plainAnswer
 import java.security.MessageDigest
 import kotlinx.serialization.json.*
 
@@ -156,6 +157,13 @@ private fun Core.descriptionFields(id: String): ApprovedFields? {
     )
 }
 
+/** The model's draft as plain words, before it is checked, shown and saved. */
+private fun JsonElement.plainDraft(): JsonElement {
+    val row = this as? JsonObject ?: return this
+    val draft = row.stringValue("draft") ?: return this
+    return JsonObject(row + ("draft" to JsonPrimitive(plainAnswer(draft))))
+}
+
 internal data class DescriptionDraft(val text: String? = null, val reason: String? = null)
 
 internal suspend fun Core.draftRegisterDescription(id: String): DescriptionDraft {
@@ -173,7 +181,7 @@ internal suspend fun Core.draftRegisterDescription(id: String): DescriptionDraft
         onDevice(F4, payload.text).parseAnswer(Side.DEVICE)
     } else JsonNull
     if (!unchanged()) return DescriptionDraft(reason = "invalid_answer")
-    val checked = checkF4(answer, fields)
+    val checked = checkF4(answer.plainDraft(), fields)
     val text = checked.stringValue("draft")
     val donor = registerRecords().cards.mapNotNull { it.donor_text }.joinToString("\n")
     val safe = text?.takeIf { removeDonorLines(it, donor) == it && !containsDraftNumber(it) }

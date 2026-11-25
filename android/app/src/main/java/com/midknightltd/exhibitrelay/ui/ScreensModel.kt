@@ -26,6 +26,7 @@ import com.midknightltd.exhibitrelay.data.tryCloud
 import com.midknightltd.exhibitrelay.data.tryDevice
 import com.midknightltd.hybridkit.core.Side
 import com.midknightltd.hybridkit.gate.GateState
+import com.midknightltd.hybridkit.text.plainAnswer
 import kotlinx.coroutines.launch
 
 /** S20 On device model: the real gate state, Get the model, and a one sentence test on the device or the cloud. */
@@ -114,7 +115,7 @@ fun ScreensModel(
             when (val o = out) {
                 is TryOut.Answer -> CardBox(raised = true) {
                     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Tokens.inner)) {
-                        Text(text = o.text, style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("try-answer"))
+                        Text(text = plainAnswer(o.text), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("try-answer"))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.inner)) {
                             SourceChip(side = if (o.side == Side.CLOUD) "cloud" else "device")
                             Text(text = S("gate.took", "ms" to String.format(java.util.Locale.US, "%.1f s", o.ms / 1000.0)), style = AppType.small, color = AppTheme.pal.secondText)

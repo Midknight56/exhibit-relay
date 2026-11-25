@@ -7,6 +7,7 @@ import { go } from '../app/route';
 import { sourceSide } from '../ai/jobNote';
 import { ModelMissing } from '../ui/modelCard';
 import { ScreenHead } from '../ui/frame';
+import { plainAnswer } from '@kit';
 
 const WORDS: Record<string, string> = { no_api: 'gate.no_api', unavailable: 'gate.unavailable', downloadable: 'gate.downloadable', downloading: 'gate.downloading', available: 'gate.available', error: 'gate.error' };
 
@@ -62,7 +63,7 @@ export function ModelScreen() {
       {busy && <Reading />}
       {out && ('error' in out ? <p class="err" role="alert">{t(out.error === 'no_answer' ? 'gate.no_answer' : 'err.cloud_refused')}</p> : (
         <div class="card" data-try>
-          <p class="pre-line">{out.text}</p>
+          <p class="pre-line">{plainAnswer(out.text)}</p>
           <div class="row-line"><SourceChip source={out.side} /><span class="small">{t('gate.took', { ms: `${(out.ms / 1000).toFixed(1)} s` })}</span></div>
         </div>
       ))}

@@ -1,4 +1,4 @@
-import { classifyError, type CallInput, type FeatureSpec, type RunResult } from '@kit';
+import { classifyError, plainAnswer, type CallInput, type FeatureSpec, type RunResult } from '@kit';
 import { checkF1, checkF4, type ApprovedFields, type BatchRecord } from '@shared/logic/aiChecks';
 import { cloudBody } from '@shared/logic/cloudBody';
 import { removeDonorLines } from '@shared/logic/donorLines';
@@ -88,6 +88,12 @@ export async function proposeCardFields(card: CardRecord, signal?: AbortSignal) 
   }
 }
 
+/** The model's draft as plain words, before it is checked, shown and saved. */
+function plainDraft(value: unknown) {
+  const draft = (value as { draft?: unknown } | null)?.draft;
+  return typeof draft === 'string' ? { ...(value as object), draft: plainAnswer(draft) } : value;
+}
+
 export async function draftDescription(approved: ApprovedFields, signal?: AbortSignal) {
   const { router, config, preview } = app.hybrid;
   const owner = app.store;
@@ -99,7 +105,7 @@ export async function draftDescription(approved: ApprovedFields, signal?: AbortS
     if (await askUp(desc) === 'send' && owner === app.store && !signal?.aborted && cloudOpen() && app.signal.online()) {
       try {
         const answer = await router.run('f4_description', input, { mode: 'ONLY_IN_CLOUD', consentGiven: true, signal });
-        return owner === app.store ? checkF4(answer.value, fields) : null;
+        return owner === app.store ? checkF4(plainDraft(answer.value), fields) : null;
       } catch (error) {
         if (classifyError(error).kind !== 'rate_limited') return null;
       }
@@ -108,7 +114,7 @@ export async function draftDescription(approved: ApprovedFields, signal?: AbortS
   if (owner !== app.store || signal?.aborted) return null;
   try {
     const answer = await router.run('f4_description', input, { mode: 'ONLY_ON_DEVICE', signal });
-    return owner === app.store ? checkF4(answer.value, fields) : null;
+    return owner === app.store ? checkF4(plainDraft(answer.value), fields) : null;
   } catch {
     return null;
   }
