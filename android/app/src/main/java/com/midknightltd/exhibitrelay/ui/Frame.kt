@@ -155,7 +155,7 @@ fun StatusChips(online: Boolean, syncWords: String, syncIcon: String, onOpenLedg
     }
 }
 
-/** Header row 1: Back (or the app icon and name) at the left, the status chips at the right; they wrap when there is no room. */
+/** Back or the app name at the left, with status chips at the right. Setup uses only the app mark and name. */
 @Composable
 fun TopBar(
     title: String = com.midknightltd.exhibitrelay.logic.Shared.json("tables/app.json")["app_name"]?.jsonPrimitive?.content.orEmpty(),
@@ -164,10 +164,11 @@ fun TopBar(
     syncIcon: String = "check_circle",
     onOpenLedger: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    brandOnly: Boolean = false,
 ) {
     val head = LocalHead.current
-    val back = onBack ?: head.back
+    val back = if (brandOnly) null else onBack ?: head.back
     FlowRow(
         modifier = modifier
             .fillMaxWidth()
@@ -187,16 +188,16 @@ fun TopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Tokens.inner),
             ) {
-                AppMark(size = 28.dp)
+                AppMark(size = 28.dp, modifier = Modifier.testTag("header-app-mark"))
                 // Try smaller type before cutting the title at the end of its single line.
-                var step by remember(title, LocalDensity.current) { mutableFloatStateOf(1f) }
+                var step by remember(title, LocalDensity.current, brandOnly) { mutableFloatStateOf(1f) }
                 val style = Type.bodyBold
                 Text(
                     text = title,
                     style = style.copy(fontSize = style.fontSize * step, lineHeight = style.lineHeight * step),
                     color = Tokens.p.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    maxLines = if (brandOnly) Int.MAX_VALUE else 1,
+                    overflow = if (brandOnly) TextOverflow.Clip else TextOverflow.Ellipsis,
                     onTextLayout = { layout ->
                         if (layout.isLineEllipsized(0) && step > 0.7f) {
                             step = (step * 0.95f).coerceAtLeast(0.7f)
@@ -205,7 +206,7 @@ fun TopBar(
                 )
             }
         }
-        StatusChips(online = online, syncWords = syncWords, syncIcon = syncIcon, onOpenLedger = onOpenLedger)
+        if (!brandOnly) StatusChips(online = online, syncWords = syncWords, syncIcon = syncIcon, onOpenLedger = onOpenLedger)
     }
 }
 

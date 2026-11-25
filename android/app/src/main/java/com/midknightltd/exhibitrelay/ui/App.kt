@@ -63,9 +63,9 @@ private fun ShellContent(
             // While the What goes up sheet is open, the screen behind it is hidden from the screen reader.
             .then(if (sheetOpen) Modifier.clearAndSetSemantics { } else Modifier),
     ) {
-        val isFirstRun = currentScreen is Screen.Tour || currentScreen is Screen.Setup
-
-        if (!isFirstRun) {
+        if (currentScreen is Screen.Setup) {
+            TopBar(brandOnly = true)
+        } else if (currentScreen !is Screen.Tour) {
             TopBar(
                 online = online,
                 syncWords = syncChipWords(
