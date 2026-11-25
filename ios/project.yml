@@ -110,6 +110,7 @@ targets:
     platform: iOS
     sources:
       - path: ExhibitRelayUITests
+      - path: Kit/UITestSupport/WindowScreenshot.swift
     dependencies:
       - package: ExhibitRelayLogic
         product: ExhibitRelayLogic
