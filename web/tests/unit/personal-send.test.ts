@@ -52,9 +52,9 @@ describe('shell cloud send scan', () => {
 });
 
 // A feature that must ask every time never has a standing yes: a queued compare job sent only on an old saved yes (the
-// old sheet offered "Do not ask again" for it) now waits for a Send. A feature that may be remembered still runs.
+// old sheet offered "Do not ask again" for it) now waits for a Send. The same holds for the model check.
 describe('a saved yes for a feature that asks every time', () => {
-  it.each([['f5_pairs', 0], ['model_test', 1]] as const)('a queued %s job with only a saved yes runs %i time(s)', async (feature, runs) => {
+  it.each([['f5_pairs', 0], ['model_test', 0]] as const)('a queued %s job with only a saved yes runs %i time(s)', async (feature, runs) => {
     const handler = vi.fn(async () => ({ done: true }));
     const owner = createMemoryOwnerStore('local/test');
     const hybrid = createHybrid({

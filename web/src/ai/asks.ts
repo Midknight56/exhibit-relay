@@ -1,8 +1,8 @@
 /**
- * The only cloud send that may offer "Do not ask again": the model check, whose words are the app's own. Field finding,
- * the description draft and the batch compare ask every time, and so does any feature not named here.
+ * The cloud sends that may offer "Do not ask again": none, as on Android. Every send is shown first, and a yes saved
+ * earlier never counts.
  */
-const MAY_REMEMBER: ReadonlySet<string> = new Set(['model_test']);
+const MAY_REMEMBER: ReadonlySet<string> = new Set();
 
 /** True when What goes up may offer "Do not ask again" for this feature, and a saved yes may count. */
 export const mayRemember = (feature: string): boolean => MAY_REMEMBER.has(feature);
