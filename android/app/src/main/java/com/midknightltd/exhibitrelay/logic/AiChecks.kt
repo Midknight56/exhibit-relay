@@ -112,6 +112,9 @@ private fun exactQuote(source: String, quote: String): Boolean {
     return false
 }
 
+/** The one date a quote holds, as written. A model may keep the words around it: "Received 20 November 2026". */
+private fun onlyDate(quote: String): String? = datePattern.findAll(quote).map { it.value }.singleOrNull()
+
 fun checkF1(answer: JsonElement): JsonElement {
     if (!aiGuard().check(CARD_TEXT_SCHEMA, answer).ok) return JsonNull
     if (answer.jsonObject.stringValue("text").orEmpty().trimJs().isEmpty()) return JsonNull
@@ -136,7 +139,9 @@ fun checkF2(answer: JsonElement, transcript: String): JsonObject {
                 "number" -> value == quote.trimJs().replace(numberPrefix, "")
                 else -> value == quote
             }
-            put(name, Json.encodeToJsonElement(if (matches) field else blankCardField))
+            val dated = if (matches || !hasProof || name != "date_received") null else
+                onlyDate(quote)?.takeIf { normalizeDate(value) == normalizeDate(it) }?.let { field.copy(quote = it) }
+            put(name, Json.encodeToJsonElement(if (matches) field else dated ?: blankCardField))
         }
         put("donor_present", supplied?.get("donor_present") == JsonPrimitive(true) && transcript.trimJs().isNotEmpty())
     }
