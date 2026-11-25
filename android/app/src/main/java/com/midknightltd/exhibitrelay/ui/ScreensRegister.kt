@@ -76,11 +76,11 @@ internal fun RegisterScreen(core: Core, nav: NavState, reviewOnly: Boolean = fal
     }
 
     ScreenFrame(title = S(if (reviewOnly) "workspace.records_in_review" else "register.title"), onBack = { nav.back() }) {
-        // The board's order: Import, Locations and History as three buttons, then Filter (they wrap to full width at large text).
-        if (!reviewOnly) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-            ToolButton(S("import.title"), "upload_file", { nav.to(Screen.Import) }, Modifier.weight(1f))
-            ToolButton(S("locations.title"), "location_on", { nav.to(Screen.Places()) }, Modifier.weight(1f))
-            ToolButton(S("history.title"), "history", { nav.to(Screen.History) }, Modifier.weight(1f))
+        // The board's order: Import, Locations and History as three buttons, then Filter (they stack when they do not fit one row).
+        if (!reviewOnly) ToolRow {
+            ToolButton(S("import.title"), "upload_file", { nav.to(Screen.Import) })
+            ToolButton(S("locations.title"), "location_on", { nav.to(Screen.Places()) })
+            ToolButton(S("history.title"), "history", { nav.to(Screen.History) })
         }
         HintField(label = S("register.filter"), value = filter, placeholder = "", onValueChange = { filter = it })
         if (!reviewOnly) {

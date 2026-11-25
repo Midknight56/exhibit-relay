@@ -68,3 +68,23 @@ test('the Register opens with Import, Locations and History as one row of button
   expect(new Set(boxes.map((b) => Math.round(b.y))).size, `tops ${boxes.map((b) => b.y)}`).toBe(1);
   expect(boxes.every((b) => b.y + b.height <= filter!.y), `bottoms ${boxes.map((b) => b.y + b.height)} filter ${filter!.y}`).toBe(true);
 });
+
+test('a marked donor line keeps its tint and its lock in the card text', async ({ page }) => {
+  await page.goto('/?fake=1&seed=workspace&device=available#/review');
+  await page.waitForSelector('main [data-screen]');
+  await page.evaluate(async () => {
+    const repo = (window as FakeWindow).__shell.repo;
+    const card = await repo.saveCard({ transcript: '2026.14.3\nBrass ship compass\nGiven by Ada Moreau', side: 'typed' });
+    await repo.setCardDonorLines(card.id, 'Given by Ada Moreau');
+    location.hash = '#/review/' + card.id;
+  });
+  const line = page.locator('[data-screen="S5"] p.index-line[data-donor]');
+  await expect(line).toHaveCount(1);
+  await expect(line).toContainText('Given by Ada Moreau');
+  await expect(line.locator('.lock-mark')).toHaveCount(1);
+  const tinted = await line.evaluate((el) => [el, ...el.querySelectorAll('*')].some((node) => {
+    const bg = getComputedStyle(node).backgroundColor;
+    return bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent';
+  }));
+  expect(tinted).toBe(true);
+});

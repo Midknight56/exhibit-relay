@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.midknightltd.exhibitrelay.R
@@ -322,6 +323,36 @@ internal fun ToolButton(text: String, icon: String, onClick: () -> Unit, modifie
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             AppIcon(icon, tint = look.ink, size = 18.sp)
             Text(text = shown(text), style = Type.button, color = look.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.asWritten(text))
+        }
+    }
+}
+
+/**
+ * The Register tools in one row, sharing the width by their content so no word breaks; when the three do not fit in
+ * one row (large text, a narrow phone) they stack at full width, as the board does at 320.
+ */
+@Composable
+internal fun ToolRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val gap = with(LocalDensity.current) { Tokens.gap.roundToPx() }
+    androidx.compose.ui.layout.Layout(content = content, modifier = modifier.fillMaxWidth()) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val natural = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val total = natural.sum() + gap * (measurables.size - 1)
+        if (total <= width) {
+            val extra = (width - total) / measurables.size
+            val widths = natural.mapIndexed { i, n -> n + extra + if (i == natural.lastIndex) width - total - extra * measurables.size else 0 }
+            val height = measurables.mapIndexed { i, m -> m.minIntrinsicHeight(widths[i]) }.max()
+            val placeables = measurables.mapIndexed { i, m -> m.measure(Constraints(widths[i], widths[i], height, height)) }
+            layout(width, height) {
+                var x = 0
+                placeables.forEach { it.placeRelative(x, 0); x += it.width + gap }
+            }
+        } else {
+            val placeables = measurables.map { it.measure(Constraints(width, width, 0, Constraints.Infinity)) }
+            layout(width, placeables.sumOf { it.height } + gap * (placeables.size - 1)) {
+                var y = 0
+                placeables.forEach { it.placeRelative(0, y); y += it.height + gap }
+            }
         }
     }
 }
