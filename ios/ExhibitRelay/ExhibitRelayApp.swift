@@ -126,6 +126,7 @@ struct MainTabs: View {
         case .more: MoreScreen()
         }
       }
+      .padding(.top, T.gap)
       BottomBar(tab: $nav.tab)
         .layoutPriority(1)
     }

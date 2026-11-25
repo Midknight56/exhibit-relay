@@ -105,7 +105,12 @@ final class ScreenTests: XCTestCase {
     assertHome(app, workspace: "Account studio")
 
     app.buttons["tab.more"].tap()
-    app.buttons["Older workspaces"].tap()
+    // The row can sit partly under the tab bar; its middle is then on a tab. A person scrolls it up first.
+    let older = app.buttons["Older workspaces"]
+    XCTAssertTrue(older.waitForExistence(timeout: 5))
+    let barTop = app.buttons["tab.home"].frame.minY
+    for _ in 0..<6 where older.frame.maxY > barTop { app.scrollViews["more.scroll"].swipeUp(velocity: .slow) }
+    older.tap()
     let title = app.staticTexts["Older workspaces"]
     XCTAssertTrue(title.waitForExistence(timeout: 5))
     let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "older.")).firstMatch

@@ -135,7 +135,7 @@ struct Header<Lead: View>: View {
   @Environment(AppModel.self) private var app: AppModel?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: T.space.none) {
+    VStack(alignment: .leading, spacing: T.gap) {
       ViewThatFits(in: .horizontal) {
         HStack(spacing: T.gap) { lead(); Spacer(minLength: 0); chips }
         VStack(alignment: .leading, spacing: T.space.none) { lead(); chips }
@@ -150,7 +150,6 @@ struct Header<Lead: View>: View {
         .accessibilityIdentifier(titleId ?? title)
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, T.space.hair)
         .padding(.bottom, T.gap)
     }
     // The header keeps its whole height: at the largest text the scrolling part under it gives way, not the header.
