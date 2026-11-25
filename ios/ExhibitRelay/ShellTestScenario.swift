@@ -7,7 +7,7 @@ import SwiftUI
 /// Launch fixtures for XCUITest. Screens and controls still use the app's views and model actions.
 enum ShellTestScenario: String {
   case savedWorkspace, finishTour, cancelledLink, blockedLink, clashCard, accountWorkspace
-  case unknownSource, deviceSource, cloudSource, topBars, imageSend, tabLayout
+  case unknownSource, deviceSource, cloudSource, markedAnswer, topBars, imageSend, tabLayout
   /// Two tags on their own screen, for the tag alignment test.
   case tagRows
   /// Two register rows on their own screen, for the status on the tag's line.
@@ -57,6 +57,9 @@ enum ShellTestScenario: String {
     case .accountWorkspace:
       app.startWorkspace(name: "This device's studio", fields: WorkspaceSample.fields)
       app.linker = TestGoogleLinker(result: .inUse(LinkHandle("ui-test")))
+    case .markedAnswer:
+      app.ai.autoScript = false
+      (app.ai.backend as? FakeBackend)?.push(.answer("1. **Circle**", source: .onDevice))
     case .unknownSource, .deviceSource, .cloudSource:
       app.ai.autoScript = false
       let backend = app.ai.backend as? FakeBackend

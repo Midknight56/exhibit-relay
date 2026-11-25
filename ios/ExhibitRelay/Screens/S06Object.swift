@@ -8,6 +8,7 @@ struct ObjectScreen: View {
   @State private var number = ""
   @State private var name = ""
   @State private var description = ""
+  @State private var draftDisplay: String?
   @State private var issue: String?
   @State private var reading = false
   @State private var send: AppModel.SendRequest?
@@ -24,7 +25,7 @@ struct ObjectScreen: View {
       if let object = app.object(objectId) {
         number = object.number
         name = object.name
-        description = object.description
+        loadDescription(object)
       }
     }
     .sheet(item: $send) { request in
@@ -64,7 +65,7 @@ struct ObjectScreen: View {
       }
       RegisterEditor(key: "field.number", value: $number)
       RegisterEditor(key: "field.object_name", value: $name)
-      RegisterEditor(key: "field.description", value: $description)
+      RegisterEditor(key: "field.description", value: descriptionEditor)
       if object.descriptionState == .draft {
         ChipView(text: S.t("object.draft"), kind: .waiting, icon: T.icon.edit)
       }
@@ -114,11 +115,25 @@ struct ObjectScreen: View {
     }
   }
 
+  private var descriptionEditor: Binding<String> {
+    Binding(get: { draftDisplay ?? description }, set: { value in
+      // Keep the original draft until the user edits the displayed text.
+      guard value != (draftDisplay ?? description) else { return }
+      draftDisplay = nil
+      description = value
+    })
+  }
+
+  private func loadDescription(_ object: ObjectRecord) {
+    description = object.description
+    draftDisplay = object.descriptionState == .draft ? object.displayedDescription : nil
+  }
+
   private func draft(approved: AppModel.SendRequest? = nil) async {
     reading = true
     defer { reading = false }
     if await app.draftDescription(objectId, approved: approved), let object = app.object(objectId) {
-      description = object.description
+      loadDescription(object)
       issue = nil
     } else {
       issue = "reason.invalid_answer"
