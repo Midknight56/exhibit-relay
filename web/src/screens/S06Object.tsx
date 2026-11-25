@@ -5,14 +5,17 @@ import { cardRoute, deskRoutes, go, sourceRoute } from '../app/route';
 import { approveDescription, approveObject, linkCard, requestDescription } from '../logic/registerActions';
 import { Button, Field, Reading, StatusPill, t, Select } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
+import { useFitLine } from '../ui/fit';
 
 /** The number on a manila tag with its string ring (er.css). The whole tag starts at the content edge. */
 export function RecordTag({ number, duplicate = false }: { number: string; duplicate?: boolean }) {
+  // A number never loses a digit: on a narrow screen with large text its type steps down until it fits its tag.
+  const fit = useFitLine<HTMLSpanElement>();
   return <span class={`record-tag${duplicate ? ' dup' : ''}`}>
     <span aria-hidden="true" class="record-tag-ring" />
     <span class="record-tag-paper">
       <span aria-hidden="true" class="record-tag-dot" />
-      <span class="record-tag-num">{t('object.number_tag', { number })}</span>
+      <span class="record-tag-num" ref={fit}>{t('object.number_tag', { number })}</span>
     </span>
   </span>;
 }

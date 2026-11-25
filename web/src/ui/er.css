@@ -32,7 +32,7 @@ h2.title.fields-title { font-size: 20px; }
   background: var(--tag-paper, var(--wait)); color: var(--tag-ink, var(--wait-text)); font: 700 var(--fs-tag)/1.2 var(--type);
   clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%); }
 .record-tag-dot { width: var(--tag-dot); height: var(--tag-dot); flex: none; border-radius: 50%; background: var(--tag-ink, var(--wait-text)); }
-.record-tag-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.record-tag-num { white-space: nowrap; overflow: hidden; min-width: 0; font-variant-numeric: tabular-nums; }
 
 /* A tag with its object name under it: the name starts where the number starts. */
 .tagged { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
