@@ -88,13 +88,14 @@ export function Register({ rows, reviewOnly = false }: { rows: WorkspaceRecords;
   return <section class="stack" data-screen="S11">
     <div class="register-controls stack">
       <ScreenHead title={title} back={() => go('home')} />
-      <ListCard>
-        {reviewOnly ? <FileRow name={t('register.title')} onClick={() => go(deskRoutes.register)} next /> : <>
-          <FileRow name={t('import.title')} onClick={() => go(deskRoutes.import)} next />
-          <FileRow name={t('locations.title')} onClick={() => go(deskRoutes.places)} next />
-          <FileRow name={t('history.title')} onClick={() => go(deskRoutes.history)} next />
-        </>}
-      </ListCard>
+      {reviewOnly
+        ? <ListCard><FileRow name={t('register.title')} onClick={() => go(deskRoutes.register)} next /></ListCard>
+        // The board's order: Import, Locations and History as three buttons, then Filter (they stack at large text).
+        : <div class="row-btns register-tools">
+          <Button onClick={() => go(deskRoutes.import)}><Icon name="upload_file" />{t('import.title')}</Button>
+          <Button onClick={() => go(deskRoutes.places)}><Icon name="location_on" />{t('locations.title')}</Button>
+          <Button onClick={() => go(deskRoutes.history)}><Icon name="history" />{t('history.title')}</Button>
+        </div>}
       <Field id="register-filter" label={t('register.filter')}>
         <input id="register-filter" type="search" class="input" value={filter} onInput={(event) => setFilter(event.currentTarget.value)} />
       </Field>

@@ -17,6 +17,9 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -279,6 +282,46 @@ internal fun StrungTags(items: List<Pair<String, String>>, onOpen: ((Int) -> Uni
                     TaggedName(number, name, duplicate = true, ringModifier = ring)
                 }
             }
+        }
+    }
+}
+
+/** A section heading in the serif title face at 20, as the board sets "Fields" on the Review card. */
+@Composable
+internal fun SerifHeading(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = TextStyle(fontFamily = Faces.serif, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            fontSize = 20.sp, lineHeight = 26.sp, color = Tokens.p.text),
+        modifier = modifier.fillMaxWidth().semantics { heading() },
+    )
+}
+
+/**
+ * A second button with tight padding and a small icon, so three sit in one row (the board's Register tools: Import,
+ * Locations, History). It wears the kit's button look; the kit's own button keeps its wider padding.
+ */
+@Composable
+internal fun ToolButton(text: String, icon: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val look = buttonLook(ActionKind.Second, true, Tokens.p)
+    val shape = RoundedCornerShape(Tokens.corner)
+    val raised = LocalLook.current.raisedButtons
+    Box(
+        modifier = modifier
+            .heightIn(min = Tokens.buttonHeight)
+            .padding(bottom = 2.dp)
+            .semantics { role = Role.Button }
+            .then(if (raised) Modifier.clip(shape).background(look.edge).padding(bottom = 2.dp) else Modifier)
+            .clip(shape)
+            .background(look.fill)
+            .border(1.dp, look.edge, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = Tokens.inner, vertical = Tokens.inner),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            AppIcon(icon, tint = look.ink, size = 18.sp)
+            Text(text = shown(text), style = Type.button, color = look.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.asWritten(text))
         }
     }
 }

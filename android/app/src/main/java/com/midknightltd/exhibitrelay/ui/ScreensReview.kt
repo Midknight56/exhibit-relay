@@ -94,7 +94,7 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
         fieldsNotice?.let { ErrorLine(registerReason(it)) }
     }
 
-    SectionTitle(S("card_review.fields"))
+    SerifHeading(S("card_review.fields"))
     if (loading) ReadingMark()
     else if (approved) RegisterText(S("card_review.approved"))
     else proposal?.let { RegisterText(S("card_review.proposal")) }

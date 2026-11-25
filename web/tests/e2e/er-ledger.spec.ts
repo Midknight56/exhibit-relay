@@ -117,7 +117,13 @@ for (const scheme of ['light', 'dark'] as const) {
     await setup(page);
     await home(page).getByRole('button', { name: 'Register', exact: true }).click();
     const screen = page.locator('[data-screen="S11"]');
-    const names = ['Import', 'Locations', 'History', 'Export CSV', 'Export JSON', 'Export PDF', 'Save a copy', 'Open a copy'];
+    // Import, Locations and History are the board's three buttons above Filter (er-board-3.spec.ts); the rest are rows.
+    for (const name of ['Import', 'Locations', 'History']) {
+      const button = screen.getByRole('button', { name, exact: true });
+      await expect(button, name).not.toHaveClass(/list-row/);
+      expect((await button.boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
+    }
+    const names = ['Export CSV', 'Export JSON', 'Export PDF', 'Save a copy', 'Open a copy'];
     for (const name of names) {
       const button = screen.getByRole('button', { name, exact: true });
       await expect(button, name).toHaveClass(/list-row/);

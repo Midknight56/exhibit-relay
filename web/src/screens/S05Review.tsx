@@ -12,7 +12,7 @@ import { usePhotoUrl } from '../data/registerView';
 import { cardFields, type FieldName, lineBreaks, transcriptLines } from '../logic/desk';
 import { Button, Field, Reading, SourceChip, t } from '../ui/parts';
 import { useMedia } from '../ui/theme';
-import { ScreenHead } from '../ui/frame';
+import { Icon, ScreenHead } from '../ui/frame';
 
 function MarkedTranscript({ text, fields, donor }: { text: string; fields: CardRecord['fields']; donor: string[] }) {
   const ranges: [number, number][] = [];
@@ -218,12 +218,12 @@ function ReviewCard({ card, object, previous, next }: {
       </div>}
       <div class={wide ? 'two' : 'stack'}>
         <div class="card">
-          <h2 class="title">{t('card_review.picture')}</h2>
+          <h2 class="section-label">{t('card_review.picture')}</h2>
           {photo ? <img class="crop-preview" src={photo} alt={t('card_review.picture')} /> : <p>{t('card_review.no_picture')}</p>}
         </div>
         <div class="stack">
           <div class="card">
-            <h2 class="title">{t('card_review.transcript')}</h2>
+            <h2 class="section-label">{t('card_review.transcript')}</h2>
             <MarkedTranscript text={card.transcript} fields={shown} donor={marked} />
             {!approved && <Button aria-expanded={marking} onClick={() => setMarking(!marking)}>{t('card_review.mark_donor_line')}</Button>}
             {!approved && marking && <div class="stack">
@@ -235,7 +235,7 @@ function ReviewCard({ card, object, previous, next }: {
             </div>}
           </div>
           <div class="card">
-            <h2 class="title">{t('card_review.fields')}</h2>
+            <h2 class="title fields-title">{t('card_review.fields')}</h2>
             {!approved && <>
               <Button onClick={() => void suggest()} disabled={busy}>{t('up.feature_f2_fields')}</Button>
               {busy && running.current && <Reading word="capture.reading" />}
@@ -266,12 +266,12 @@ function ReviewCard({ card, object, previous, next }: {
                   {entry.quote && <span class="small payload">{t('card_review.source_words')} {entry.quote}</span>}
                 </Field>
                 {!approved && <div class="row-btns">
-                  {entry.quote && !canEdit && <Button small disabled={busy} onClick={() => {
+                  {entry.quote && !canEdit && <Button disabled={busy} onClick={() => {
                     setEdits((current) => [...current, field]);
                     document.getElementById(inputId)?.focus();
-                  }}>{t('card_review.edit')}</Button>}
-                  <Button small disabled={busy || confirmed || !!error && !refused.includes(field)}
-                    onClick={() => confirm(field)}>{t('card_review.approve')}</Button>
+                  }}><Icon name="edit" />{t('card_review.edit')}</Button>}
+                  <Button kind="main" disabled={busy || confirmed || !!error && !refused.includes(field)}
+                    onClick={() => confirm(field)}><Icon name="check" />{t('card_review.approve')}</Button>
                 </div>}
               </div>;
             })}

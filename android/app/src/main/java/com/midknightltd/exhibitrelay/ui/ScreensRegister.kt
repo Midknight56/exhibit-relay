@@ -1,5 +1,9 @@
 package com.midknightltd.exhibitrelay.ui
 
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Arrangement
 import android.content.Context
 import android.content.Intent
 import android.graphics.Paint
@@ -72,11 +76,16 @@ internal fun RegisterScreen(core: Core, nav: NavState, reviewOnly: Boolean = fal
     }
 
     ScreenFrame(title = S(if (reviewOnly) "workspace.records_in_review" else "register.title"), onBack = { nav.back() }) {
+        // The board's order: Import, Locations and History as three buttons, then Filter (they wrap to full width at large text).
+        if (!reviewOnly) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+            ToolButton(S("import.title"), "upload_file", { nav.to(Screen.Import) }, Modifier.weight(1f))
+            ToolButton(S("locations.title"), "location_on", { nav.to(Screen.Places()) }, Modifier.weight(1f))
+            ToolButton(S("history.title"), "history", { nav.to(Screen.History) }, Modifier.weight(1f))
+        }
         HintField(label = S("register.filter"), value = filter, placeholder = "", onValueChange = { filter = it })
         if (!reviewOnly) {
             ListCard {
                 FileRow(S("object.title"), next = true) { nav.to(Screen.ObjectDetail()) }
-                FileRow(S("import.title"), next = true, divider = true) { nav.to(Screen.Import) }
             }
             ListCard {
             FileRow(S("register.export_csv"), enabled = !sharing) {
