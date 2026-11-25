@@ -25,6 +25,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -91,9 +93,11 @@ private val TagPaperIn = 4.dp
 private val TagPad = 16.dp
 private val TagDot = 7.dp
 private val TagDotGap = 8.dp
+private val StrungTagDotGap = TagDotGap / 2
 
 /** Where the number starts inside a tag. A name under a tag starts here too. */
 internal val TagNumberX = TagPaperIn + TagPad + TagDot + TagDotGap
+private val StrungTagNumberX = TagNumberX - TagDotGap + StrungTagDotGap
 
 /** The manila tag's outline: square on the right, a point on the left where the string goes through. */
 private object TagShape : Shape {
@@ -107,18 +111,29 @@ private object TagShape : Shape {
 
 /** The number on a manila tag with its string ring. The whole tag, ring included, starts at the content edge. */
 @Composable
-internal fun NumberTag(number: String, duplicate: Boolean = false, ringModifier: Modifier = Modifier) {
+internal fun NumberTag(
+    number: String, duplicate: Boolean = false, ringModifier: Modifier = Modifier, strung: Boolean = false,
+) {
     val er = ErColors.current
-    Box(contentAlignment = Alignment.CenterStart) {
+    val label = S("object.number_tag", "number" to number)
+    val style = TextStyle(fontFamily = ErFonts.type, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 20.sp, color = er.tagInk)
+    val measure = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val dotGap = if (strung) StrungTagDotGap else TagDotGap
+    val numberStart = if (strung) StrungTagNumberX else TagNumberX
+    val minEndPad = if (strung) Tokens.inner else 3.dp
+    BoxWithConstraints(contentAlignment = Alignment.CenterStart) {
+        // Give the number the space at the right end of the tag when it needs it.
+        val labelWidth = with(density) { measure.measure(label, style, softWrap = false).size.width.toDp() }
+        val endPad = (maxWidth - numberStart - labelWidth).coerceIn(minEndPad, Tokens.gap)
         Row(
             Modifier.padding(start = TagPaperIn).testTag("tag-paper").clip(TagShape).background(er.tagPaper)
-                .padding(start = TagPad, end = 12.dp, top = 5.dp, bottom = 5.dp),
+                .padding(start = TagPad, end = endPad, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TagDotGap),
+            horizontalArrangement = Arrangement.spacedBy(dotGap),
         ) {
             Box(Modifier.size(TagDot).background(er.tagInk, CircleShape))
-            Text(S("object.number_tag", "number" to number), modifier = Modifier.testTag("tag-num"),
-                style = TextStyle(fontFamily = ErFonts.type, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 20.sp, color = er.tagInk))
+            Text(label, modifier = Modifier.testTag("tag-num"), style = style)
         }
         Box(ringModifier.size(TagRing).testTag("tag-ring").background(Tokens.p.surface, CircleShape)
             .border(if (duplicate) 2.dp else 1.5.dp, if (duplicate) er.duplicate else Tokens.p.line, CircleShape))
@@ -127,10 +142,15 @@ internal fun NumberTag(number: String, duplicate: Boolean = false, ringModifier:
 
 /** A tag with the object name under it; the name starts where the number starts. */
 @Composable
-internal fun TaggedName(number: String, name: String, duplicate: Boolean = false, heading: Boolean = false, ringModifier: Modifier = Modifier) {
+internal fun TaggedName(
+    number: String, name: String, duplicate: Boolean = false, heading: Boolean = false,
+    ringModifier: Modifier = Modifier, strung: Boolean = false,
+) {
+    val numberStart = if (strung) StrungTagNumberX else TagNumberX
+    val endPad = if (strung) Tokens.inner else 0.dp
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        NumberTag(number, duplicate, ringModifier)
-        Box(Modifier.padding(start = TagNumberX).testTag("tag-name")) {
+        NumberTag(number, duplicate, ringModifier, strung)
+        Box(Modifier.padding(start = numberStart, end = endPad).testTag("tag-name")) {
             Text(name, color = Tokens.p.text, style = if (heading) Type.title else Type.bodyBold)
         }
     }
@@ -209,8 +229,9 @@ internal fun LedgerRow(
     details: List<Pair<String, String>>, onOpen: () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxWidth().testTag("ledger-row").clickable(role = Role.Button, onClick = onOpen)
-            .padding(vertical = 12.dp),
+        Modifier.fillMaxWidth().padding(vertical = 6.dp)
+            .clickable(role = Role.Button, onClick = onOpen).testTag("ledger-row")
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         // The status sits beside the tag; on a narrow phone with large text it drops under it, whole.
@@ -220,16 +241,19 @@ internal fun LedgerRow(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             NumberTag(number)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(S("object.status"), style = Type.small)
                 LedgerStatus(status, approved, Modifier.testTag("ledger-status"))
             }
         }
         Text(name, style = Type.bodyBold, modifier = Modifier.padding(start = TagNumberX))
         for ((label, value) in details) {
-            Row(Modifier.padding(start = TagNumberX), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(label, style = Type.smallBold)
-                Text(value, style = Type.small, modifier = Modifier.weight(1f))
+            Box(Modifier.padding(start = TagNumberX)) {
+                AdaptiveTableRow(label, value, valueStyle = Type.small, labelStyle = Type.smallBold)
             }
         }
     }
@@ -241,14 +265,14 @@ internal fun Ledger(content: @Composable () -> Unit) {
     val er = ErColors.current
     Column(
         Modifier.fillMaxWidth().testTag("ledger").clip(RoundedCornerShape(10.dp)).background(Tokens.p.surface)
-            .border(1.dp, er.hair, RoundedCornerShape(10.dp)).padding(horizontal = 16.dp),
+            .border(1.dp, er.hair, RoundedCornerShape(10.dp)).padding(horizontal = 4.dp),
     ) { content() }
 }
 
 /** The hairline between two ledger rows. */
 @Composable
 internal fun LedgerRule() {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(ErColors.current.hair))
+    Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(1.dp).background(ErColors.current.hair))
 }
 
 /**
@@ -271,7 +295,7 @@ internal fun StrungTags(items: List<Pair<String, String>>, onOpen: ((Int) -> Uni
                     .testTag("string").background(er.duplicate),
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
             items.forEachIndexed { i, (number, name) ->
                 val ring = Modifier.onGloballyPositioned { c ->
                     val parent = holder[0] ?: return@onGloballyPositioned
@@ -280,7 +304,7 @@ internal fun StrungTags(items: List<Pair<String, String>>, onOpen: ((Int) -> Uni
                 }
                 val row = Modifier.fillMaxWidth().testTag("strung-row")
                 Box(if (onOpen != null) row.clickable(role = Role.Button) { onOpen(i) } else row) {
-                    TaggedName(number, name, duplicate = true, ringModifier = ring)
+                    TaggedName(number, name, duplicate = true, ringModifier = ring, strung = true)
                 }
             }
         }
@@ -328,14 +352,14 @@ internal fun ToolButton(text: String, icon: String, onClick: () -> Unit, modifie
 }
 
 /**
- * The Register tools in one row, sharing the width by their content so no word breaks; when the three do not fit in
- * one row (large text, a narrow phone) they stack at full width, as the board does at 320.
+ * Buttons share the row by the width of their labels. They stack at full width when the row is too narrow.
  */
 @Composable
 internal fun ToolRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val gap = with(LocalDensity.current) { Tokens.gap.roundToPx() }
     androidx.compose.ui.layout.Layout(content = content, modifier = modifier.fillMaxWidth()) { measurables, constraints ->
         val width = constraints.maxWidth
+        if (measurables.isEmpty()) return@Layout layout(width, 0) {}
         val natural = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
         val total = natural.sum() + gap * (measurables.size - 1)
         if (total <= width) {

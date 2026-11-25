@@ -1,20 +1,15 @@
 package com.midknightltd.exhibitrelay.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 
@@ -35,8 +30,8 @@ internal fun AdaptiveTableRow(
     valueColor: Color = AppTheme.pal.text,
     numeric: Boolean = false,
     stackedValueLabel: String? = null,
+    labelStyle: TextStyle = AppType.bodyBold,
 ) {
-    val labelStyle = AppType.bodyBold
     val labelColor = AppTheme.pal.text
     val measure = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -50,26 +45,34 @@ internal fun AdaptiveTableRow(
         if (labelWidth + gap + valueWidth <= constraints.maxWidth) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
                 Text(label, Modifier.then(if (numeric) Modifier.weight(1f) else Modifier), color = labelColor, style = labelStyle)
-                Text(value, Modifier.then(if (numeric) Modifier else Modifier.weight(1f)), color = valueColor, style = valueStyle, softWrap = !numeric)
+                Text(
+                    withBreaks(value),
+                    Modifier.then(if (numeric) Modifier else Modifier.weight(1f)).asWritten(value),
+                    color = valueColor, style = valueStyle, softWrap = !numeric,
+                )
             }
         } else {
             val first = if (stackedValueLabel == null) "$label:" else label
             val second = if (stackedValueLabel == null) value else "$stackedValueLabel: $value"
-            val available = constraints.maxWidth
+            fun fit(text: String, style: TextStyle): TextStyle {
+                var fitted = style
+                // Keep a long value on screen when even a full line is too narrow for it.
+                repeat(6) {
+                    val wide = wordWidth(text, fitted)
+                    if (wide <= constraints.maxWidth || constraints.maxWidth == 0) return fitted
+                    val scale = constraints.maxWidth.toFloat() / wide * 0.98f
+                    fitted = fitted.copy(fontSize = fitted.fontSize * scale, lineHeight = fitted.lineHeight * scale)
+                }
+                return fitted
+            }
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.inner)) {
-                Text(first, wholeWordScroll(wordWidth(first, labelStyle), available), color = labelColor, style = labelStyle)
-                // Drawn with the break marks; read and found as written.
                 Text(
-                    withBreaks(second),
-                    wholeWordScroll(wordWidth(second, valueStyle), available).semantics { text = AnnotatedString(second) },
-                    color = valueColor,
-                    style = valueStyle,
+                    withBreaks(first), Modifier.asWritten(first), color = labelColor, style = fit(first, labelStyle),
+                )
+                Text(
+                    withBreaks(second), Modifier.asWritten(second), color = valueColor, style = fit(second, valueStyle),
                 )
             }
         }
     }
 }
-
-@Composable
-private fun wholeWordScroll(wordWidth: Int, available: Int): Modifier =
-    if (wordWidth <= available) Modifier else Modifier.horizontalScroll(rememberScrollState())

@@ -8,8 +8,10 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.text.TextLayoutResult
 import java.io.File
 
 /** The phones the screens must fit: small and common sizes from the last five years, in dp. */
@@ -26,8 +28,9 @@ val PHONES = listOf(
 object CaptureKit {
     val dir: File = File(System.getProperty("captures.dir") ?: "build/captures")
 
-    fun save(rule: ComposeContentTestRule, name: String) {
-        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+    fun save(rule: ComposeContentTestRule, name: String, rootMatcher: SemanticsMatcher? = null) {
+        val root = rootMatcher?.let { rule.onNode(it) } ?: rule.onRoot()
+        val bmp = root.captureToImage().asAndroidBitmap()
         val f = File(dir, "$name.png")
         f.parentFile?.mkdirs()
         f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -38,8 +41,9 @@ object CaptureKit {
      * Touch size at least 48; every control 16 from the screen's left and right edges; text inside its button with
      * 8 of padding on each side; controls never overlap; neighbours on one row at least 12 apart.
      */
-    fun layoutProblems(rule: ComposeContentTestRule, widthDp: Int, density: Float): List<String> {
-        val root = rule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
+    fun layoutProblems(rule: ComposeContentTestRule, widthDp: Int, density: Float, rootMatcher: SemanticsMatcher? = null): List<String> {
+        val root = (rootMatcher?.let { rule.onNode(it, useUnmergedTree = true) }
+            ?: rule.onRoot(useUnmergedTree = true)).fetchSemanticsNode()
         val out = mutableListOf<String>()
         val clickable = mutableListOf<SemanticsNode>()
         // Only controls a person can reach: a control hidden by clearAndSetSemantics (the screen behind an open sheet,
@@ -47,7 +51,7 @@ object CaptureKit {
         val reachable = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("any node") { true }).fetchSemanticsNodes().map { it.id }.toSet()
         fun walk(n: SemanticsNode) {
             if (n.config.contains(SemanticsActions.OnClick) && n.boundsInRoot.width > 0 && n.id in reachable) clickable += n
-            n.children.forEach { walk(it) }
+            if (!n.config.isClearingSemantics) n.children.forEach { walk(it) }
         }
         walk(root)
         fun dp(r: Rect) = Rect(r.left / density, r.top / density, r.right / density, r.bottom / density)
@@ -65,8 +69,19 @@ object CaptureKit {
             if (!inSideScroll(n) && (b.left < 15.5f || b.right > widthDp - 15.5f)) out += "$label: ${b.left.toInt()} / ${(widthDp - b.right).toInt()} from the edges (needs 16)"
             for (t in textNodes(n)) {
                 val tb = whole(t)
-                if (tb.width <= 0f) continue
-                if (tb.left - b.left < 7.5f || b.right - tb.right < 7.5f) out += "$label: text ${(tb.left - b.left).toInt()} / ${(b.right - tb.right).toInt()} inside (needs 8)"
+                if (tb.width <= 0f || t.boundsInRoot.height <= 0f) continue
+                // A text box can fill a row even when the words only use part of it.
+                for (layout in textLayouts(t)) {
+                    val lines = (0 until layout.lineCount).filter { line ->
+                        layout.getLineEnd(line, visibleEnd = true) > layout.getLineStart(line)
+                    }
+                    if (lines.isEmpty()) continue
+                    val left = tb.left + lines.minOf(layout::getLineLeft).coerceIn(0f, layout.size.width.toFloat()) / density
+                    val right = tb.left + lines.maxOf(layout::getLineRight).coerceIn(0f, layout.size.width.toFloat()) / density
+                    if (left - b.left < 7.5f || b.right - right < 7.5f) {
+                        out += "$label: \"${layout.layoutInput.text}\" is ${(left - b.left).toInt()} / ${(b.right - right).toInt()} inside (needs 8)"
+                    }
+                }
             }
         }
         val pairs = clickable.filter { dp(it.boundsInRoot).let { b -> b.bottom > screen.top && b.top < screen.bottom } }
@@ -81,15 +96,13 @@ object CaptureKit {
             else if (overlapX > 0.5f && -overlapY < 11.5f) out += "${name(a)} and ${name(c)}: ${(-overlapY).toInt()} apart in one column (needs 12)"
         }
         // No raw date on screen: every date reads like "Tue 17 Nov".
-        fun allText(n: SemanticsNode): List<String> = listOfNotNull(textOf(n)) + n.children.flatMap { allText(it) }
-        for (t in allText(root)) if (Regex("""\b\d{4}-\d{2}-\d{2}""").containsMatchIn(t)) out += "raw date on screen: \"$t\""
-        // No cut text: a line that ends in an ellipsis, or text that does not fit its box, loses words.
-        fun allNodes(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { allNodes(it) }
-        for (n in allNodes(root)) {
-            val get = n.config.getOrNull(SemanticsActions.GetTextLayoutResult) ?: continue
-            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-            get.action?.invoke(results)
-            for (r in results) {
+        fun allNodes(n: SemanticsNode): List<SemanticsNode> =
+            listOf(n) + if (n.config.isClearingSemantics) emptyList() else n.children.flatMap { allNodes(it) }
+        val tree = allNodes(root)
+        for (t in tree.mapNotNull(::textOf)) if (Regex("""\b\d{4}-\d{2}-\d{2}""").containsMatchIn(t)) out += "raw date on screen: \"$t\""
+        // Text is cut when the line limit hides it or a line ends in an ellipsis.
+        for (n in tree) {
+            for (r in textLayouts(n)) {
                 val cut = r.multiParagraph.didExceedMaxLines || (0 until r.lineCount).any { r.isLineEllipsized(it) }
                 if (cut) out += "cut text: \"${r.layoutInput.text}\""
                 // A word broken in two across lines ("Trou / sers") is as bad as a cut one.
@@ -103,7 +116,7 @@ object CaptureKit {
                 }
             }
         }
-        out += a11yProblems(rule, density)
+        out += a11yProblems(rule, density, rootMatcher)
         return out.distinct()
     }
 
@@ -111,10 +124,11 @@ object CaptureKit {
      * TalkBack, on the merged tree (what TalkBack reads): every control and text field says something (its text or a
      * contentDescription), and moving to the next control never jumps to one wholly above it.
      */
-    fun a11yProblems(rule: ComposeContentTestRule, density: Float): List<String> {
+    fun a11yProblems(rule: ComposeContentTestRule, density: Float, rootMatcher: SemanticsMatcher? = null): List<String> {
         val out = mutableListOf<String>()
         fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { all(it) }
-        val controls = all(rule.onRoot().fetchSemanticsNode()).filter {
+        val root = (rootMatcher?.let { rule.onNode(it) } ?: rule.onRoot()).fetchSemanticsNode()
+        val controls = all(root).filter {
             (it.config.contains(SemanticsActions.OnClick) || it.config.contains(SemanticsActions.SetText)) &&
                 it.boundsInRoot.width > 0f && it.boundsInRoot.height > 0f
         }
@@ -143,6 +157,12 @@ object CaptureKit {
     }
 
     private fun textOf(n: SemanticsNode): String? = n.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }
+    internal fun textLayouts(n: SemanticsNode): List<TextLayoutResult> {
+        val results = mutableListOf<TextLayoutResult>()
+        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        return results
+    }
+
     private fun textNodes(n: SemanticsNode): List<SemanticsNode> =
         n.children.flatMap { c -> (if (c.config.contains(SemanticsProperties.Text)) listOf(c) else emptyList()) + textNodes(c) }
     private fun isAncestor(a: SemanticsNode, c: SemanticsNode): Boolean {

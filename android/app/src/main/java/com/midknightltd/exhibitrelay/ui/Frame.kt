@@ -167,9 +167,11 @@ fun TopBar(
 ) {
     val head = LocalHead.current
     val back = onBack ?: head.back
+    val largeText = LocalDensity.current.fontScale > 1f
     FlowRow(
         modifier = modifier
             .fillMaxWidth()
+            .testTag("top-bar")
             .background(Tokens.p.background)
             .padding(start = Tokens.edge, end = Tokens.edge, top = 4.dp, bottom = Tokens.gap),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -186,7 +188,13 @@ fun TopBar(
                 horizontalArrangement = Arrangement.spacedBy(Tokens.inner),
             ) {
                 AppMark(size = 28.dp)
-                Text(title, style = Type.bodyBold, color = Tokens.p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    text = title,
+                    style = Type.bodyBold,
+                    color = Tokens.p.text,
+                    maxLines = if (largeText) Int.MAX_VALUE else 1,
+                    overflow = if (largeText) TextOverflow.Clip else TextOverflow.Ellipsis,
+                )
             }
         }
         StatusChips(online = online, syncWords = syncWords, syncIcon = syncIcon, onOpenLedger = onOpenLedger)
@@ -205,7 +213,7 @@ fun BottomBar(
     // A label grows with the phone's font size up to 1.1 times, so a long bold label still fits a 320 dp phone.
     val scale = LocalDensity.current.fontScale
     val label = Type.smallBold.let { it.copy(fontSize = it.fontSize * (minOf(scale, 1.1f) / scale)) }
-    Column(modifier = modifier.fillMaxWidth().background(Tokens.p.surface)) {
+    Column(modifier = modifier.fillMaxWidth().background(Tokens.p.surface).testTag("bottom-bar")) {
         Spacer(Modifier.fillMaxWidth().height(Tokens.hairline).background(Tokens.p.hair))
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Tokens.edge, vertical = 6.dp),
@@ -222,7 +230,7 @@ fun BottomBar(
                         .background(if (on) Tokens.p.raised else Color.Transparent)
                         .semantics(mergeDescendants = true) { role = Role.Tab; selected = on }
                         .clickable { onSelect(tab) }
-                        .padding(vertical = 6.dp),
+                        .padding(horizontal = Tokens.inner, vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {

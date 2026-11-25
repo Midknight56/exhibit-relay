@@ -61,7 +61,7 @@ fun ScreensWhatGoesUp(
                             AdaptiveTableRow(featureWords(e.feature), bytesText(e.bytes.toLong()), AppType.money,
                                 AppTheme.pal.secondText, numeric = true, stackedValueLabel = S("up.size"))
                             Text(text = Format.clock(e.at), style = AppType.small, color = AppTheme.pal.secondText)
-                            Text(text = e.text, style = AppType.small, color = AppTheme.pal.text, maxLines = 6)
+                            Text(text = e.text, style = AppType.small, color = AppTheme.pal.text)
                         }
                     }
                 }

@@ -3,7 +3,6 @@ package com.midknightltd.exhibitrelay.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
@@ -104,8 +103,13 @@ private fun JobCard(core: Core, j: CloudJob, title: String, online: Boolean, onT
     val waiting = j.status == JobStatus.WAITING || j.status == JobStatus.WAITING_QUOTA
     CardBox(modifier = Modifier.testTag("job-${j.status.name.lowercase()}")) {
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.inner)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.inner), verticalAlignment = Alignment.CenterVertically) {
-                Text(text = title, style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.weight(1f))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.inner),
+                verticalArrangement = Arrangement.spacedBy(Tokens.inner),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(text = title, style = AppType.body, color = AppTheme.pal.text)
                 ChipView(text = S(stateKey(j.status)), kind = ChipKind.Plain)
             }
             if (j.nextTryAt > 0 && j.status != JobStatus.DONE && early) {
@@ -123,7 +127,7 @@ private fun JobCard(core: Core, j: CloudJob, title: String, online: Boolean, onT
             if (j.status == JobStatus.FAILED && j.uncertain) Text(text = S("job.uncertain"), style = AppType.small, color = AppTheme.pal.error, modifier = Modifier.testTag("job-uncertain"))
             if (!here && j.status != JobStatus.DONE) Text(text = S("ledger.on_phone"), style = AppType.small, color = AppTheme.pal.secondText)
             if (here) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+                ToolRow {
                     // A blocked job (sign in again) has no wait time: Try now runs it again once access is back.
                     if (((waiting && !early) || j.status == JobStatus.BLOCKED) && online) ActionButton(text = S("ledger.try_now"), primary = false, onClick = onTryNow)
                     if (waiting) ActionButton(text = S("common.cancel"), primary = false, onClick = onCancel)

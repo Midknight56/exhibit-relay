@@ -5,7 +5,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -49,10 +48,10 @@ fun ConflictSheetHost(core: Core) {
         ) {
             SectionTitle(S("conflict.line"))
             if (name.isNotBlank()) Text(text = name, style = AppType.bodyBold, color = AppTheme.pal.text, modifier = Modifier.testTag("conflict-name"))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                ActionButton(text = S("conflict.mine"), primary = true, modifier = Modifier.weight(1f).testTag("conflict-mine"),
+            ToolRow {
+                ActionButton(text = S("conflict.mine"), primary = true, modifier = Modifier.testTag("conflict-mine"),
                     onClick = { scope.launch { core.keepMine(key); core.syncNow() } })
-                ActionButton(text = S("conflict.theirs"), primary = false, modifier = Modifier.weight(1f).testTag("conflict-theirs"),
+                ActionButton(text = S("conflict.theirs"), primary = false, modifier = Modifier.testTag("conflict-theirs"),
                     onClick = { scope.launch { core.takeCloud(key) } })
             }
         }

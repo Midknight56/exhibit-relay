@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +21,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -29,6 +32,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -47,6 +56,7 @@ internal fun <T> RegisterPicker(
     title: String,
     current: T,
     options: List<Pair<T, String>>,
+    recordValue: Pair<String, String>? = null,
     onChange: (T) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -55,7 +65,7 @@ internal fun <T> RegisterPicker(
     val enabled = options.isNotEmpty()
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(text = title, style = Type.smallBold, color = Tokens.p.secondText)
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = Tokens.touch)
@@ -65,16 +75,20 @@ internal fun <T> RegisterPicker(
                 .clickable(enabled = enabled, role = Role.Button, onClickLabel = title) { open = true }
                 .testTag("picker-field")
                 .padding(horizontal = Tokens.gap, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Tokens.inner),
+            contentAlignment = Alignment.CenterStart,
         ) {
-            Text(
-                text = selected.ifEmpty { title },
-                style = Type.body,
-                color = if (enabled) Tokens.p.text else Tokens.p.secondText,
-                modifier = Modifier.weight(1f),
-            )
-            AppIcon("keyboard_arrow_down", tint = Tokens.p.secondText)
+            val color = if (enabled) Tokens.p.text else Tokens.p.secondText
+            if (recordValue != null) {
+                RecordPickerValue(recordValue.first, recordValue.second, selected, color)
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.inner),
+                ) {
+                    Text(selected.ifEmpty { title }, style = Type.body, color = color, modifier = Modifier.weight(1f))
+                    AppIcon("keyboard_arrow_down", tint = Tokens.p.secondText)
+                }
+            }
         }
     }
     if (open) {
@@ -84,7 +98,7 @@ internal fun <T> RegisterPicker(
             text = {
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
-                    verticalArrangement = Arrangement.spacedBy(Tokens.inner),
+                    verticalArrangement = Arrangement.spacedBy(Tokens.gap),
                 ) {
                     items(options) { (id, label) ->
                         RegisterButton(label, primary = id == current) {
@@ -96,6 +110,50 @@ internal fun <T> RegisterPicker(
             },
             confirmButton = { QuietButton(S("common.cancel"), onClick = { open = false }) },
         )
+    }
+}
+
+@Composable
+private fun RecordPickerValue(number: String, name: String, spokenValue: String, color: Color) {
+    val style = Type.body
+    val measure = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val room = constraints.maxWidth
+        val numberWidth = measure.measure(number, style, softWrap = false).size.width
+        val arrowWidth = Tokens.gap * 3
+        val arrowSpace = with(density) { arrowWidth.roundToPx() + Tokens.inner.roundToPx() }
+        val arrowBelow = numberWidth + arrowSpace > room
+
+        // Move the arrow down before reducing the number's size.
+        var fontSize = style.fontSize
+        var width = numberWidth
+        repeat(6) {
+            if (width > room && room > 0) {
+                fontSize *= room.toFloat() / width * 0.98f
+                width = measure.measure(number, style.copy(fontSize = fontSize), softWrap = false).size.width
+            }
+        }
+        // The number and name use separate lines. The spoken label stays the same.
+        val value = buildAnnotatedString {
+            withStyle(SpanStyle(fontSize = fontSize)) { append(number) }
+            append('\n')
+            append(name)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Tokens.inner),
+            ) {
+                Text(value, style = style, color = color, modifier = Modifier.weight(1f).asWritten(spokenValue))
+                if (!arrowBelow) {
+                    Box(Modifier.width(arrowWidth), contentAlignment = Alignment.Center) {
+                        AppIcon("keyboard_arrow_down", tint = Tokens.p.secondText)
+                    }
+                }
+            }
+            if (arrowBelow) AppIcon("keyboard_arrow_down", tint = Tokens.p.secondText)
+        }
     }
 }
 

@@ -3,7 +3,6 @@ package com.midknightltd.exhibitrelay.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -168,9 +166,9 @@ fun ScreensMore(
                 if (syncAsk) {
                     Text(text = S("more.sync_on_title"), style = AppType.bodyBold, color = AppTheme.pal.text)
                     Text(text = S("more.sync_on_line"), style = AppType.small, color = AppTheme.pal.secondText)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                        ActionButton(text = S("more.enable_sync"), primary = true, modifier = Modifier.weight(1f).testTag("more-sync-yes"), onClick = { syncAsk = false; core.setSync(true) })
-                        ActionButton(text = S("more.keep_local"), primary = false, modifier = Modifier.weight(1f), onClick = { syncAsk = false })
+                    ToolRow {
+                        ActionButton(text = S("more.enable_sync"), primary = true, modifier = Modifier.testTag("more-sync-yes"), onClick = { syncAsk = false; core.setSync(true) })
+                        ActionButton(text = S("more.keep_local"), primary = false, onClick = { syncAsk = false })
                     }
                 }
             }
@@ -241,9 +239,9 @@ fun ScreensMore(
                         } else {
                             val pending = core.pendingChanges()
                             if (pending > 0) Text(text = S("more.sign_out_warn", "n" to pending), style = AppType.small, color = AppTheme.pal.secondText)
-                            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                                ActionButton(text = S("more.sign_out"), kind = ActionKind.Danger, modifier = Modifier.weight(1f).testTag("more-sign-out-yes"), onClick = { scope.launch { core.signOutAccount(); outAsk = false } })
-                                ActionButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = { outAsk = false })
+                            ToolRow {
+                                ActionButton(text = S("more.sign_out"), kind = ActionKind.Danger, modifier = Modifier.testTag("more-sign-out-yes"), onClick = { scope.launch { core.signOutAccount(); outAsk = false } })
+                                ActionButton(text = S("common.cancel"), primary = false, onClick = { outAsk = false })
                             }
                         }
                     }
@@ -281,9 +279,9 @@ fun ScreensMore(
                     if (r != null) {
                         Text(text = S("restore.ready", "date" to Format.date(r.madeOn), "n" to r.count), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-restore-ready"))
                         Text(text = S("restore.kept"), style = AppType.small, color = AppTheme.pal.secondText)
-                        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                            ActionButton(text = S("restore.open"), primary = true, modifier = Modifier.weight(1f).testTag("more-restore-open"), onClick = { openWorkspace(r.name) })
-                            ActionButton(text = S("restore.keep"), primary = false, modifier = Modifier.weight(1f).testTag("more-restore-keep"), onClick = { ready = null; open = null })
+                        ToolRow {
+                            ActionButton(text = S("restore.open"), primary = true, modifier = Modifier.testTag("more-restore-open"), onClick = { openWorkspace(r.name) })
+                            ActionButton(text = S("restore.keep"), primary = false, modifier = Modifier.testTag("more-restore-keep"), onClick = { ready = null; open = null })
                         }
                     } else {
                         ActionButton(text = S("more.restore"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-restore-pick"), onClick = {
@@ -304,9 +302,9 @@ fun ScreensMore(
                         Text(text = p.name, style = AppType.bodyBold, color = AppTheme.pal.text)
                         Text(text = S("more.older_row", "date" to Format.date(p.date), "n" to p.count), style = AppType.body, color = AppTheme.pal.text)
                         Text(text = S("restore.kept"), style = AppType.small, color = AppTheme.pal.secondText)
-                        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                            ActionButton(text = S("restore.open"), primary = true, modifier = Modifier.weight(1f).testTag("more-older-open"), onClick = { openWorkspace(p.key) })
-                            ActionButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = { picked = null })
+                        ToolRow {
+                            ActionButton(text = S("restore.open"), primary = true, modifier = Modifier.testTag("more-older-open"), onClick = { openWorkspace(p.key) })
+                            ActionButton(text = S("common.cancel"), primary = false, onClick = { picked = null })
                         }
                     } else {
                         if (rows.isEmpty()) Text(text = S("more.copy_none"), style = AppType.small, color = AppTheme.pal.secondText)
@@ -372,9 +370,9 @@ private fun DeleteCard(core: Core, onOpenCopy: () -> Unit, onDone: () -> Unit) {
             Text(text = S("delete.step1"), style = AppType.bodyBold, color = AppTheme.pal.text)
             if (phase == "failed") {
                 Text(text = S("delete.failed"), style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-delete-failed"))
-                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                    ActionButton(text = S("common.retry"), kind = ActionKind.Danger, modifier = Modifier.weight(1f).testTag("more-delete-retry"), onClick = { go(cloud) })
-                    ActionButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = onDone)
+                ToolRow {
+                    ActionButton(text = S("common.retry"), kind = ActionKind.Danger, modifier = Modifier.testTag("more-delete-retry"), onClick = { go(cloud) })
+                    ActionButton(text = S("common.cancel"), primary = false, onClick = onDone)
                 }
             } else if (phase == "working") {
                 Text(text = S("delete.working"), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-delete-working"))
@@ -383,21 +381,21 @@ private fun DeleteCard(core: Core, onOpenCopy: () -> Unit, onDone: () -> Unit) {
                 if (cloud) Text(text = S("delete.scope_cloud"), style = AppType.body, color = AppTheme.pal.text)
                 val archives = remember { core.env.store.archiveCount() }
                 if (archives > 0) Text(text = S("delete.scope_archives", "n" to archives), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-delete-archives"))
-                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                    ActionButton(text = S("delete.export_first"), primary = false, modifier = Modifier.weight(1f), onClick = onOpenCopy)
-                    ActionButton(text = S("common.next"), kind = ActionKind.Danger, modifier = Modifier.weight(1f).testTag("more-delete-next"), onClick = { step = 2 })
+                ToolRow {
+                    ActionButton(text = S("delete.export_first"), primary = false, onClick = onOpenCopy)
+                    ActionButton(text = S("common.next"), kind = ActionKind.Danger, modifier = Modifier.testTag("more-delete-next"), onClick = { step = 2 })
                 }
             } else {
                 HintField(label = S("delete.type"), value = typed, onValueChange = { typed = it }, placeholder = "", modifier = Modifier.testTag("more-delete-type"))
                 val noSignal = cloud && !core.online
                 if (noSignal) Text(text = S("delete.needs_signal"), style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-delete-needs-signal"))
-                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+                ToolRow {
                     ActionButton(
                         text = if (noSignal) S("delete.local_only") else S("delete.go"), kind = ActionKind.Danger, enabled = typed.trim() == S("delete.phrase"),
-                        modifier = Modifier.weight(1f).testTag("more-delete-go"),
+                        modifier = Modifier.testTag("more-delete-go"),
                         onClick = { go(cloud && !noSignal) },
                     )
-                    ActionButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = onDone)
+                    ActionButton(text = S("common.cancel"), primary = false, onClick = onDone)
                 }
             }
         }

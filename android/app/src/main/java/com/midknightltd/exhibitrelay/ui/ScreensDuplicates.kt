@@ -68,7 +68,7 @@ private fun DuplicateActions(
     var merge by rememberSaveable { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf(false) }
     CardBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Tokens.inner)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
             SectionTitle(heading)
             // As on web: the two quotes first, then the similar tags on one string; a tag opens its record.
             if (proof != null) {
@@ -86,12 +86,11 @@ private fun DuplicateActions(
             RegisterButton(S("duplicates.merge")) { merge = !merge; renumber = false }
             RegisterButton(S("duplicates.renumber")) { renumber = !renumber; merge = false }
             if (merge || renumber) {
-                val options = records.map { it.id to (it.number + " · " + it.name) }
-                if (merge) RegisterPicker(S("common.keep"), keep, options) {
+                if (merge) DuplicateRecordPicker(S("common.keep"), keep, records) {
                     keep = it
                     if (other == keep) other = records.first { row -> row.id != keep }.id
                 }
-                RegisterPicker(S("history.record"), other, options.filterNot { merge && it.first == keep }) { other = it }
+                DuplicateRecordPicker(S("history.record"), other, records.filterNot { merge && it.id == keep }) { other = it }
                 if (renumber) HintField(label = S("duplicates.new_number"), value = replacement, placeholder = "",
                     onValueChange = { replacement = it })
                 RegisterButton(S("common.save"), primary = true, enabled = merge || replacement.isNotBlank()) {
@@ -101,4 +100,16 @@ private fun DuplicateActions(
             if (failed) ErrorLine(S("setup.save_failed"))
         }
     }
+}
+
+@Composable
+private fun DuplicateRecordPicker(title: String, current: String, records: List<ObjectRecord>, onChange: (String) -> Unit) {
+    val record = records.firstOrNull { it.id == current }
+    RegisterPicker(
+        title = title,
+        current = current,
+        options = records.map { it.id to (it.number + " · " + it.name) },
+        recordValue = record?.let { it.number to it.name },
+        onChange = onChange,
+    )
 }

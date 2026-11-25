@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -58,7 +59,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -118,19 +118,21 @@ fun ReadingMark(
     /** Spec A 3a Loading: "A Stop button is always there." Ends the read; null shows no button. */
     onStop: (() -> Unit)? = null,
 ) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-    Row(
-        modifier = modifier
-            .semantics(mergeDescendants = true) {
-                contentDescription = word
-            },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.inner)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.gap),
+        verticalArrangement = Arrangement.spacedBy(Tokens.gap),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Waterline(color = Tokens.p.deviceChip, width = 48.dp, moving = true)
-        Text(text = word, style = Type.bodyBold, color = Tokens.p.text)
-    }
-    if (onStop != null) QuietButton(text = S("common.stop"), onClick = onStop, modifier = Modifier.testTag("read-stop"))
+        Row(
+            modifier = modifier.semantics(mergeDescendants = true) { contentDescription = word },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Tokens.inner)
+        ) {
+            Waterline(color = Tokens.p.deviceChip, width = 48.dp, moving = true)
+            Text(text = word, style = Type.bodyBold, color = Tokens.p.text)
+        }
+        if (onStop != null) QuietButton(text = S("common.stop"), onClick = onStop, modifier = Modifier.testTag("read-stop"))
     }
 }
 
@@ -277,7 +279,6 @@ fun ChipView(
     text: String,
     kind: ChipKind = ChipKind.Plain,
     modifier: Modifier = Modifier,
-    singleLine: Boolean = false,
     icon: String? = null,
 ) {
     val look = chipLook(kind, Tokens.p)
@@ -301,9 +302,6 @@ fun ChipView(
                 style = Type.smallBold,
                 color = fg,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                softWrap = !singleLine,
-                maxLines = if (singleLine) 1 else Int.MAX_VALUE,
-                overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
             )
         }
     }
@@ -330,7 +328,6 @@ fun SignalChip(
         text = if (online) S("chip.online") else S("chip.offline"),
         kind = if (online) ChipKind.Plain else ChipKind.Waiting,
         modifier = modifier,
-        singleLine = true,
         icon = if (online) "wifi" else "wifi_off",
     )
 }
@@ -351,7 +348,7 @@ fun SyncChip(
     } else modifier
 
     Box(m, contentAlignment = Alignment.Center) {
-        ChipView(text = text, kind = ChipKind.Plain, singleLine = true, icon = icon)
+        ChipView(text = text, kind = ChipKind.Plain, icon = icon)
     }
 }
 
@@ -603,9 +600,11 @@ fun PalSwitch(
                 Text(text = line, style = Type.small, color = Tokens.p.secondText)
             }
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        FlowRow(
+            modifier = if (LocalDensity.current.fontScale >= 1.5f) Modifier.widthIn(max = 64.dp) else Modifier,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
