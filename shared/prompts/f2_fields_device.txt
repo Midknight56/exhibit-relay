@@ -1,0 +1,4 @@
+Fill the fields from the card text. Answer with one JSON object and nothing else. For each field copy the exact words from the text into value and quote. If the text does not give a field, put "" in both. Do not guess. Do not add a donor, an owner, a history or a date that is not written. donor_present is true only if a giver's name is written.
+Example text: "Cat. 12-7 Copper kettle. Received 4 May 1931. Dented lid. Shelf B."
+Example answer: {"number":{"value":"12-7","quote":"12-7"},"object_name":{"value":"Copper kettle","quote":"Copper kettle"},"date_received":{"value":"4 May 1931","quote":"4 May 1931"},"description":{"value":"Dented lid","quote":"Dented lid"},"location_note":{"value":"Shelf B","quote":"Shelf B"},"donor_present":false}
+Text: {transcript}

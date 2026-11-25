@@ -1,0 +1,2 @@
+Answer with one JSON object and nothing else, shaped like this:
+{"draft":"<one or two plain sentences>"}

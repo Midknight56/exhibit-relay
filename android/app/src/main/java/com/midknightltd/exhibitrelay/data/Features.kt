@@ -48,7 +48,7 @@ private fun answerSchemaFile(id: String) = "ai/$id.schema.json"
 
 private fun schema(id: String) = Shared.text("schemas/${answerSchemaFile(id)}")
 
-/** The cloud gets a flattened answer schema; device prompts still carry the whole file from [schema]. */
+/** The cloud gets a flattened answer schema. Phone prompts carry no schema: the phone model copied it back. */
 private fun answerShape(id: String): String = runCatching { flatAnswerShape(id) }.getOrElse { schema(id) }
 
 // A shared file set with a missing link target (a test's cut down tables) keeps the raw text; CloudSchemaTest checks that
@@ -69,8 +69,19 @@ private fun Core.parseAnswer(result: RunResult<String>, id: String, side: Side):
     return guard.shape(answerSchemaFile(id), reply.text) ?: JsonNull
 }
 
-private suspend fun Core.onDevice(id: String, text: String, image: Bitmap? = null, imageBytes: Int = 0): RunResult<String> =
-    router.text(id, KitPrompt("$text\n${schema(id)}", image, imageBytes), Side.DEVICE)
+/** A phone model read, at temperature 0. The cloud keeps the feature's own setting, so it is put back after. */
+private suspend fun Core.onDevice(id: String, text: String, image: Bitmap? = null, imageBytes: Int = 0): RunResult<String> {
+    val usual = router.feature(id)
+    router.register(usual.copy(temperature = 0f))
+    return try {
+        router.text(id, KitPrompt(text, image, imageBytes), Side.DEVICE)
+    } finally {
+        router.register(usual)
+    }
+}
+
+/** The phone model copied a shape's own words back: "<every word on the card>". */
+private val copiedShape = Regex("<(every word on the card|one or two plain sentences)>")
 
 private fun Core.canSend(payload: Payload): Boolean =
     cloudOpen() && inFront.value && whatGoesUp.deny.findings(payload).isEmpty()
@@ -91,9 +102,9 @@ sealed interface CardReading {
 
 internal suspend fun Core.readCardPicture(image: Bitmap, size: Int = image.byteCount): CardReading {
     if (!deviceReady) return CardReading.Type("capture.model_missing")
-    val result = onDevice(F1, prompt(F1), image, size)
+    val result = onDevice(F1, prompt("${F1}_device"), image, size)
     val answer = checkF1(parseAnswer(result, F1, Side.DEVICE)) as? JsonObject
-    val text = (answer?.get("proposal") as? JsonObject)?.stringValue("text")
+    val text = (answer?.get("proposal") as? JsonObject)?.stringValue("text")?.takeUnless(copiedShape::containsMatchIn)
     telemetry.log("card_read", mapOf("side" to "device", "outcome" to if (text == null) "refused" else "read"))
     if (text == null) return CardReading.Type("reason.picture_refused")
     return CardReading.Read(text, (result as? RunResult.Ok)?.reply?.deviceModelName)
@@ -124,7 +135,7 @@ internal suspend fun Core.proposeCardFields(id: String): FieldProposal? {
     val clean = removeDonorLines(card.transcript, donor)
     if (clean.isBlank()) return null
     if (deviceReady) {
-        checked(onDevice(F2, prompt(F2, "transcript" to JsonPrimitive(clean).toString())), clean, Side.DEVICE)
+        checked(onDevice(F2, prompt("${F2}_device", "transcript" to JsonPrimitive(clean).toString())), clean, Side.DEVICE)
             ?.let { return it }
     }
     if (!online || !unchanged()) return null
@@ -181,13 +192,15 @@ internal suspend fun Core.draftRegisterDescription(id: String): DescriptionDraft
     val answer = if (cloud is RunResult.Ok) {
         parseAnswer(cloud, F4, Side.CLOUD)
     } else if (deviceReady && unchanged()) {
-        parseAnswer(onDevice(F4, payload.text), F4, Side.DEVICE)
+        parseAnswer(onDevice(F4, payload.text + "\n" + prompt("${F4}_shape")), F4, Side.DEVICE)
     } else JsonNull
     if (!unchanged()) return DescriptionDraft(reason = "invalid_answer")
     val checked = checkF4(answer.plainDraft(), fields)
     val text = checked.stringValue("draft")
     val donor = registerRecords().cards.mapNotNull { it.donor_text }.joinToString("\n")
-    val safe = text?.takeIf { removeDonorLines(it, donor) == it && !containsDraftNumber(it) }
+    val safe = text?.takeIf {
+        removeDonorLines(it, donor) == it && !containsDraftNumber(it) && !copiedShape.containsMatchIn(it)
+    }
     telemetry.log("description_draft", mapOf("outcome" to if (safe == null) "refused" else "kept"))
     return DescriptionDraft(safe, if (safe == null) checked.stringValue("reason") ?: "invalid_answer" else null,
         side = if (safe == null) null else if (cloud is RunResult.Ok) "cloud" else "device")

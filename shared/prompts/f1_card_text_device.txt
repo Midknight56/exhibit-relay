@@ -1,0 +1,3 @@
+Copy every written word on the card exactly, in reading order. Add nothing.
+Answer with one JSON object and nothing else, shaped like this:
+{"text":"<every word on the card>"}
