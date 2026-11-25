@@ -1,4 +1,5 @@
 import ExhibitRelayLogic
+import HybridKit
 import SwiftUI
 import UIKit
 
@@ -106,8 +107,6 @@ struct RegisterEditor: View {
   }
 }
 
-/// A register row: the number on its tag with the status on the same line, the object name, and the description.
-/// Rows sit in one ruled list.
 struct RegisterObjectLink: View {
   @Environment(Nav.self) private var nav
   let object: ObjectRecord
@@ -122,6 +121,14 @@ struct RegisterObjectLink: View {
   }
 }
 
+extension ObjectRecord {
+  var displayedDescription: String {
+    descriptionState == .draft ? plainAnswer(description) : description
+  }
+}
+
+/// A register row: the number on its tag with the status on the same line, the object name, and the description.
+/// Rows sit in one ruled list.
 struct RegisterRowContent: View {
   let object: ObjectRecord
 
@@ -135,9 +142,10 @@ struct RegisterRowContent: View {
       }
       Text(object.name).font(T.objectName).foregroundStyle(T.p.text).multilineTextAlignment(.leading)
         .padding(.leading, TagMetrics.numberInset)
-      if !object.description.isEmpty {
+      let description = object.displayedDescription
+      if !description.isEmpty {
         Text(S.t("field.description")).font(T.label).foregroundStyle(T.p.text)
-        Text(object.description).font(T.body).foregroundStyle(T.p.text).multilineTextAlignment(.leading)
+        Text(description).font(T.body).foregroundStyle(T.p.text).multilineTextAlignment(.leading)
           .padding(.leading, TagMetrics.numberInset)
       }
     }
@@ -152,7 +160,8 @@ struct RegisterRowContent: View {
   /// The number, the status, the name and the description, in the order the board lists them.
   static func label(_ object: ObjectRecord) -> String {
     var parts = [S.t("object.number_tag", ["number": object.number]), S.t("object.status"), S.t("object.\(object.status.rawValue)"), object.name]
-    if !object.description.isEmpty { parts += [S.t("field.description"), object.description] }
+    let description = object.displayedDescription
+    if !description.isEmpty { parts += [S.t("field.description"), description] }
     return parts.joined(separator: " · ")
   }
 

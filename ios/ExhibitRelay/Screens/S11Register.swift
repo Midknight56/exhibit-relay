@@ -76,7 +76,7 @@ struct RegisterListScreen: View {
   private func pdf(_ records: WorkspaceRecords) -> Data {
     let lines = records.objects.map { object in
       let place = records.places.first { $0.id == object.placeId }?.label
-      return [object.number, object.name, object.description, place].compactMap { $0 }.filter { !$0.isEmpty }
+      return [object.number, object.name, object.displayedDescription, place].compactMap { $0 }.filter { !$0.isEmpty }
         .joined(separator: "\n")
     }
     let text = ([S.t("register.title")] + lines).joined(separator: "\n\n")
