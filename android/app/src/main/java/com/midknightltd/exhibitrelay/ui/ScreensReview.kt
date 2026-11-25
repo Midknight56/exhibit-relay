@@ -95,6 +95,8 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
             }
         }
         fieldsNotice?.let { ErrorLine(registerReason(it)) }
+        // Which side answered, under its button, as on the web.
+        proposal?.let { SourceChip(it.side) }
     }
 
     SerifHeading(S("card_review.fields"))

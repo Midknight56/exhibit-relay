@@ -77,7 +77,7 @@ internal fun CaptureScreen(core: Core, nav: NavState) {
         if (waiting) {
             ReadingMark(S("capture.reading"), onStop = { source?.cancel(); waiting = false; typing = true })
         } else if (typing) {
-            if (read != null) RegisterText(S("capture.read"))
+            if (read != null) CaptureReadStatus()
             HintField(label = S("capture.card_text"), value = text, onValueChange = { text = it },
                 placeholder = "", modifier = Modifier.fillMaxWidth())
             RegisterButton(if (read == null) S("capture.save") else S("capture.confirm_text"),
@@ -106,4 +106,11 @@ internal fun CaptureScreen(core: Core, nav: NavState) {
         }
         issue?.let { ErrorLine(registerReason(it)) }
     }
+}
+
+/** A card picture was read: the words, and which side read it (a picture is read on the device only). */
+@Composable
+internal fun CaptureReadStatus() {
+    RegisterText(S("capture.read"))
+    SourceChip("device")
 }
