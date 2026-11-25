@@ -77,14 +77,7 @@ class KeyboardTabsTest(private val name: String) {
     private fun window() = rule.onAllNodes(isRoot()).onFirst()
 
     /** Why an element does not show whole between the status bar and the keyboard; null when it does. */
-    private fun hidden(n: SemanticsNode): String? {
-        val d = rule.density.density
-        val b = n.boundsInRoot
-        val tall = n.size.height / d > keyboardTop - 24f
-        val whole = (if (tall) b.height / d >= 568f / 4f else b.height + 1f >= n.size.height) && b.width + 1f >= n.size.width
-        return if (whole && b.top / d >= 23.5f && b.bottom / d <= keyboardTop + 0.5f) null
-        else "shows ${(b.height / d).toInt()} of ${(n.size.height / d).toInt()} dp, from ${(b.top / d).toInt()} to ${(b.bottom / d).toInt()} (keyboard at ${keyboardTop.toInt()})"
-    }
+    private fun hidden(n: SemanticsNode, floor: Float) = shortfall(n, rule.density.density, floor, 24f, keyboardTop)
 
     private fun label(n: SemanticsNode) = n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
         ?: n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") ?: "field"
@@ -132,7 +125,7 @@ class KeyboardTabsTest(private val name: String) {
             runCatching { field.performScrollTo() }
             rule.waitForIdle()
             val n = field.fetchSemanticsNode()
-            hidden(n)?.let { bad += "field ${i + 1} \"${label(n)}\" $it" }
+            hidden(n, FIELD_FLOOR)?.let { bad += "field ${i + 1} \"${label(n)}\" $it" }
             if (i == 0) {
                 File("build/keyboard-tabs").mkdirs()
                 val bmp = window().captureToImage().asAndroidBitmap()
@@ -152,7 +145,7 @@ class KeyboardTabsTest(private val name: String) {
             val button = rule.onAllNodes(main).onLast()
             runCatching { button.performScrollTo() }
             rule.waitForIdle()
-            hidden(button.fetchSemanticsNode())?.let { bad += "main button $it" }
+            hidden(button.fetchSemanticsNode(), BUTTON_FLOOR)?.let { bad += "main button $it" }
         }
         File("build/keyboard-tabs/$name.txt").writeText("$name fields $count pages ${pages.map { it.toInt() }}\n" + bad.joinToString("\n"))
         assertTrue(bad.isEmpty(), "$name:\n" + bad.joinToString("\n"))

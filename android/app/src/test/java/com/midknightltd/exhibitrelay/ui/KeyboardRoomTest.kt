@@ -27,6 +27,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -122,10 +123,8 @@ class KeyboardRoomTest {
         val words = "field shows ${seen.height / dp} of ${node.size.height / dp} dp, ${seen.top / dp} to ${seen.bottom / dp}; " +
             "Save ${save.boundsInRoot.top / dp} to ${save.boundsInRoot.bottom / dp} (${save.boundsInRoot.height / dp} dp); keyboard top ${top / dp}"
         println(words)
-        assertTrue("the field is whole: $words", seen.height >= node.size.height - 1f)
-        assertTrue("the field is above the keyboard: $words", seen.bottom <= top + 1f)
-        assertTrue("Save is whole: $words", save.boundsInRoot.height >= save.size.height - 1f && save.boundsInRoot.height / dp >= 44f)
-        assertTrue("Save is above the keyboard: $words", save.boundsInRoot.bottom <= top + 1f)
+        assertEquals("the field shows whole above the keyboard: $words", null, shortfall(node, dp, FIELD_FLOOR, 0f, top / dp))
+        assertEquals("Save shows whole above the keyboard: $words", null, shortfall(save, dp, BUTTON_FLOOR, 0f, top / dp))
         assertTrue("Save does not cover the field: $words", seen.bottom <= save.boundsInRoot.top + 1f)
     }
 }
