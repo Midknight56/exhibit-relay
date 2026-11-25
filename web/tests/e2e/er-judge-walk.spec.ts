@@ -71,11 +71,26 @@ const words = (page: Page, text: string) => main(page).getByText(text, { exact: 
 test('a judge can follow the web walk from the tour to More', async ({ page }, info) => {
   test.setTimeout(180_000);
   const step = (n: number, title: string, action: (picture: () => Promise<Buffer>) => Promise<void>) =>
-    test.step(`${n}. ${title}`, () => action(() => page.screenshot({
-      path: resolve('..', 'docs', 'judge-walk', info.project.name, `step-${n}.png`),
-      fullPage: false,
-      animations: 'disabled',
-    })));
+    test.step(`${n}. ${title}`, () => action(async () => {
+      // UPDATE_JUDGE_SHOTS=1 (the kit picture maker): the screens go to docs/screens/judge. A contest picture shows the
+      // top half of the screen large, so what a step is about stands just under the header.
+      const forPictures = process.env.UPDATE_JUDGE_SHOTS === '1';
+      const about = forPictures ? ({ 4: 'Card text', 5: 'Fields', 9: 'Draft', 12: 'Rows ready to import' } as Record<number, string>)[n] : undefined;
+      if (about) await main(page).getByText(about, { exact: about !== 'Rows ready to import' }).first().evaluate((el) => {
+        // Room below the page lets the last card of a screen reach the top too; it is taken away after the picture.
+        document.body.style.paddingBottom = '100vh';
+        (el.closest('.card') ?? el).scrollIntoView({ block: 'start' });
+        window.scrollBy(0, -(document.querySelector('.topbar')!.getBoundingClientRect().height + 12));
+      });
+      else if (forPictures) await page.evaluate((keep) => { if (!keep) window.scrollTo(0, 0); }, n === 3);
+      const shot = await page.screenshot({
+        path: resolve('..', 'docs', ...(forPictures ? ['screens', 'judge', `${String(n).padStart(2, '0')}.png`] : ['judge-walk', info.project.name, `step-${n}.png`])),
+        fullPage: false,
+        animations: 'disabled',
+      });
+      if (forPictures) await page.evaluate(() => { document.body.style.paddingBottom = ''; });
+      return shot;
+    }));
   const press = (name: string | RegExp) => button(page, name).click();
   const check = (name: string) => expect(heading(page, name)).toBeVisible();
   // On a phone the tabs hide while the keyboard is open: close it first, as a person would.

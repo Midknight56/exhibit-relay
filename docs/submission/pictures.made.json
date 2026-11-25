@@ -1,0 +1,60 @@
+{
+  "base": "https://exhibit-relay.web.app",
+  "colors": {
+    "bg": "rgb(233, 238, 243)",
+    "text": "rgb(27, 42, 65)",
+    "accent": "rgb(27, 42, 65)"
+  },
+  "thumbnail": [
+    "05.png",
+    "06.png",
+    "08.png"
+  ],
+  "gallery": [
+    {
+      "file": "gallery-01.png",
+      "from": "05.png",
+      "title": "A card becomes a record"
+    },
+    {
+      "file": "gallery-02.png",
+      "from": "08.png",
+      "title": "Near same numbers, caught"
+    },
+    {
+      "file": "gallery-03.png",
+      "from": "04.png",
+      "title": "Donor names stay here"
+    },
+    {
+      "file": "gallery-04.png",
+      "from": "03.png",
+      "title": "Type or photograph a card"
+    },
+    {
+      "file": "gallery-05.png",
+      "from": "06.png",
+      "title": "Every field has a source"
+    },
+    {
+      "file": "gallery-06.png",
+      "from": "09.png",
+      "title": "A description waits for you"
+    },
+    {
+      "file": "gallery-07.png",
+      "from": "10.png",
+      "title": "Say where each object is"
+    },
+    {
+      "file": "gallery-08.png",
+      "from": "12.png",
+      "title": "Bring in your old list"
+    },
+    {
+      "file": "gallery-09.png",
+      "from": "15.png",
+      "title": "Nothing sent to a cloud model"
+    }
+  ]
+}

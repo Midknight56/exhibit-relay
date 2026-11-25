@@ -1,0 +1,64 @@
+{
+  "app": "Exhibit Relay",
+  "base": "https://exhibit-relay.web.app",
+  "walk": [
+    "tests/e2e/er-judge-walk.spec.ts"
+  ],
+  "phoneHeight": 845,
+  "thumbnail": {
+    "answer": "Intake cards to a checked register.",
+    "sub": "Donor names stay on the device.",
+    "screens": [
+      "05.png",
+      "06.png",
+      "08.png"
+    ]
+  },
+  "gallery": [
+    {
+      "screen": "05.png",
+      "title": "A card becomes a record",
+      "detail": "Each field shows its words on the card. You approve it."
+    },
+    {
+      "screen": "08.png",
+      "title": "Near same numbers, caught",
+      "detail": "2026.14.3 and 2026-014-03. Give one a new number."
+    },
+    {
+      "screen": "04.png",
+      "title": "Donor names stay here",
+      "detail": "Mark the donor line. No cloud model sees it."
+    },
+    {
+      "screen": "03.png",
+      "title": "Type or photograph a card",
+      "detail": "Start from the paper intake card."
+    },
+    {
+      "screen": "06.png",
+      "title": "Every field has a source",
+      "detail": "The card line each value came from."
+    },
+    {
+      "screen": "09.png",
+      "title": "A description waits for you",
+      "detail": "It stays a draft until you approve it."
+    },
+    {
+      "screen": "10.png",
+      "title": "Say where each object is",
+      "detail": "Rooms, shelves and boxes."
+    },
+    {
+      "screen": "12.png",
+      "title": "Bring in your old list",
+      "detail": "Rows ready to import and rows to fix, shown first."
+    },
+    {
+      "screen": "15.png",
+      "title": "Nothing sent to a cloud model",
+      "detail": "What goes up counts every send."
+    }
+  ]
+}
