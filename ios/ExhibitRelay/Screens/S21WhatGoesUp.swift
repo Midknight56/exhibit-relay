@@ -20,10 +20,8 @@ struct SendSheet: View {
   var body: some View {
     ScreenFrame(title: S.t("up.title"), close: onNotNow, closeLabel: S.t("up.not_now")) {
       Text(request.title).font(T.bodyBold).foregroundStyle(T.p.text)
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: T.gap) { sendChips }
-        VStack(alignment: .leading, spacing: T.gap) { sendChips }
-      }
+      // The chips wrap to the next line, and each one wraps its words, so a long model name is never cut.
+      FlowLayout(spacing: T.gap) { sendChips }
       SectionTitle(S.t("up.text_exact"))
       Text(request.text).font(T.body).foregroundStyle(T.p.text).textSelection(.enabled)
       ForEach(pictures, id: \.id) { picture in
@@ -55,11 +53,11 @@ struct SendSheet: View {
   }
   @ViewBuilder private var sendChips: some View {
     if !request.modelName.isEmpty {
-      ChipView(text: request.modelName, kind: .cloud, icon: T.icon.cloud)
+      ChipView(text: request.modelName, kind: .cloud, icon: T.icon.cloud, wraps: true)
     } else {
-      ChipView(text: S.t("ledger.cloud"), kind: .cloud, icon: T.icon.cloud)
+      ChipView(text: S.t("ledger.cloud"), kind: .cloud, icon: T.icon.cloud, wraps: true)
     }
-    ChipView(text: Bytes.text(request.text.utf8.count + request.files.reduce(0) { $0 + $1.data.count }))
+    ChipView(text: Bytes.text(request.text.utf8.count + request.files.reduce(0) { $0 + $1.data.count }), wraps: true)
   }
 }
 
