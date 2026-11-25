@@ -84,7 +84,8 @@ private fun ShellContent(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(bottom = if (currentScreen.tab() != null) Tokens.gap else 0.dp),
+                // The gap keeps content off the tab bar; a pinned step takes the tab bar's place and sits on the edge.
+                .padding(bottom = if (currentScreen.tab() != null && !LocalHead.current.hasBottom) Tokens.gap else 0.dp),
         ) {
             when (currentScreen) {
                 is Screen.Tour -> TourScreen(core = core, nav = nav)

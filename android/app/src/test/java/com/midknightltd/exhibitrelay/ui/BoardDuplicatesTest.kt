@@ -79,6 +79,8 @@ class BoardDuplicatesTest {
         save.assertIsEnabled().assertIsDisplayed()
         val pin = hasTestTag("bottom-action")
         rule.onNode(hasText(S("common.save")) and hasAnyAncestor(pin)).assertExists()
+        // The pinned bar sits on the bottom edge: no empty strip under it.
+        assertEquals(boardBounds(rule.onRoot()).bottom, boardBounds(rule.onNode(pin)).bottom, 1f)
         val pinned = boardBounds(save)
         val scroll = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
         scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -10_000f) }
