@@ -44,7 +44,9 @@ internal suspend fun Core.resumeRegisterQueue() {
     if (online && cloudOpen() && inFront.value) queue.runDue(true)
 }
 
-private fun schema(id: String) = Shared.text("schemas/ai/$id.schema.json")
+private fun answerSchemaFile(id: String) = "ai/$id.schema.json"
+
+private fun schema(id: String) = Shared.text("schemas/${answerSchemaFile(id)}")
 
 /** The cloud gets a flattened answer schema; device prompts still carry the whole file from [schema]. */
 private fun answerShape(id: String): String = runCatching { flatAnswerShape(id) }.getOrElse { schema(id) }
@@ -52,7 +54,7 @@ private fun answerShape(id: String): String = runCatching { flatAnswerShape(id) 
 // A shared file set with a missing link target (a test's cut down tables) keeps the raw text; CloudSchemaTest checks that
 // every registered schema is flat in the real app.
 private fun flatAnswerShape(id: String): String =
-    flatSchemaText("ai/$id.schema.json") { Shared.text("schemas/$it") }
+    flatSchemaText(answerSchemaFile(id)) { Shared.text("schemas/$it") }
 
 private val slot = Regex("""\{([a-z_]+)\}""")
 
@@ -61,10 +63,10 @@ private fun prompt(id: String, vararg fields: Pair<String, String>): String {
     return slot.replace(Shared.text("prompts/$id.txt")) { values.getValue(it.groupValues[1]) }.trim()
 }
 
-private fun RunResult<String>.parseAnswer(side: Side): JsonElement {
-    val reply = (this as? RunResult.Ok)?.reply ?: return JsonNull
+private fun Core.parseAnswer(result: RunResult<String>, id: String, side: Side): JsonElement {
+    val reply = (result as? RunResult.Ok)?.reply ?: return JsonNull
     if (reply.side != side) return JsonNull
-    return runCatching { StoreJson.parseToJsonElement(reply.text) }.getOrDefault(JsonNull)
+    return guard.shape(answerSchemaFile(id), reply.text) ?: JsonNull
 }
 
 private suspend fun Core.onDevice(id: String, text: String, image: Bitmap? = null, imageBytes: Int = 0): RunResult<String> =
@@ -90,7 +92,7 @@ sealed interface CardReading {
 internal suspend fun Core.readCardPicture(image: Bitmap, size: Int = image.byteCount): CardReading {
     if (!deviceReady) return CardReading.Type("capture.model_missing")
     val result = onDevice(F1, prompt(F1), image, size)
-    val answer = checkF1(result.parseAnswer(Side.DEVICE)) as? JsonObject
+    val answer = checkF1(parseAnswer(result, F1, Side.DEVICE)) as? JsonObject
     val text = (answer?.get("proposal") as? JsonObject)?.stringValue("text")
     telemetry.log("card_read", mapOf("side" to "device", "outcome" to if (text == null) "refused" else "read"))
     if (text == null) return CardReading.Type("reason.picture_refused")
@@ -109,7 +111,7 @@ internal suspend fun Core.proposeCardFields(id: String): FieldProposal? {
     fun checked(run: RunResult<String>, transcript: String, side: Side): FieldProposal? {
         if (!unchanged()) return null
         val reply = (run as? RunResult.Ok)?.reply ?: return null
-        val answer = checkF2(run.parseAnswer(side), transcript)
+        val answer = checkF2(parseAnswer(run, F2, side), transcript)
         val proposed = StoreJson.decodeFromJsonElement<CardFields>(answer)
         val fields = proposed.copy(
             number = proposed.number.copy(value = proposed.number.quote.trimJs().replace(numberPrefix, "")),
@@ -177,9 +179,9 @@ internal suspend fun Core.draftRegisterDescription(id: String): DescriptionDraft
         router.text(F4, KitPrompt(payload.text), Side.CLOUD)
     } else null
     val answer = if (cloud is RunResult.Ok) {
-        cloud.parseAnswer(Side.CLOUD)
+        parseAnswer(cloud, F4, Side.CLOUD)
     } else if (deviceReady && unchanged()) {
-        onDevice(F4, payload.text).parseAnswer(Side.DEVICE)
+        parseAnswer(onDevice(F4, payload.text), F4, Side.DEVICE)
     } else JsonNull
     if (!unchanged()) return DescriptionDraft(reason = "invalid_answer")
     val checked = checkF4(answer.plainDraft(), fields)
@@ -244,7 +246,7 @@ private suspend fun Core.runBatch(job: CloudJob): HandlerResult {
     val result = router.text(F5, KitPrompt(batch.prompt), Side.CLOUD)
     if (result is RunResult.Failed) return HandlerResult.Retry(result.failure)
     if (batch() != batch) return HandlerResult.Fail("pairs_refused")
-    val raw = result.parseAnswer(Side.CLOUD)
+    val raw = parseAnswer(result, F5, Side.CLOUD)
     if (raw !is JsonObject || raw["pairs"] !is JsonArray) return HandlerResult.Fail("pairs_refused")
     return HandlerResult.Done(checkF5(raw, batch.records).toString())
 }
