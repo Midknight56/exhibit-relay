@@ -137,8 +137,8 @@ class JudgeWalkTest {
         home()
         step(12, "register") {
             press(S("register.title"))
-            see("2026.14.4")
             see(S("register.export_csv"))
+            see("2026.14.4")
         }
         home()
         step(13, "history") {

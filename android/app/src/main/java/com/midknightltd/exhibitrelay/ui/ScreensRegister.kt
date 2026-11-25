@@ -1,9 +1,6 @@
 package com.midknightltd.exhibitrelay.ui
 
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Arrangement
 import android.content.Context
 import android.content.Intent
 import android.graphics.Paint
@@ -26,6 +23,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.core.content.FileProvider
 import com.midknightltd.exhibitrelay.data.*
 import java.io.File
@@ -76,63 +74,18 @@ internal fun RegisterScreen(core: Core, nav: NavState, reviewOnly: Boolean = fal
     }
 
     ScreenFrame(title = S(if (reviewOnly) "workspace.records_in_review" else "register.title"), onBack = { nav.back() }) {
-        // The board's order: Import, Locations and History as three buttons, then Filter (they stack when they do not fit one row).
         if (!reviewOnly) ToolRow {
             ToolButton(S("import.title"), "upload_file", { nav.to(Screen.Import) })
             ToolButton(S("locations.title"), "location_on", { nav.to(Screen.Places()) })
             ToolButton(S("history.title"), "history", { nav.to(Screen.History) })
         }
         HintField(label = S("register.filter"), value = filter, placeholder = "", onValueChange = { filter = it })
-        if (!reviewOnly) {
-            ListCard {
-                FileRow(S("object.title"), next = true) { nav.to(Screen.ObjectDetail()) }
-            }
-            ListCard {
-            FileRow(S("register.export_csv"), enabled = !sharing) {
-                share(S("register.export_csv"), registerFilename(core, "csv"), "text/csv") { it.write(core.exportRegisterCsv(rows).toByteArray()) }
-            }
-            FileRow(S("register.export_json"), enabled = !sharing, divider = true) {
-                share(S("register.export_json"), registerFilename(core, "json"), "application/json") { it.write(core.exportRegisterJson().toByteArray()) }
-            }
-            FileRow(S("register.export_pdf"), divider = true) {
-                val title = S("register.title")
-                val placeNames = records.places.associate { it.id to it.label }
-                val text = buildString {
-                    appendLine(ws.record?.name ?: title)
-                    for (row in rows) {
-                        appendLine()
-                        appendLine(S("object.number_tag", "number" to row.number) + " · " + row.name)
-                        if (row.description.isNotBlank()) appendLine(row.description)
-                        placeNames[row.place_id]?.let(::appendLine)
-                    }
-                }
-                if (printRegister(context, title, text)) core.telemetry.log("export", mapOf("format" to "pdf"))
-                else issue = "setup.save_failed"
-            }
-            FileRow(S("register.save_copy"), enabled = !sharing, divider = true) {
-                share(S("register.save_copy"), core.copyName(), "application/json") { core.copyArchive(it) }
-            }
-            }
-            RegisterText(S("export.leaves"))
-            ListCard { FileRow(S("register.open_copy")) { restore.launch(arrayOf("application/json", "text/plain")) } }
-            if (sharing) ReadingMark()
-            ready?.let { copy ->
-                RegisterText(S("restore.ready", "date" to Format.date(copy.madeOn), "n" to copy.count))
-                RegisterText(S("restore.kept"))
-                RegisterButton(S("restore.open"), primary = true) {
-                    if (core.openOlderWorkspace(copy.name)) nav.replace(Screen.Main())
-                    else issue = "setup.save_failed"
-                }
-                RegisterButton(S("restore.keep")) { ready = null }
-            }
-        }
-        issue?.let { ErrorLine(registerReason(it)) }
         when {
             source.isEmpty() -> RegisterText(S("register.empty"))
             rows.isEmpty() -> RegisterText(S("register.no_matches"))
             else -> {
                 SectionTitle(S("register.rows"))
-                // A ruled ledger, as on web: line 1 is the tag with its status, then the name and the details.
+                // Each ledger row starts with the tag and status, followed by the name and details.
                 Ledger {
                     rows.forEachIndexed { i, record ->
                         if (i > 0) LedgerRule()
@@ -146,6 +99,52 @@ internal fun RegisterScreen(core: Core, nav: NavState, reviewOnly: Boolean = fal
                         ) { nav.to(Screen.ObjectDetail(record.id)) }
                     }
                 }
+            }
+        }
+        if (!reviewOnly) {
+            ListCard(Modifier.testTag("register-file-actions")) {
+                FileRow(S("register.export_csv"), enabled = !sharing, icon = "download") {
+                    share(S("register.export_csv"), registerFilename(core, "csv"), "text/csv") { it.write(core.exportRegisterCsv(rows).toByteArray()) }
+                }
+                FileRow(S("register.export_json"), enabled = !sharing, divider = true, icon = "download") {
+                    share(S("register.export_json"), registerFilename(core, "json"), "application/json") { it.write(core.exportRegisterJson().toByteArray()) }
+                }
+                FileRow(S("register.export_pdf"), divider = true, icon = "picture_as_pdf") {
+                    val title = S("register.title")
+                    val placeNames = records.places.associate { it.id to it.label }
+                    val text = buildString {
+                        appendLine(ws.record?.name ?: title)
+                        for (row in rows) {
+                            appendLine()
+                            appendLine(S("object.number_tag", "number" to row.number) + " · " + row.name)
+                            if (row.description.isNotBlank()) appendLine(row.description)
+                            placeNames[row.place_id]?.let(::appendLine)
+                        }
+                    }
+                    if (printRegister(context, title, text)) core.telemetry.log("export", mapOf("format" to "pdf"))
+                    else issue = "setup.save_failed"
+                }
+                FileRow(S("register.save_copy"), enabled = !sharing, divider = true, icon = "save") {
+                    share(S("register.save_copy"), core.copyName(), "application/json") { core.copyArchive(it) }
+                }
+                FileRow(S("register.open_copy"), divider = true, icon = "folder_open") {
+                    restore.launch(arrayOf("application/json", "text/plain"))
+                }
+            }
+            RegisterText(S("export.leaves"))
+            if (sharing) ReadingMark()
+            ready?.let { copy ->
+                RegisterText(S("restore.ready", "date" to Format.date(copy.madeOn), "n" to copy.count))
+                RegisterText(S("restore.kept"))
+                RegisterButton(S("restore.open"), primary = true) {
+                    if (core.openOlderWorkspace(copy.name)) nav.replace(Screen.Main())
+                    else issue = "setup.save_failed"
+                }
+                RegisterButton(S("restore.keep")) { ready = null }
+            }
+            issue?.let { ErrorLine(registerReason(it)) }
+            ListCard(Modifier.testTag("register-object-action")) {
+                FileRow(S("object.title"), next = true) { nav.to(Screen.ObjectDetail()) }
             }
         }
     }

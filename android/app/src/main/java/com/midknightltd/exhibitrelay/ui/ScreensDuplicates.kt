@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import com.midknightltd.exhibitrelay.data.*
 import com.midknightltd.exhibitrelay.logic.ObjectRecord
 import com.midknightltd.hybridkit.queue.JobStatus
@@ -19,8 +21,42 @@ internal fun DuplicatesScreen(core: Core, nav: NavState) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var issue by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    var activePanel by rememberSaveable { mutableStateOf(DuplicatePanel.Renumber) }
 
-    ScreenFrame(title = S("duplicates.title"), onBack = { nav.back() }) {
+    val matches = buildList {
+        for (group in groups) {
+            val pair = group.object_ids.mapNotNull(records::get)
+            val heading = S(if (group.kind == "exact") "duplicates.exact" else "duplicates.near")
+            add(DuplicateMatch("number:${group.object_ids.joinToString(",")}", pair, heading, needsDistinctNumbers = true))
+        }
+        for (candidate in candidates) {
+            val pair = listOfNotNull(records[candidate.a], records[candidate.b])
+            add(DuplicateMatch("candidate:${candidate.a},${candidate.b}", pair, S("duplicates.candidate"),
+                proof = candidate.left to candidate.right))
+        }
+    }.filter { it.records.size >= 2 }
+    // Keep each group's choices even when its fields close.
+    val drafts = matches.associate { match ->
+        val draft = key(match.id) { rememberDuplicateDraft(match.records) }
+        match.id to draft
+    }
+    val activeDraft = activeGroup?.let(drafts::get)
+    if (activeGroup != null && activeDraft == null) SideEffect { activeGroup = null }
+    val bottom: (@Composable () -> Unit)? = if (activeDraft == null) null else {
+        {
+            val merging = activePanel == DuplicatePanel.Merge
+            RegisterButton(S("common.save"), primary = true, enabled = merging || activeDraft.replacement.value.isNotBlank()) {
+                activeDraft.failed.value = if (merging) {
+                    !core.mergeObjects(activeDraft.keep.value, activeDraft.other.value)
+                } else {
+                    !core.renumberObject(activeDraft.other.value, activeDraft.replacement.value)
+                }
+            }
+        }
+    }
+
+    ScreenFrame(title = S("duplicates.title"), onBack = { nav.back() }, bottom = bottom) {
         if (groups.isEmpty() && candidates.isEmpty()) RegisterText(S("duplicates.empty"))
         if (records.values.count { it.status == "approved" } >= 2) {
             RegisterButton(S("up.feature_f5_pairs"), enabled = !busy) {
@@ -41,65 +77,86 @@ internal fun DuplicatesScreen(core: Core, nav: NavState) {
             }
         }
         if (groups.isNotEmpty()) SectionTitle(S("duplicates.groups"))
-        for (group in groups) key(group.object_ids) {
-            val pair = group.object_ids.mapNotNull(records::get)
-            DuplicateActions(core, nav, pair, if (group.kind == "exact") S("duplicates.exact") else S("duplicates.near"),
-                needsDistinctNumbers = true)
-        }
-        for (candidate in candidates) key(candidate.a, candidate.b) {
-            val pair = listOfNotNull(records[candidate.a], records[candidate.b])
-            DuplicateActions(core, nav, pair, S("duplicates.candidate"), candidate.left to candidate.right)
+        for (match in matches) key(match.id) {
+            val panel = activePanel.takeIf { activeGroup == match.id }
+            DuplicateActions(core, nav, match, drafts.getValue(match.id), panel) { next ->
+                activeGroup = match.id.takeIf { next != null }
+                if (next != null) activePanel = next
+            }
         }
         issue?.let { ErrorLine(registerReason(it)) }
     }
 }
 
+private enum class DuplicatePanel { Merge, Renumber }
+
+private data class DuplicateMatch(
+    val id: String,
+    val records: List<ObjectRecord>,
+    val heading: String,
+    val proof: Pair<String, String>? = null,
+    val needsDistinctNumbers: Boolean = false,
+)
+
+private class DuplicateDraft(
+    val keep: MutableState<String>,
+    val other: MutableState<String>,
+    val replacement: MutableState<String>,
+    val failed: MutableState<Boolean>,
+)
+
+@Composable
+private fun rememberDuplicateDraft(records: List<ObjectRecord>): DuplicateDraft = DuplicateDraft(
+    keep = rememberSaveable { mutableStateOf(records.first().id) },
+    other = rememberSaveable { mutableStateOf(records[1].id) },
+    replacement = rememberSaveable { mutableStateOf("") },
+    failed = rememberSaveable { mutableStateOf(false) },
+)
+
 @Composable
 private fun DuplicateActions(
-    core: Core, nav: NavState, records: List<ObjectRecord>, heading: String,
-    proof: Pair<String, String>? = null,
-    needsDistinctNumbers: Boolean = false,
+    core: Core, nav: NavState, match: DuplicateMatch, draft: DuplicateDraft,
+    panel: DuplicatePanel?, onPanel: (DuplicatePanel?) -> Unit,
 ) {
-    if (records.size < 2) return
-    var keep by rememberSaveable { mutableStateOf(records.first().id) }
-    var other by rememberSaveable { mutableStateOf(records[1].id) }
-    var replacement by rememberSaveable { mutableStateOf("") }
-    var renumber by rememberSaveable { mutableStateOf(false) }
-    var merge by rememberSaveable { mutableStateOf(false) }
-    var failed by rememberSaveable { mutableStateOf(false) }
-    CardBox {
+    val records = match.records
+    var keep by draft.keep
+    var other by draft.other
+    var replacement by draft.replacement
+    var failed by draft.failed
+    CardBox(Modifier.testTag("duplicate-card")) {
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-            SectionTitle(heading)
-            // As on web: the two quotes first, then the similar tags on one string; a tag opens its record.
-            if (proof != null) {
-                RegisterText(proof.first)
-                RegisterText(proof.second)
+            SectionTitle(match.heading)
+            match.proof?.let { (left, right) ->
+                RegisterText(left)
+                RegisterText(right)
             }
             StrungTags(records.map { it.number to it.name }) { i -> nav.to(Screen.ObjectDetail(records[i].id)) }
-            RegisterButton(S("duplicates.keep")) {
-                failed = !core.keepDuplicates(records.map { it.id })
-                if (!failed && needsDistinctNumbers) {
-                    renumber = true
-                    merge = false
+            ButtonRow {
+                RegisterButton(S("duplicates.keep")) {
+                    failed = !core.keepDuplicates(records.map { it.id })
+                    if (!failed && match.needsDistinctNumbers) onPanel(DuplicatePanel.Renumber)
+                }
+                ActionButton(S("duplicates.merge"), primary = false, icon = "call_merge") {
+                    onPanel(DuplicatePanel.Merge.takeUnless { it == panel })
                 }
             }
-            RegisterButton(S("duplicates.merge")) { merge = !merge; renumber = false }
-            RegisterButton(S("duplicates.renumber")) { renumber = !renumber; merge = false }
-            if (merge || renumber) {
-                if (merge) DuplicateRecordPicker(S("common.keep"), keep, records) {
-                    keep = it
-                    if (other == keep) other = records.first { row -> row.id != keep }.id
-                }
-                DuplicateRecordPicker(S("history.record"), other, records.filterNot { merge && it.id == keep }) { other = it }
-                if (renumber) HintField(label = S("duplicates.new_number"), value = replacement, placeholder = "",
-                    onValueChange = { replacement = it })
-                RegisterButton(S("common.save"), primary = true, enabled = merge || replacement.isNotBlank()) {
-                    failed = if (merge) !core.mergeObjects(keep, other) else !core.renumberObject(other, replacement)
-                }
-            }
-            if (failed) ErrorLine(S("setup.save_failed"))
+            RegisterButton(S("duplicates.renumber")) { onPanel(DuplicatePanel.Renumber.takeUnless { it == panel }) }
         }
     }
+    if (panel != null) {
+        val merging = panel == DuplicatePanel.Merge
+        if (merging) {
+            DuplicateRecordPicker(S("common.keep"), keep, records) {
+                keep = it
+                if (other == keep) other = records.first { row -> row.id != keep }.id
+            }
+        }
+        DuplicateRecordPicker(S("history.record"), other, records.filterNot { merging && it.id == keep }) { other = it }
+        if (!merging) {
+            HintField(label = S("duplicates.new_number"), value = replacement, placeholder = "", onValueChange = { replacement = it })
+        }
+    }
+    if (failed) ErrorLine(S("setup.save_failed"))
 }
 
 @Composable

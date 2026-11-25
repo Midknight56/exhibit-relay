@@ -129,8 +129,19 @@ class LinearWalkTest {
         visit("dialog-location-move", Screen.Places(record), dialog = true) {
             openPicker(S("locations.move_to"))
         }
-        visit("duplicates", Screen.Duplicates)
-        visit("duplicates-renumber", Screen.Duplicates) { press(S("duplicates.renumber")); revealField(S("duplicates.new_number")) }
+        visit("duplicates", Screen.Duplicates) {
+            fun button(key: String) = boardBounds(rule.onAllNodes(hasText(S(key)) and hasClickAction()).onFirst())
+            val keep = button("duplicates.keep")
+            val merge = button("duplicates.merge")
+            val renumber = button("duplicates.renumber")
+            assertTrue("Duplicate actions stack at 200% text", keep.bottom < merge.top && merge.bottom < renumber.top)
+        }
+        visit("duplicates-renumber", Screen.Duplicates) {
+            press(S("duplicates.renumber"))
+            revealField(S("duplicates.new_number"))
+            rule.onNode(hasText(S("common.save")) and hasAnyAncestor(hasTestTag("bottom-action")))
+                .assertIsDisplayed().assertIsNotEnabled()
+        }
         visit("dialog-duplicate-record", Screen.Duplicates, dialog = true) {
             press(S("duplicates.renumber"))
             openPicker(S("history.record"))

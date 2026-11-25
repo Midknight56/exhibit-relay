@@ -163,11 +163,15 @@ private fun RecordPickerValue(number: String, name: String, spokenValue: String,
  * and a dashed edge, never a fade alone. A row that opens another screen ends in a chevron.
  */
 @Composable
-internal fun FileRow(name: String, enabled: Boolean = true, next: Boolean = false, divider: Boolean = false, onClick: () -> Unit) {
+internal fun FileRow(
+    name: String, enabled: Boolean = true, next: Boolean = false, divider: Boolean = false,
+    icon: String? = null, onClick: () -> Unit,
+) {
     val p = Tokens.p
     // 6 dp above and below the tap area inside the card: two rows' tap areas are 12 dp apart, the hairline between.
     Column(Modifier.fillMaxWidth()) {
-        if (divider) Spacer(Modifier.padding(start = Tokens.edge).fillMaxWidth().height(Tokens.hairline).background(p.hair))
+        if (divider) Spacer(Modifier.padding(start = Tokens.edge).fillMaxWidth().height(Tokens.hairline).background(p.hair)
+            .testTag("file-row-divider"))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -187,7 +191,9 @@ internal fun FileRow(name: String, enabled: Boolean = true, next: Boolean = fals
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Tokens.gap),
         ) {
-            Text(name, style = Type.bodyBold.copy(fontSize = 18.sp), color = if (enabled) p.text else p.secondOnRaised, modifier = Modifier.weight(1f))
+            val ink = if (enabled) p.text else p.secondOnRaised
+            if (icon != null) AppIcon(icon, tint = ink)
+            Text(name, style = Type.bodyBold.copy(fontSize = 18.sp), color = ink, modifier = Modifier.weight(1f))
             if (next) AppIcon("chevron_right", tint = p.secondText)
         }
     }
