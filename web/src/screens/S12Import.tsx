@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { CsvColumns } from '@shared/logic/csv';
 import { guarded } from '../app/core';
 import { deskRoutes, go } from '../app/route';
@@ -20,6 +20,7 @@ function columnLabels(csv: string): string[] {
 }
 
 export function ImportRegister() {
+  const picker = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<{ text: string; headers: string[] }>();
   const [columns, setColumns] = useState<Mapping>(defaults);
   const [preview, setPreview] = useState<Preview>();
@@ -74,14 +75,14 @@ export function ImportRegister() {
 
   return <section class="stack" data-screen="S12">
     <ScreenHead title={t('import.title')} back={() => go(deskRoutes.register)} />
-    <Field id="import-csv" label={t('import.choose_csv')}>
-      <input id="import-csv" type="file" class="input" accept=".csv,text/csv" disabled={busy}
-        onChange={(event) => {
-          const picked = event.currentTarget.files?.[0];
-          event.currentTarget.value = '';
-          void pick(picked);
-        }} />
-    </Field>
+    {/* The file box itself is not drawn: this button opens it, for a finger and a keyboard alike. */}
+    <Button onClick={() => picker.current?.click()} disabled={busy}>{t('import.choose_csv')}</Button>
+    <input id="import-csv" ref={picker} type="file" aria-label={t('import.choose_csv')} accept=".csv,text/csv" disabled={busy}
+      onChange={(event) => {
+        const picked = event.currentTarget.files?.[0];
+        event.currentTarget.value = '';
+        void pick(picked);
+      }} />
     {!file && !busy && <p>{t('import.empty')}</p>}
     {file && <section class="card stack">
       <h2 class="flush">{t('import.column_map')}</h2>

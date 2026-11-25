@@ -94,3 +94,5 @@ button.list-row:disabled { background: var(--raised); color: var(--second-on-rai
 
 /* A sheet's title keeps the standard gap (12 px) under the header row with Close and the status chips. */
 .sheet-head { gap: var(--gap); }
+/* A label in a card is as wide as its words. */
+.card > .chip { align-self: flex-start; }
