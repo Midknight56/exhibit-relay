@@ -91,3 +91,6 @@ button.list-row:disabled { background: var(--raised); color: var(--second-on-rai
 
 /* What goes up shows the text to be sent whole: a long run with no spaces wraps instead of hiding to the side. */
 .payload { overflow-wrap: anywhere; }
+
+/* A sheet's title keeps the standard gap (12 px) under the header row with Close and the status chips. */
+.sheet-head { gap: var(--gap); }
