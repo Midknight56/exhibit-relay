@@ -91,7 +91,7 @@ function ObjectDetails({ object, rows }: { object: ObjectRecord; rows: Workspace
           ? <Button disabled={!!call || busy} onClick={() => void request()}>{t('object.draft_description')}</Button>
           : <Button kind="main" disabled={busy} onClick={() => void save(() => approveObject(id))}>{t('object.approve')}</Button>}
       </div>
-      {call && <Reading onStop={() => { call.abort(); setCall(undefined); }} />}
+      {call && <Reading word="writing" onStop={() => { call.abort(); setCall(undefined); }} />}
       {proposal && 'reason' in proposal && <p role="alert" class="err flush">{t(`reason.${proposal.reason}`)}</p>}
       {draft && <div class="card stack-s">
         <div class="row-line wrap"><span class="chip wait">{t('object.draft')}</span><SourceChip source={draft.side} /></div>

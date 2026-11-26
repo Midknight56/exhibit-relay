@@ -33,6 +33,7 @@
   "capture.empty": "Add a card picture or type the card.",
   "capture.model_missing": "Reading is unavailable on this device. Type the card.",
   "capture.reading": "Reading card…",
+  "writing": "Writing",
   "capture.read": "Ready to review",
   "capture.read_count": "Cards read: {count}",
 

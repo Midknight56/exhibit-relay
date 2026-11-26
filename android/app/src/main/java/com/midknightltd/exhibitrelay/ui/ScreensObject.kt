@@ -72,7 +72,7 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
                 }
             }
         }
-        if (drafting) ReadingMark()
+        if (drafting) ReadingMark(S("writing"))
         val showDraftCard = record != null && draft
         Column(
             modifier = if (showDraftCard) {
