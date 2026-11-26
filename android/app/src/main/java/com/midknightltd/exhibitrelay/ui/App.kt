@@ -113,7 +113,7 @@ private fun ShellContent(
                         )
                     }
                 }
-                is Screen.GateScreen -> ScreensModel(core = core, onBack = { nav.back() })
+                is Screen.GateScreen -> ScreensModel(core = core, onType = { nav.to(Screen.Capture) }, onBack = { nav.back() })
                 is Screen.WhatGoesUpScreen -> ScreensWhatGoesUp(core = core, onBack = { nav.back() }, ask = currentScreen.ask)
                 is Screen.LedgerScreen -> ScreensLedger(core = core, onBack = { nav.back() })
                 is Screen.AboutScreen -> ScreensAbout(onBack = { nav.back() })

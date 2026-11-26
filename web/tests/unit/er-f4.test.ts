@@ -65,3 +65,19 @@ it.each(['downloadable', 'downloading', 'error'] as const)(
     expect(run).not.toHaveBeenCalled();
   },
 );
+
+it('saves a typed description after a failed check and protects a newer revision', async () => {
+  core = await boot('&device=unavailable&offline=1', { seedWorkspace: true });
+  const { app } = core;
+  vi.spyOn(app.hybrid.gate, 'current').mockReturnValue({ kind: 'error', reason: 'check_failed', message: 'check failed' });
+  const example = drafts.cases[0]!;
+  const card = await app.repo.saveCard({ transcript: Object.values(example.fields).join('\n'), side: 'typed' });
+  const object = (await app.repo.approveCard(card.id, approvedCardFields(example.fields), false))!;
+  expect(await requestDescription(object.id)).toEqual({ model: 'error' });
+  const text = 'Typed from the accession register.';
+  expect(await approveDescription(object.id, { text, revision: object.revision })).toEqual({ ok: true });
+  expect(await approveDescription(object.id, { text: 'Old form', revision: object.revision })).toEqual({ ok: false, reason: 'err.save' });
+  const saved = await app.repo.registerRecords();
+  expect(saved.objects[0]).toMatchObject({ description: text, description_state: 'approved', revision: object.revision + 1 });
+  expect(saved.history).toContainEqual(expect.objectContaining({ target: object.id, action: 'approve_description', new: text }));
+});

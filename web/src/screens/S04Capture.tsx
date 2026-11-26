@@ -105,7 +105,10 @@ export function Capture() {
     <section data-screen="S4" class="stack">
       <ScreenHead title={t('capture.title')} />
       {showModelNotice ? <ReadModelNotice gate={pictureGate} onGet={() => {
-        if (pictureGate.kind === 'error') void app.hybrid.gate.refresh();
+        if (pictureGate.kind === 'error' && pictureGate.reason === 'check_failed' && gate.kind !== 'error') {
+          const inputs = app.hybrid.router.feature('f1_card_text').expectedInputs!;
+          void app.hybrid.gate.check(inputs).then(setPictureGate);
+        } else if (pictureGate.kind === 'error') void app.hybrid.gate.refresh();
         else void app.hybrid.gate.get();
       }} /> : <p>{t(available ? 'capture.empty' : 'capture.model_missing')}</p>}
       {!current && <div class="card stack" onDragOver={(e) => e.preventDefault()} onDrop={(e) => {

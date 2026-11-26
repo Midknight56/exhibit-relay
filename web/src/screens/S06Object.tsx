@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import rules from '@shared/rules/register_rules.json';
 import type { ObjectRecord, WorkspaceRecords } from '@shared/logic/records';
 import { ReadModelNotice } from '../ui/modelCard';
 import { app, guarded, useApp } from '../app/core';
@@ -46,6 +47,9 @@ function ObjectDetails({ object, rows }: { object: ObjectRecord; rows: Workspace
   const [busy, setBusy] = useState(false);
   const [cardId, setCardId] = useState('');
   const [error, setError] = useState('');
+  const [typed, setTyped] = useState<{ text: string; revision: number }>();
+  const checkFailed = gate.kind === 'error' && gate.reason === 'check_failed';
+  const showCheckFailed = checkFailed && !!proposal && ('reason' in proposal || 'model' in proposal);
   const place = rows.places.find((row) => row.id === object.place_id);
   const linked = rows.cards.filter((card) => object.card_ids.includes(card.id));
   const available = rows.cards.filter((card) => card.state === 'approved' && !object.card_ids.includes(card.id));
@@ -71,6 +75,7 @@ function ObjectDetails({ object, rows }: { object: ObjectRecord; rows: Workspace
       if (result?.ok) {
         setCardId('');
         setProposal(undefined);
+        setTyped(undefined);
       } else if (result) setError(result.reason);
     } finally {
       setBusy(false);
@@ -95,8 +100,18 @@ function ObjectDetails({ object, rows }: { object: ObjectRecord; rows: Workspace
           : <Button kind="main" disabled={busy} onClick={() => void save(() => approveObject(id))}>{t('object.approve')}</Button>}
       </div>
       {call && <Reading word="writing" onStop={() => { call.abort(); setCall(undefined); }} />}
-      {proposal && 'model' in proposal && !modelUnavailable && <ReadModelNotice gate={gate} onGet={() => { if (gate.kind === 'error') void app.hybrid.gate.refresh(); else void app.hybrid.gate.get(); }} />}
-      {proposal && ('reason' in proposal || 'model' in proposal && modelUnavailable) &&
+      {(showCheckFailed || proposal && 'model' in proposal && !modelUnavailable) &&
+        <ReadModelNotice gate={gate} onGet={() => { if (gate.kind === 'error') void app.hybrid.gate.refresh(); else void app.hybrid.gate.get(); }} />}
+      {showCheckFailed && !typed && <Button onClick={() => setTyped({ text: description, revision: object.revision })}>{t('gate.type_it')}</Button>}
+      {typed && <form class="stack-s" onSubmit={(event) => { event.preventDefault(); void save(() => approveDescription(id, typed)); }}>
+        <Field id="typed-description" label={t('field.description')}>
+          <textarea id="typed-description" class="input" maxLength={rules.object_description_max.value} value={typed.text}
+            onInput={(event) => setTyped({ ...typed, text: event.currentTarget.value })} />
+        </Field>
+        <Button type="submit" kind="main" disabled={busy || !typed.text.trim()}>{t('common.save')}</Button>
+        <Button onClick={() => setTyped(undefined)}>{t('common.cancel')}</Button>
+      </form>}
+      {proposal && !showCheckFailed && ('reason' in proposal || 'model' in proposal && modelUnavailable) &&
         <p role="alert" class="err flush">{t(`reason.${'reason' in proposal ? proposal.reason : 'invalid_answer'}`)}</p>}
       {draft && <div class="card stack-s">
         <div class="row-line wrap"><span class="chip wait">{t('object.draft')}</span><SourceChip source={draft.side} /></div>
