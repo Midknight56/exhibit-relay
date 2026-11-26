@@ -203,23 +203,25 @@ export async function kickSync() {
   try {
     do {
       syncAgain = false;
-      if (deleting || switching || await app.boot.get('deletion')) break;
-      if (app.state.consent.sync_on && app.state.online && app.state.account === 'none' && !app.store.ownerKey.startsWith('copies/')) await signIn();
-      const store = app.store;
-      if (canSync()) {
-        const repo = app.repo;
-        const remote = app.remote;
-        const current = () => store === app.store && canSync();
-        replaying = (async () => {
-          const result = await replay(store, remote, { canSync: current });
-          if (!result.offline && current()) await repo.pullChildren(remote, current);
-        })();
-        await replaying;
-        replaying = undefined;
-      }
+      // A failed round must not drop a sync that was asked for while it ran, so each round catches its own error.
+      try {
+        if (deleting || switching || await app.boot.get('deletion')) break;
+        if (app.state.consent.sync_on && app.state.online && app.state.account === 'none' && !app.store.ownerKey.startsWith('copies/')) await signIn();
+        const store = app.store;
+        if (canSync()) {
+          const repo = app.repo;
+          const remote = app.remote;
+          const current = () => store === app.store && canSync();
+          replaying = (async () => {
+            const result = await replay(store, remote, { canSync: current });
+            if (!result.offline && current()) await repo.pullChildren(remote, current);
+          })();
+          await replaying;
+          replaying = undefined;
+        }
+      } catch { /* stays waiting; the next write or signal change tries again */ }
     } while (syncAgain);
-  } catch { /* stays waiting; the next write or signal change tries again */ }
-  finally {
+  } finally {
     replaying = undefined;
     syncing = false;
     await refreshWaiting();
