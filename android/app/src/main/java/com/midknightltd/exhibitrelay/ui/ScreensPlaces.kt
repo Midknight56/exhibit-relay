@@ -15,6 +15,7 @@ internal fun PlacesScreen(core: Core, nav: NavState, objectId: String?) {
     val ws by core.workspace.collectAsState()
     val records = remember(ws) { ws.registerRecords() }
     val scope = rememberCoroutineScope()
+    val gate by core.gate.state.collectAsState()
     var label by rememberSaveable { mutableStateOf("") }
     var parent by rememberSaveable { mutableStateOf<String?>(null) }
     var moveObject by rememberSaveable(objectId) { mutableStateOf(objectId) }
@@ -74,6 +75,10 @@ internal fun PlacesScreen(core: Core, nav: NavState, objectId: String?) {
             HintField(label = S("locations.place_name"), value = label, placeholder = "", onValueChange = { label = it })
             RegisterPicker(S("locations.parent_place"), parent, options) { parent = it }
             RegisterButton(S("locations.shelf_label_picture"), enabled = !reading, onClick = camera)
+            if (issue == "locations.shelf_label_model_missing") {
+                if (gate == com.midknightltd.hybridkit.gate.GateState.Missing) RegisterText(S("locations.shelf_label_model_missing"))
+                else ReadModelNotice(core, gate)
+            }
             if (reading) ReadingMark(S("capture.reading"))
             RegisterButton(S("common.save"), primary = true, enabled = label.isNotBlank() && !reading) {
                 if (core.addPlace(label, parent) == null) {
@@ -101,7 +106,7 @@ internal fun PlacesScreen(core: Core, nav: NavState, objectId: String?) {
                 }
             }
         }
-        issue?.let { ErrorLine(registerReason(it)) }
+        issue?.takeUnless { it == "locations.shelf_label_model_missing" }?.let { ErrorLine(registerReason(it)) }
     }
 }
 

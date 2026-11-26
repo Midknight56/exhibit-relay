@@ -29,6 +29,7 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
     val record = records.objects.find { it.id == id }
     val card = records.cards.find { it.id == cardId && it.state == "approved" }
     val scope = rememberCoroutineScope()
+    val gate by core.gate.state.collectAsState()
     var number by rememberSaveable(id, cardId) { mutableStateOf(record?.number ?: card?.fields?.number?.value.orEmpty()) }
     var name by rememberSaveable(id, cardId) { mutableStateOf(record?.name ?: card?.fields?.object_name?.value.orEmpty()) }
     var description by rememberSaveable(id, cardId) {
@@ -56,7 +57,7 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
         HintField(label = S("field.number"), value = number, placeholder = records.settings.firstOrNull()?.pattern.orEmpty(),
             onValueChange = { number = it })
         HintField(label = S("field.object_name"), value = name, placeholder = "", onValueChange = { name = it })
-        if (record != null) {
+        if (record != null && record.status != "draft") {
             RegisterButton(S("object.draft_description"), enabled = !drafting) {
                 drafting = true
                 issue = null
@@ -72,6 +73,7 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
                 }
             }
         }
+        if (issue == "gate.missing") ReadModelNotice(core, gate)
         if (drafting) ReadingMark(S("writing"))
         val showDraftCard = record != null && draft
         Column(
@@ -103,7 +105,7 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
                 cardIds = ArrayList(if (candidate.id in cardIds) cardIds - candidate.id else cardIds + candidate.id)
             })
         }
-        issue?.let { ErrorLine(registerReason(it)) }
+        issue?.takeUnless { it == "gate.missing" }?.let { ErrorLine(registerReason(it)) }
         if (issue == "duplicates.title") RegisterButton(S("duplicates.title")) { nav.to(Screen.Duplicates) }
         RegisterButton(S("object.approve"), primary = true, enabled = !drafting) {
             val result = core.saveApprovedObject(id, number, name, description, cardIds)

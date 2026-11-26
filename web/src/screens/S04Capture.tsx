@@ -6,6 +6,7 @@ import { cardRoute, go } from '../app/route';
 import { preparePhoto, removePhoto, savePhoto } from '../data/photos';
 import { usePhotoUrl } from '../data/registerView';
 import { Button, Field, Reading, SourceChip, t, type ChipSource } from '../ui/parts';
+import { ReadModelNotice } from '../ui/modelCard';
 import { ScreenHead } from '../ui/frame';
 
 type CaptureItem = { photo: Blob | null; text: string; source: ChipSource; refused: boolean };
@@ -17,7 +18,8 @@ export function Capture() {
   const reading = useRef<AbortController | undefined>(undefined);
   const saving = useRef(false);
   const firstSaved = useRef<string | undefined>(undefined);
-  const [available, setAvailable] = useState(false);
+  const [pictureGate, setPictureGate] = useState<import('@kit').GateState>(gate);
+  const available = pictureGate.kind === 'available';
   const [readingNow, setReadingNow] = useState(false);
   const [savingNow, setSavingNow] = useState(false);
   const [pending, setPending] = useState<CaptureItem[]>([]);
@@ -29,7 +31,8 @@ export function Capture() {
   useEffect(() => {
     const ctl = new AbortController();
     const inputs = app.hybrid.router.feature('f1_card_text').expectedInputs!;
-    void app.hybrid.gate.check(inputs, ctl.signal).then((state) => setAvailable(state.kind === 'available')).catch(() => undefined);
+    if (gate.kind === 'downloading' || gate.kind === 'error') setPictureGate(gate);
+    else void app.hybrid.gate.check(inputs, ctl.signal).then(setPictureGate).catch(() => undefined);
     return () => ctl.abort();
   }, [gate]);
   useEffect(() => () => reading.current?.abort(), []);
@@ -45,16 +48,16 @@ export function Capture() {
       for (const file of files) {
         let photo: Blob | null = null;
         try { photo = await preparePhoto(file); } catch { /* The person can type this card. */ }
-        const proposal = photo ? await readCardPicture(photo, ctl.signal) : null;
+        const proposal = photo && available ? await readCardPicture(photo, ctl.signal) : null;
         if (ctl.signal.aborted || owner !== app.store) return;
-        app.telemetry.log('card_read', { side: 'device', outcome: proposal ? 'read' : 'refused' });
+        if (available) app.telemetry.log('card_read', { side: 'device', outcome: proposal ? 'read' : 'refused' });
         batch.push({
           photo, text: proposal?.text ?? '',
           source: proposal?.side === 'device' || proposal?.side === 'cloud' ? proposal.side : 'unknown',
-          refused: !proposal,
+          refused: available && !proposal,
         });
       }
-      setTyping(false);
+      setTyping(!available);
       setText(batch[0]!.text);
       setPending(batch);
     } finally {
@@ -84,7 +87,7 @@ export function Capture() {
       app.telemetry.log('card_add', { source: current ? 'picture' : 'typed', count_bucket: 'single' });
       firstSaved.current ??= card.id;
       if (pending.length > 1) {
-        setTyping(false);
+        setTyping(!available);
         setText(pending[1]!.text);
         setPending((items) => items.slice(1));
       } else {
@@ -99,7 +102,10 @@ export function Capture() {
   return (
     <section data-screen="S4" class="stack">
       <ScreenHead title={t('capture.title')} />
-      <p>{t(available ? 'capture.empty' : 'capture.model_missing')}</p>
+      {available ? <p>{t('capture.empty')}</p> : <ReadModelNotice gate={pictureGate} onGet={() => {
+        if (pictureGate.kind === 'error') void app.hybrid.gate.refresh();
+        else void app.hybrid.gate.get();
+      }} />}
       {!current && <div class="card stack" onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
         e.preventDefault();
         void add(Array.from(e.dataTransfer?.files ?? []));
@@ -122,7 +128,7 @@ export function Capture() {
         {url && <div><img class="crop-preview" src={url} alt={t('card_review.picture')} /></div>}
         {current.refused
           ? <p role="status">{t('reason.picture_refused')}</p>
-          : <div class="stack"><p role="status">{t('capture.read')}</p><SourceChip source={current.source} /></div>}
+          : current.text && <div class="stack"><p role="status">{t('capture.read')}</p><SourceChip source={current.source} /></div>}
       </>}
       {!typing && !current?.text && !readingNow && <Button kind="main" onClick={() => setTyping(true)}>{t('capture.type')}</Button>}
       {(typing || current?.text) && !readingNow && (

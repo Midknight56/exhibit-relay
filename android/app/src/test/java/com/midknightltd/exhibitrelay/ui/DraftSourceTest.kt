@@ -85,6 +85,18 @@ class DraftSourceTest {
         rule.onNodeWithText(S("chip.device")).assertDoesNotExist()
     }
 
+    @Test fun aDownloadableModelIsOfferedWhenDraftingWithoutCloud() {
+        val core = DebugWorld(scope, online = false, device = FakeDeviceControl(DeviceStatus.DOWNLOADABLE)).core
+        Seed.workspace(core)
+        val card = assertNotNull(core.saveCard("2026.1.1\nBlue bowl"))
+        val record = assertNotNull(core.approveCard(card.id, testFields("2026.1.1", "Blue bowl")))
+        assertTrue(core.approveObject(record.id))
+        rule.setContent { ExhibitRelayApp(core, Screen.ObjectDetail(record.id)) }
+        rule.onNode(hasText(S("object.draft_description")) and hasClickAction()).performScrollTo().performClick()
+        rule.onNodeWithText("Get the model").assertIsDisplayed()
+        rule.onNodeWithText("No usable description came back.").assertDoesNotExist()
+    }
+
     private fun picture(name: String) {
         LinearFont.on(2f)
         askDraft(onDevice = true)

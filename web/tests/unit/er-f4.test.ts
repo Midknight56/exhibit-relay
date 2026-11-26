@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { CardRecord } from '@shared/logic/records';
 import drafts from '@shared/fixtures/ai/f4_drafts.json';
 import { approveDescription, requestDescription } from '../../src/logic/registerActions';
@@ -7,7 +7,7 @@ import { t } from '../../src/app/strings';
 import { boot, stop } from './app/boot';
 
 let core: Awaited<ReturnType<typeof boot>>;
-afterEach(() => stop(core));
+afterEach(async () => { await stop(core); vi.restoreAllMocks(); });
 
 it.each(['new_date', 'new_number', 'new_name'])('refuses an F4 draft with %s and shows its reason', async (reason) => {
   core = await boot('&device=available&offline=1', { seedWorkspace: true });
@@ -50,3 +50,18 @@ function approvedCardFields(values: (typeof drafts.cases)[number]['fields']): Ca
     quote: values[name],
   }));
 }
+
+it.each(['unavailable', 'downloadable', 'downloading', 'error'] as const)(
+  'reports the %s model before drafting a description',
+  async (device) => {
+    core = await boot(`&device=${device === 'error' ? 'unavailable' : device}&offline=1`, { seedWorkspace: true });
+    const { app } = core;
+    if (device === 'error') vi.spyOn(app.hybrid.gate, 'current').mockReturnValue({ kind: 'error', message: 'download failed' });
+    const run = vi.spyOn(app.hybrid.router, 'run');
+    const example = drafts.cases[0]!;
+    const card = await app.repo.saveCard({ transcript: Object.values(example.fields).join('\n'), side: 'typed' });
+    const object = (await app.repo.approveCard(card.id, approvedCardFields(example.fields), false))!;
+    expect(await requestDescription(object.id)).toEqual({ model: device });
+    expect(run).not.toHaveBeenCalled();
+  },
+);

@@ -77,7 +77,8 @@ class JudgeWalkBadTest {
         see(S("card_review.title"))
         press(S("up.feature_f2_fields"))
         rule.waitForIdle()
-        rule.onNodeWithText(S("reason.fields_refused")).assertIsDisplayed()
+        rule.onNodeWithText(S("gate.phone_none")).assertIsDisplayed()
+        rule.onNodeWithText(S("reason.fields_refused")).assertDoesNotExist()
         Unit
     }
 }

@@ -5,8 +5,9 @@ import objectSchema from '@shared/schemas/object.schema.json';
 import enums from '@shared/schemas/domain_enums.json';
 import { checkF2 } from '@shared/logic/aiChecks';
 import { removeDonorLines } from '@shared/logic/donorLines';
+import { ReadModelNotice } from '../ui/modelCard';
 import { proposeCardFields } from '../ai/features';
-import { app, guarded } from '../app/core';
+import { app, guarded, useApp } from '../app/core';
 import { cardRoute, go, sourceRoute } from '../app/route';
 import { usePhotoUrl } from '../data/registerView';
 import { cardFields, type FieldName, lineBreaks, transcriptLines } from '../logic/desk';
@@ -239,7 +240,7 @@ function ReviewCard({ card, object, previous, next }: {
             {!approved && <>
               <Button onClick={() => void suggest()} disabled={busy}>{t('up.feature_f2_fields')}</Button>
               {busy && running.current && <Reading word="capture.reading" />}
-              {failed && <p role="status">{t('reason.fields_refused')}</p>}
+              {failed && <FieldReadNotice />}
               {proposal && <SourceChip source={proposal.side ?? 'unknown'} />}
               <p class="small key-hint">{t('card_review.key_tab')} {t('card_review.key_enter')}</p>
             </>}
@@ -289,4 +290,13 @@ function ReviewCard({ card, object, previous, next }: {
       </div>
     </section>
   );
+}
+
+function FieldReadNotice() {
+  const { gate } = useApp();
+  if (gate.kind === 'available') return <p role="status">{t('reason.fields_refused')}</p>;
+  return <ReadModelNotice gate={gate} onGet={() => {
+    if (gate.kind === 'error') void app.hybrid.gate.refresh();
+    else void app.hybrid.gate.get();
+  }} />;
 }

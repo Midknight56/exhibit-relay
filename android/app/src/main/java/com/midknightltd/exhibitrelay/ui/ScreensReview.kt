@@ -36,6 +36,7 @@ internal fun ReviewScreen(core: Core, nav: NavState, id: String?) {
 @Composable
 private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
     val scope = rememberCoroutineScope()
+    val gate by core.gate.state.collectAsState()
     var transcript by rememberSaveable { mutableStateOf(card.transcript) }
     var marks by rememberSaveable { mutableStateOf(card.donor_text.orEmpty()) }
     var marking by rememberSaveable { mutableStateOf(false) }
@@ -86,7 +87,7 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
                 scope.launch {
                     try {
                         val answer = core.proposeCardFields(card.id)
-                        if (answer == null) fieldsNotice = "reason.fields_refused" else {
+                        if (answer == null) fieldsNotice = if (core.gate.isReady) "reason.fields_refused" else "gate.missing" else {
                             proposal = answer
                             values.putAll(answer.fields.asMap())
                         }
@@ -94,7 +95,8 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
                 }
             }
         }
-        fieldsNotice?.let { ErrorLine(registerReason(it)) }
+        if (fieldsNotice == "gate.missing") ReadModelNotice(core, gate)
+        else fieldsNotice?.let { ErrorLine(registerReason(it)) }
         // Which side answered, under its button, as on the web.
         proposal?.let { SourceChip(it.side) }
     }
