@@ -27,6 +27,16 @@ class CardPhotoCheckTest {
         assertNull(cardPhotoAfter(next, CardTextChange.Photo))
     }
 
+    @Test fun numericPunctuationAndCurrencyStayInDigitWords() {
+        assertEquals(listOf("$1,250.00", "1,250", "4", "5", "12"), cardPhotoDigitWords("$1,250.00 1,250 4, 5 Total 12."))
+    }
+
+    @Test fun keepsRightQuoteInsideDigitWordAndNeverReturnsMojibake() {
+        val words = cardPhotoDigitWords("L\u20198x")
+        assertEquals(listOf("L\u20198x"), words)
+        assertEquals(false, words.orEmpty().any { word -> word.any { it == '\u00e2' || it == '\u20ac' || it == '\u2122' } })
+    }
+
     @Test fun pasteClearAndSaveEndTheCheckForThisCard() {
         val photo = cardPhotoAfter(null, CardTextChange.Photo, "L0T 1-2O")
         assertNotNull(photo)

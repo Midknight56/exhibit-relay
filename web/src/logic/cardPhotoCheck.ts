@@ -11,6 +11,6 @@ export function cardPhotoAfter(
 
 export function cardPhotoDigitWords(photo: string | null): string[] | null {
   if (photo === null) return null;
-  const words = photo.match(/[\p{L}\p{M}\p{N}]+(?:[-:./_'’][\p{L}\p{M}\p{N}]+)*/gu) ?? [];
+  const words = photo.match(/(?:[$\u00a3\u20ac](?=\p{Nd}))?[\p{L}\p{M}\p{N}]+(?:[-:/_'\u2019][\p{L}\p{M}\p{N}]+|(?<=\p{Nd})[,.](?=\p{Nd})[\p{L}\p{M}\p{N}]+)*/gu) ?? [];
   return [...new Set(words.filter((word) => /\p{Nd}/u.test(word)))];
 }

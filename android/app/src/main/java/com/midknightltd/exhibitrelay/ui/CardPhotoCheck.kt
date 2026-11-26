@@ -9,7 +9,7 @@ internal fun cardPhotoAfter(previous: String?, change: CardTextChange, text: Str
         CardTextChange.Paste, CardTextChange.Save -> null
     }
 
-private val cardWord = Regex("""[\p{L}\p{M}\p{N}]+(?:[-:./_'’][\p{L}\p{M}\p{N}]+)*""")
+private val cardWord = Regex("""(?:[$\u00a3\u20ac](?=\p{Nd}))?[\p{L}\p{M}\p{N}]+(?:[-:/_'\u2019][\p{L}\p{M}\p{N}]+|(?<=\p{Nd})[,.](?=\p{Nd})[\p{L}\p{M}\p{N}]+)*""")
 private val cardDigit = Regex("""\p{Nd}""")
 
 internal fun cardPhotoDigitWords(photo: String?): List<String>? = photo?.let {

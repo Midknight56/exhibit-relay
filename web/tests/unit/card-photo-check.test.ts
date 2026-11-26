@@ -19,6 +19,16 @@ it('lists digit words once in reading order for the current picture', () => {
   expect(cardPhotoAfter(next, 'photo')).toBeNull();
 });
 
+it('keeps numeric punctuation and a leading currency sign inside digit words', () => {
+  expect(cardPhotoDigitWords('$1,250.00 1,250 4, 5 Total 12.')).toEqual(['$1,250.00', '1,250', '4', '5', '12']);
+});
+
+it('keeps a right quote inside a digit word and never returns mojibake', () => {
+  const words = cardPhotoDigitWords("L\u20198x");
+  expect(words).toEqual(["L\u20198x"]);
+  expect(words?.join('')).not.toMatch(/[\u00e2\u20ac\u2122]/u);
+});
+
 it('ends the check on paste, clear or save and keeps it off for typed or pasted text', () => {
   const photo = cardPhotoAfter(null, 'photo', 'L0T 1-2O');
   expect(photo).not.toBeNull();
