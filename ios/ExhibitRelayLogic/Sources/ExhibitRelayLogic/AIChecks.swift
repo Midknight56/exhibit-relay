@@ -107,7 +107,14 @@ public struct AIChecks: Sendable {
       default:
         matches = value.utf16.elementsEqual(quote.utf16)
       }
-      checked[name] = matches ? field : blank
+      if matches {
+        checked[name] = field
+      } else if name == "date_received", let written = onlyDate(quote),
+                normalizedDate(value).utf16.elementsEqual(normalizedDate(written).utf16) {
+        checked[name] = .object(["value": .string(value), "quote": .string(written)])
+      } else {
+        checked[name] = blank
+      }
     }
     checked["donor_present"] = .bool(answer["donor_present"] == .bool(true) && !LogicText.isBlank(transcript))
     return .object(checked)
@@ -225,6 +232,11 @@ private let datePattern = try! NSRegularExpression(pattern: "(?<!\(asciiWord))(?
   "\(dayWord)\(space)+(?:\(monthWord))(?:\\.?[\(LogicText.space),]+\(yearWord))?",
   "(?:\(monthWord))\\.?\(space)+(?:\(yearWord)|\(dayWord)(?:[\(LogicText.space),]+\(yearWord))?)",
 ].joined(separator: "|") + ")(?!\(asciiWord))", options: .caseInsensitive)
+/// The one date a quote holds, as written. A model may keep the words around it: "Received 20 November 2026".
+private func onlyDate(_ quote: String) -> String? {
+  let found = datePattern.matchedText(in: quote)
+  return found.count == 1 ? found[0] : nil
+}
 private let numberPattern = try! NSRegularExpression(
   pattern: #"[+\-−]?(?:\p{N}+(?:[.,/:-]\p{N}+)*|[.,]\p{N}+)(?:e[+\-]?[0-9]+)?"#, options: .caseInsensitive
 )

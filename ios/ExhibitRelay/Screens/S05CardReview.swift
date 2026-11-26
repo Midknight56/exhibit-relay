@@ -36,8 +36,11 @@ struct CardReviewScreen: View {
     }
     #if DEBUG
     .task {
-      // A test launch can run Find fields on the open card, so the proposed state is on screen.
-      if ProcessInfo.processInfo.arguments.contains("-findFields"), let cardId { await propose(cardId) }
+      // A test launch can run Find fields on the open card, so the proposed state is on screen. An approved card has
+      // nothing to find.
+      if ProcessInfo.processInfo.arguments.contains("-findFields"), let cardId, app.card(cardId)?.state != .approved {
+        await propose(cardId)
+      }
     }
     #endif
     .sheet(item: $send) { request in

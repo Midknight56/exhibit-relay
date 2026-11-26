@@ -56,3 +56,49 @@ final class ReviewScreenTests: XCTestCase {
     XCTAssertTrue(card.label.contains("Ada Moreau"), "no donor line in the card text: \(card.label)")
   }
 }
+
+/// A date whose quote keeps the word before it ("Received 20 November 2026", the real answer of 25 Nov) is proposed with
+/// only the date as its words, and the card can be approved with it.
+@MainActor
+final class DateQuoteReviewTests: XCTestCase {
+  override func setUp() { continueAfterFailure = false }
+
+  func testADateQuotedWithTheWordBeforeItIsProposedAndApproved() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-fresh", "-fakeModel", "-offline", "-uiTest", "boardData", "-dateQuote", "-findFields",
+                           "-screen", "S05"]
+    app.launch()
+    let approveDate = app.buttons["card_review.approve.date_received"]
+    XCTAssertTrue(approveDate.waitForExistence(timeout: 15), "the date was not proposed")
+    // The date's value and its card words are both the date alone (the card text above still holds the whole line).
+    let dateTexts = app.staticTexts.matching(NSPredicate(format: "label == %@", "20 November 2026"))
+    XCTAssertEqual(dateTexts.count, 2, "the date's value and words are not both 20 November 2026")
+    approveDate.tap()
+    for name in ["number", "object_name"] {
+      let approve = app.buttons["card_review.approve.\(name)"]
+      if approve.exists { approve.tap() }
+    }
+    let approveCard = app.buttons["card_review.approve_card"]
+    while !approveCard.isHittable { app.swipeUp() }
+    approveCard.tap()
+    // Approving the card opens the record; Back returns to the card's review, now Approved with the date.
+    let back = app.buttons["Back"]
+    XCTAssertTrue(back.waitForExistence(timeout: 10), "the record did not open")
+    back.tap()
+    XCTAssertTrue(app.staticTexts["Approved"].waitForExistence(timeout: 15), "the card is not Approved")
+    XCTAssertTrue(app.staticTexts["20 November 2026"].exists, "the approved card has no date")
+    XCTAssertFalse(app.staticTexts["Some fields could not be filled. Type what the card says."].exists, "a refusal shows")
+    snap("Review card, Approved", app)
+    let dateLabel = app.staticTexts["Date received"]
+    for _ in 0..<4 where !(dateLabel.isHittable && app.staticTexts["20 November 2026"].isHittable) { app.swipeUp() }
+    XCTAssertTrue(dateLabel.isHittable, "no Date received field")
+    snap("Review card, Date received", app)
+  }
+
+  private func snap(_ name: String, _ app: XCUIApplication) {
+    let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    shot.name = name
+    shot.lifetime = .keepAlways
+    add(shot)
+  }
+}

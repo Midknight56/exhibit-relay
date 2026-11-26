@@ -48,6 +48,18 @@ enum ShellTestScenario: String {
         Self.boardObject = first
         _ = app.approveObject(first)
       }
+      if ProcessInfo.processInfo.arguments.contains("-dateQuote") {
+        // The real answer from Chrome's model (25 Nov, shared/fixtures/logic/f2_date_cases.json): the right date, with
+        // the word Received kept in its quote.
+        app.ai.autoScript = false
+        let field = { (text: String) -> LogicJSON in .object(["value": .string(text), "quote": .string(text)]) }
+        let answer: LogicJSON = .object([
+          "number": field("2026.14.3"), "object_name": field("Brass ship compass"),
+          "date_received": .object(["value": .string("20 November 2026"), "quote": .string("Received 20 November 2026")]),
+          "description": field(""), "location_note": field(""), "donor_present": .bool(false),
+        ])
+        if let text = try? answer.canonicalJSON() { (app.ai.backend as? FakeBackend)?.push(.answer(text, source: .onDevice)) }
+      }
       _ = app.addObject(number: "2026-014-03", name: "Compass in a wooden box")
       if let third = app.addObject(number: "2025.3.1", name: "Tin lantern") { _ = app.approveObject(third) }
     case .cancelledLink:

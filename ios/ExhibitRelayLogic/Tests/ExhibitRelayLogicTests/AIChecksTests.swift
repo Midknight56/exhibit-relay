@@ -93,3 +93,15 @@ private let records = [
     #expect(ai.checkF5(answer, batch: records) == .object(["pairs": .array([])]))
   }
 }
+
+/// The same cases as the web and Android: a date whose quote keeps the words around it (shared/fixtures/logic/f2_date_cases.json).
+@Test func checksEightDateQuotes() throws {
+  let ai = try Fixtures.ai()
+  let cases = try Fixtures.cases("logic/f2_date_cases")
+  #expect(cases.count == 8)
+  for row in cases {
+    let checked = try ai.checkF2(row.field("answer"), transcript: row.string("transcript"))["date_received"]
+    let name = try row.string("name")
+    #expect(try checked == row.field("expected"), Comment(rawValue: name))
+  }
+}
