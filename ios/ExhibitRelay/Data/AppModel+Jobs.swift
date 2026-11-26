@@ -134,6 +134,7 @@ extension AppModel {
 
   func jobState(_ job: CloudJob) -> String {
     if job.deviceId != prefs.deviceId { return S.t("ledger.on_phone") }
+    if let wait = jobCredentialWait[job.id] { return wait }
     return switch job.status {
     case .waiting: online ? S.t("ledger.waiting") : S.t("wait.signal")
     case .running: S.t("common.reading")

@@ -50,6 +50,8 @@ New keys and workspace wording for the shared string table. The iOS bundle suppl
 | `up.sync_off` | Sync my workspace is off. |
 | `up.save_failed` | The send could not be saved. Try again. |
 | `up.personal` | Remove personal details before sending. |
+| `wait.sign_in` | Still waiting for sign in. |
+| `wait.cloud_pending` | Waiting for the cloud. |
 | `gate.test_prompt` | Describe a clear sky in one sentence. |
 | `gate.debug_answer` | A clear sky has no visible clouds. |
 | `gate.settings` | Open Settings |

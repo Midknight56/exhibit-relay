@@ -15,6 +15,59 @@ struct RegisterAITests {
     app.setCloudHelp(true)
   }
 
+  @Test func cloudFieldsWaitsForSignInUntilTheAnswer() async throws {
+    try await checkCredentialWait(signedIn: false, expected: "Still waiting for sign in.")
+  }
+
+  @Test func cloudFieldsWaitsForTheCloudUntilFailure() async throws {
+    try await checkCredentialWait(signedIn: true, expected: "Waiting for the cloud.")
+  }
+
+  private func checkCredentialWait(signedIn: Bool, expected: String) async throws {
+    let (gate, release) = AsyncStream<Void>.makeStream()
+    defer { release.finish() }
+    let backend = FakeBackend([.fail(.appCheck), signedIn ? .fail(.appCheck) : .answer(Self.f2, source: .inCloud)]) {
+      for await _ in gate {}
+    }
+    let clock = FakeClock()
+    let fixture = WorkspaceFixture()
+    defer { fixture.cleanUp() }
+    let app = fixture.makeApp(backend: backend, credentialClock: clock)
+    let linker = WorkspaceLinker()
+    linker.currentUID = signedIn ? "test-user" : nil
+    app.linker = linker
+    #expect(app.startTestWorkspace(name: "Studio"))
+    allowCloud(app)
+    let id = try #require(app.captureCard("2026.14.3\nBlue bowl"))
+    let send = try #require(app.fieldSend(id))
+    #expect(app.recordSend(send))
+
+    let (updates, update) = AsyncStream<String?>.makeStream()
+    defer { update.finish() }
+    let run = Task {
+      await app.withCredentialWait(onStatus: { text in
+        update.yield(text)
+      }) {
+        await app.proposeCardFields(id, approved: send)
+      }
+    }
+    let watchdog = Task {
+      try await Task.sleep(for: .seconds(2))
+      update.yield(nil)
+    }
+    var lines = updates.makeAsyncIterator()
+    #expect(await lines.next() == .some(expected))
+    watchdog.cancel()
+    release.finish()
+
+    let result = await run.value
+    update.finish()
+    #expect(result?.fields.objectName.value == (signedIn ? nil : "Blue bowl"))
+    #expect(await lines.next() == .some(nil))
+    #expect(backend.refreshCount == 1)
+    #expect(clock.sleeps == [.seconds(8)])
+  }
+
   @Test func pictureRejectsEmptyOnceAndNeverReachesCloud() async throws {
     let rig = Rig(steps: [.answer(#"{"text":""}"#, source: .onDevice),
                            .answer(#"{"text":"Blue bowl"}"#, source: .onDevice), .fail(.deviceMissing)])

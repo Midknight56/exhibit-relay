@@ -91,12 +91,14 @@ final class AppModel {
 
   // Cloud jobs and the ledger.
   var jobs: [CloudJob] = []
+  var jobCredentialWait: [String: String] = [:]
   var ledgerCounts: [String: LedgerCounts] = [:]
   var bytesUp = 0
 
   init(shared: URL? = nil, folder: URL? = nil, defaults: UserDefaults = .standard, backend: (any ModelBackend)? = nil, online: Bool = true,
        account: (any AccountRemote)? = nil, now: @escaping () -> String = { Dates.today() },
-       finishedJobHandlers: [String: (CloudJob, Workspace) -> Workspace?] = [:]) {
+       finishedJobHandlers: [String: (CloudJob, Workspace) -> Workspace?] = [:],
+       credentialClock: any HybridKit.Clock = SystemClock()) {
     self.finishedJobHandlers = finishedJobHandlers
     let sharedURL = shared ?? AppInfo.sharedURL
     self.shared = sharedURL
@@ -137,7 +139,7 @@ final class AppModel {
     let source: any ConfigSource = firebase ? RemoteConfigSource() : DictionaryConfigSource()
     let kit = KitConfig(defaults: remoteDefaults, allowList: Set(ModelLists.allow(shared: sharedURL)), source: source, store: UserDefaultsStore(defaults))
     config = kit
-    ai = AIService(backend: chosen, flags: flags, config: kit)
+    ai = AIService(backend: chosen, flags: flags, config: kit, credentialClock: credentialClock)
     #if DEBUG
     ai.autoScript = scripted
     #endif

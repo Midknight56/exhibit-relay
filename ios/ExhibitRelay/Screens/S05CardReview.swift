@@ -15,6 +15,7 @@ struct CardReviewScreen: View {
   @State private var edited: Set<RegisterField> = []
   @State private var refused: Set<RegisterField> = []
   @State private var working = false
+  @State private var credentialWait: String?
   @State private var markDonor = false
   @State private var issue: String?
   @State private var send: AppModel.SendRequest?
@@ -76,7 +77,7 @@ struct CardReviewScreen: View {
           if card.state != .approved {
             RegisterButton("up.feature_f2_fields", icon: T.icon.search) { Task { await propose(card.id) } }
               .disabled(working)
-            if working { ProgressView(S.t("capture.reading")) }
+            if working { ProgressView(credentialWait ?? S.t("capture.reading")) }
             if proposal != nil {
               Text(S.t("card_review.proposal")).font(T.bodyBold).accessibilityIdentifier("card_review.proposal")
             }
@@ -247,7 +248,10 @@ struct CardReviewScreen: View {
     working = true
     defer { working = false }
     issue = nil
-    if let result = await app.proposeCardFields(id, approved: approved) {
+    let result = await app.withCredentialWait(onStatus: { credentialWait = $0 }) {
+      await app.proposeCardFields(id, approved: approved)
+    }
+    if let result {
       proposal = result
       refused = result.refused
       if result.donorPresent && app.card(id)?.donorPresent != true {

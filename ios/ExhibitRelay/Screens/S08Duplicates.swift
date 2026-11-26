@@ -39,9 +39,10 @@ struct DuplicatesScreen: View {
         else { issue = "reason.pairs_refused" }
       }
       .disabled(queuing)
-      if let latest = app.jobs.last(where: { $0.kind == RegisterFeature.pairs.rawValue }) {
-        Text(app.jobState(latest)).font(T.small).foregroundStyle(T.p.secondText)
-        if [.failed, .blocked].contains(latest.status) { ErrorLine(text: S.t("reason.pairs_refused")) }
+      let waitingForCredentials = app.jobs.last { app.jobCredentialWait[$0.id] != nil }
+      if let job = waitingForCredentials ?? app.jobs.last(where: { $0.kind == RegisterFeature.pairs.rawValue }) {
+        Text(app.jobState(job)).font(T.small).foregroundStyle(T.p.secondText)
+        if [.failed, .blocked].contains(job.status) { ErrorLine(text: S.t("reason.pairs_refused")) }
       }
     }
     .sheet(item: $send) { request in

@@ -11,6 +11,7 @@ struct ObjectScreen: View {
   @State private var draftDisplay: String?
   @State private var issue: String?
   @State private var reading = false
+  @State private var credentialWait: String?
   @State private var send: AppModel.SendRequest?
 
   var body: some View {
@@ -76,7 +77,7 @@ struct ObjectScreen: View {
         }
         .disabled(reading)
       }
-      if reading { ProgressView(S.t("common.reading")) }
+      if reading { ProgressView(credentialWait ?? S.t("common.reading")) }
       SectionTitle(S.t("object.links"))
       if object.cardIds.isEmpty { Text(S.t("object.no_links")).font(T.body) }
       let linked = cards.filter { object.cardIds.contains($0.id) }
@@ -132,7 +133,10 @@ struct ObjectScreen: View {
   private func draft(approved: AppModel.SendRequest? = nil) async {
     reading = true
     defer { reading = false }
-    if await app.draftDescription(objectId, approved: approved), let object = app.object(objectId) {
+    let saved = await app.withCredentialWait(onStatus: { credentialWait = $0 }) {
+      await app.draftDescription(objectId, approved: approved)
+    }
+    if saved, let object = app.object(objectId) {
       loadDescription(object)
       issue = nil
     } else {

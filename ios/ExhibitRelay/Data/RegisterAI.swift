@@ -83,6 +83,16 @@ nonisolated struct RegisterAI: Sendable {
 }
 
 extension AppModel {
+  /// Bind the router's wait notice to this call's status line.
+  func withCredentialWait<T>(onStatus: @escaping @MainActor @Sendable (String?) -> Void,
+                             operation: () async throws -> T) async rethrows -> T {
+    defer { onStatus(nil) }
+    return try await AIService.$reportCredentialWait.withValue({
+      let text = self.linker?.currentUID == nil ? S.t("wait.sign_in") : S.t("wait.cloud_pending")
+      onStatus(text)
+    }, operation: operation)
+  }
+
   private func spec(_ feature: RegisterFeature, approved: Bool = false, models: [String]? = nil) -> FeatureSpec {
     // Device reads are pinned for privacy. A later cloud attempt gets its own preview and approval.
     let mode: InferenceMode
@@ -310,12 +320,14 @@ extension AppModel {
     guard job.isApproved, job.feature == feature.rawValue, confirm(job.feature, text: job.payload),
           registerSendBlock(job.feature, text: job.payload) == nil,
           let batch = rules.batch(from: job.payload) else { throw HybridError(.cloudOff) }
-    let result = await ai.router.run(spec(.pairs, approved: true, models: [model]), prompt: job.payload) { text in
-      guard let json = feature.answerJSON(text), rules.schema(.pairs, accepts: json),
-            rules.checks.checkF5(json, batch: batch)["pairs"]?.array?.count == json["pairs"]?.array?.count else {
-        return .fail(rule: "Use existing record IDs and exact quotes from both records.")  // words-ok: model instruction or log reason, never on screen
+    let result = await withCredentialWait(onStatus: { self.jobCredentialWait[job.id] = $0 }) {
+      await ai.router.run(spec(.pairs, approved: true, models: [model]), prompt: job.payload) { text in
+        guard let json = feature.answerJSON(text), rules.schema(.pairs, accepts: json),
+              rules.checks.checkF5(json, batch: batch)["pairs"]?.array?.count == json["pairs"]?.array?.count else {
+          return .fail(rule: "Use existing record IDs and exact quotes from both records.")  // words-ok: model instruction or log reason, never on screen
+        }
+        return .pass
       }
-      return .pass
     }
     guard let answer = result.answer, let json = feature.answerJSON(answer.value) else {
       throw HybridError(result.failure ?? .badOutput)
