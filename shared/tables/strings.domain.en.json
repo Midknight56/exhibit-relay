@@ -107,6 +107,8 @@
   "locations.move": "Move",
   "locations.move_to": "Move to",
   "locations.shelf_label_picture": "Take a picture of the shelf label",
+  "locations.shelf_label_unreadable": "This device could not read it. Try again or type it.",
+  "locations.shelf_label_model_missing": "Reading is unavailable on this device. Type the shelf label.",
 
   "unknowns.title": "Unknowns",
   "unknowns.empty": "No missing proof.",

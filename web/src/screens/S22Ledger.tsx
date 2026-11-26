@@ -11,6 +11,7 @@ import { time } from '../app/format';
 import { features, modelTest } from '../ai/features';
 import { AdaptiveTable } from '../ui/AdaptiveTable';
 import { ScreenHead } from '../ui/frame';
+import { useHasCloudUser, waitMessageKey } from '../ui/waitMessage';
 
 const FEATURES = [modelTest, ...features].map((feature) => feature.id);
 const STATE: Record<Job['status'], string> = { waiting: 'ledger.waiting', running: 'common.reading', waiting_quota: 'ledger.waiting', done: 'common.done', failed: 'ledger.failed', removed: 'ledger.cancelled', blocked: 'ledger.blocked', superseded: 'common.done' };
@@ -25,6 +26,7 @@ export function ledgerText(counts: Record<string, LedgerCounts>, jobs: Job[]): s
 
 export function Ledger() {
   const s = useApp();
+  const hasUser = useHasCloudUser(s.account);
   const [counts, setCounts] = useState<Record<string, LedgerCounts>>({});
   const [copied, setCopied] = useState(false);
   const jobs = [...s.jobs].sort((a, b) => b.createdAt - a.createdAt);
@@ -59,7 +61,7 @@ export function Ledger() {
               <div key={j.id} role="listitem" class="card" data-job={j.status}>
                 <div class="row-line"><strong class="grow">{t(`up.feature_${j.feature}`)}</strong><span class="chip plain">{t(STATE[j.status])}</span></div>
                 {j.nextTryAt && j.status !== 'done' && <span class="small">{t('ledger.next_try', { time: time(j.nextTryAt) })}</span>}
-                {j.lastError && <span class="small err">{j.lastError === 'rate_limited' ? t('wait.cloud', { time: time(j.nextTryAt ?? Date.now()) }) : j.lastError === 'offline' ? t('wait.signal') : t('err.cloud_refused')}</span>}
+                {j.lastError && <span class="small err">{j.lastError === 'rate_limited' ? t('wait.cloud', { time: time(j.nextTryAt ?? Date.now()) }) : j.lastError === 'offline' ? t(waitMessageKey(s.online, hasUser)) : t('err.cloud_refused')}</span>}
                 {jobNote(j) && <span class="small" data-job-uncertain>{jobNote(j)}</span>}
                 {!here && j.status !== 'done' && <span class="small">{t('ledger.on_phone')}</span>}
                 {here && (

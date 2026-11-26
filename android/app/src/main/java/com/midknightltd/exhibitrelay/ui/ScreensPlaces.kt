@@ -36,11 +36,15 @@ internal fun PlacesScreen(core: Core, nav: NavState, objectId: String?) {
                             issue = null
                             label = result.text.trim()
                         }
-                        is CardReading.Type -> issue = result.reason
+                        is CardReading.Type -> issue = when (result.reason) {
+                            "capture.model_missing" -> "locations.shelf_label_model_missing"
+                            "reason.picture_refused" -> "locations.shelf_label_unreadable"
+                            else -> result.reason
+                        }
                     }
                 } finally { reading = false }
             }
-        } else issue = "reason.picture_refused"
+        } else issue = "locations.shelf_label_unreadable"
     }
     ScreenFrame(title = S("locations.title"), onBack = { nav.back() }) {
         if (places.isEmpty()) RegisterText(S("locations.empty"))
