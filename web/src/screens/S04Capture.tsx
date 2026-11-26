@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import cardSchema from '@shared/schemas/card.schema.json';
 import { readCardPicture } from '../ai/features';
 import { app, guarded, useApp } from '../app/core';
 import { cardRoute, go } from '../app/route';
 import { preparePhoto, removePhoto, savePhoto } from '../data/photos';
 import { usePhotoUrl } from '../data/registerView';
+import { cardPhotoAfter, cardPhotoDigitWords } from '../logic/cardPhotoCheck';
 import { Button, Field, Reading, SourceChip, t, type ChipSource } from '../ui/parts';
 import { ReadModelNotice } from '../ui/modelCard';
 import { ScreenHead } from '../ui/frame';
@@ -26,6 +27,8 @@ export function Capture() {
   const [pending, setPending] = useState<CaptureItem[]>([]);
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState('');
+  const [photoText, setPhotoText] = useState<string | null>(null);
+  const photoDigits = useMemo(() => cardPhotoDigitWords(photoText), [photoText]);
   const current = pending[0];
   const url = usePhotoUrl(current?.photo);
 
@@ -60,6 +63,7 @@ export function Capture() {
       }
       setTyping(showModelNotice);
       setText(batch[0]!.text);
+      setPhotoText(cardPhotoAfter(null, 'photo', batch[0]!.text));
       setPending(batch);
     } finally {
       reading.current = undefined;
@@ -91,8 +95,10 @@ export function Capture() {
         const next = pending[1]!;
         setTyping(!next.refused && !next.text);
         setText(next.text);
+        setPhotoText(cardPhotoAfter(null, 'photo', next.text));
         setPending((items) => items.slice(1));
       } else {
+        setPhotoText(cardPhotoAfter(photoText, 'save'));
         go(cardRoute(firstSaved.current));
       }
     } finally {
@@ -140,7 +146,20 @@ export function Capture() {
         <form class="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <Field id="capture-text" label={t('capture.card_text')}>
             <textarea id="capture-text" class="input" value={text} maxLength={cardSchema.properties.transcript.maxLength}
-              onInput={(e) => setText(e.currentTarget.value)} required />
+              aria-describedby={photoDigits === null ? undefined : 'capture-photo-check'}
+              onInput={(e) => {
+                const value = e.currentTarget.value;
+                setText(value);
+                const change = (e as InputEvent).inputType === 'insertFromPaste' ? 'paste' : 'edit';
+                setPhotoText((previous) => cardPhotoAfter(previous, change, value));
+              }} required />
+            {photoDigits !== null && <div id="capture-photo-check" class="small" role="status">
+              <strong>{t('capture.photo_check')}</strong>
+              <div>{t('capture.photo_check_detail')}</div>
+              {photoDigits.length > 0 && <div class="long-word">
+                {t('capture.photo_check_digits', { words: photoDigits.join(', ') })}
+              </div>}
+            </div>}
           </Field>
           <Button kind="main" type="submit" disabled={!text.trim() || savingNow} onPointerDown={(e) => {
             // Keep the phone tab bar from reappearing over the button before the tap ends.

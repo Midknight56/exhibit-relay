@@ -4,15 +4,33 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.content.TransferableContent
+import androidx.compose.foundation.content.contentReceiver
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.midknightltd.exhibitrelay.data.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CaptureScreen(core: Core, nav: NavState) {
     val context = LocalContext.current
@@ -22,15 +40,24 @@ internal fun CaptureScreen(core: Core, nav: NavState) {
     var read by remember { mutableStateOf<CardReading.Read?>(null) }
     var source by remember { mutableStateOf<Job?>(null) }
     var remaining by remember { mutableStateOf<List<Uri>>(emptyList()) }
-    var text by rememberSaveable { mutableStateOf("") }
+    val text = rememberTextFieldState()
+    var photoText by rememberSaveable { mutableStateOf<String?>(null) }
+    val photoDigits = remember(photoText) { cardPhotoDigitWords(photoText) }
     var typing by rememberSaveable { mutableStateOf(false) }
     var issue by rememberSaveable { mutableStateOf<String?>(null) }
     var waiting by remember { mutableStateOf(false) }
 
+    LaunchedEffect(text) {
+        snapshotFlow { text.text.isBlank() }.collect { blank ->
+            if (blank) photoText = cardPhotoAfter(photoText, CardTextChange.Edit, text.text.toString())
+        }
+    }
+
     suspend fun readPicture(photo: CardPhoto?) {
         image = photo
         read = null
-        text = ""
+        text.setTextAndPlaceCursorAtEnd("")
+        photoText = cardPhotoAfter(photoText, CardTextChange.Photo)
         typing = true
         issue = null
         if (photo == null) {
@@ -40,7 +67,8 @@ internal fun CaptureScreen(core: Core, nav: NavState) {
         when (val result = core.readCardPicture(photo.bitmap, photo.jpeg.size)) {
             is CardReading.Read -> {
                 read = result
-                text = result.text
+                text.setTextAndPlaceCursorAtEnd(result.text)
+                photoText = cardPhotoAfter(photoText, CardTextChange.Photo, result.text)
             }
             is CardReading.Type -> issue = result.reason
         }
@@ -79,22 +107,55 @@ internal fun CaptureScreen(core: Core, nav: NavState) {
             ReadingMark(S("capture.reading"), onStop = { source?.cancel(); waiting = false; typing = true })
         } else if (typing) {
             if (read != null) CaptureReadStatus()
-            HintField(label = S("capture.card_text"), value = text, onValueChange = { text = it },
-                placeholder = "", modifier = Modifier.fillMaxWidth())
+            val label = S("capture.card_text")
+            FieldBox(label = label, boxModifier = Modifier.testTag("hint-field-border")) {
+                BasicTextField(
+                    state = text,
+                    textStyle = Type.body,
+                    cursorBrush = SolidColor(Tokens.p.focus),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Tokens.touch)
+                        .semantics { contentDescription = label }
+                        .contentReceiver { content ->
+                            if (content.source == TransferableContent.Source.Clipboard) {
+                                val clip = content.clipEntry.clipData
+                                if ((0 until clip.itemCount).any { !clip.getItemAt(it).text.isNullOrEmpty() }) {
+                                    photoText = cardPhotoAfter(photoText, CardTextChange.Paste)
+                                }
+                            }
+                            content
+                        }
+                        .padding(horizontal = Tokens.inner, vertical = 12.dp),
+                )
+            }
+            if (photoDigits != null && text.text.isNotBlank()) {
+                Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                    Text(S("capture.photo_check"), style = Type.smallBold, color = Tokens.p.text)
+                    Text(S("capture.photo_check_detail"), style = Type.small, color = Tokens.p.secondText)
+                    if (photoDigits.isNotEmpty()) {
+                        Text(S("capture.photo_check_digits", "words" to photoDigits.joinToString()),
+                            style = Type.small, color = Tokens.p.secondText)
+                    }
+                }
+            }
             RegisterButton(if (read == null) S("capture.save") else S("capture.confirm_text"),
-                primary = true, enabled = text.isNotBlank()) {
+                primary = true, enabled = text.text.isNotBlank()) {
                 val photo = image
                 val id = photo?.let { core.saveCardPhoto(it.jpeg) }
-                val card = if (photo != null && id == null) null else core.saveCard(text, id, reading = read)
+                val card = if (photo != null && id == null) null else core.saveCard(text.text.toString(), id, reading = read)
                 if (card == null) {
                     id?.let(core::removeCardPhoto)
                     issue = "setup.save_failed"
-                } else if (remaining.isEmpty()) {
-                    nav.to(Screen.Review(card.id))
                 } else {
-                    val next = remaining.first()
-                    remaining = remaining.drop(1)
-                    startRead { openCardPhoto(context, next) }
+                    photoText = cardPhotoAfter(photoText, CardTextChange.Save)
+                    if (remaining.isEmpty()) {
+                        nav.to(Screen.Review(card.id))
+                    } else {
+                        val next = remaining.first()
+                        remaining = remaining.drop(1)
+                        startRead { openCardPhoto(context, next) }
+                    }
                 }
             }
             if (remaining.isNotEmpty()) {

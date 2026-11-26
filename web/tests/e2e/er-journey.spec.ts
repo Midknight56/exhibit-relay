@@ -8,6 +8,11 @@ const intake: typeof import('../../../shared/fixtures/intake/box.json') = JSON.p
 type FakeWindow = Window & { __shell: typeof app };
 const review = (page: Page) => page.locator('[data-screen="S5"]');
 const capture = (page: Page) => page.locator('[data-screen="S4"]');
+const photoCheck = 'Check these words against the photo.';
+const photo = (name: string) => ({
+  name, mimeType: 'image/png',
+  buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j3ioAAAAASUVORK5CYII=', 'base64'),
+});
 
 async function setup(page: Page, query: string) {
   await page.goto(`/?fake=1&${query}#/setup`);
@@ -97,17 +102,51 @@ test('offers typing after empty picture text and blanks all refused proposals', 
     );
   }, fixture);
   await page.getByRole('button', { name: 'Add cards', exact: true }).click();
-  await capture(page).locator('input[type=file]').first().setInputFiles({
-    name: 'card.png', mimeType: 'image/png',
-    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j3ioAAAAASUVORK5CYII=', 'base64'),
-  });
+  await capture(page).locator('input[type=file]').first().setInputFiles(photo('card.png'));
   await expect(capture(page).getByText('Could not read the picture. Type the card.')).toBeVisible();
   await capture(page).getByRole('button', { name: 'Type', exact: true }).click();
   await capture(page).getByLabel('Card text').fill(fixture.transcript);
+  await expect(capture(page).getByText(photoCheck)).toHaveCount(0);
   await capture(page).getByRole('button', { name: 'Save card' }).click();
   await review(page).getByRole('button', { name: 'Find fields in card text' }).click();
   await expect(review(page).getByText('That value does not match the words on the card.')).toHaveCount(5);
   for (const label of ['Number', 'Object name', 'Date received', 'Description', 'Place on the card']) {
     await expect(review(page).getByLabel(label, { exact: true })).toHaveValue('');
   }
+});
+
+test('checks each photo in a batch next to its card text', async ({ page }) => {
+  await setup(page, 'device=available');
+  const reads = ['ab  07', 'L0T 1-2O', 'Received'];
+  await page.evaluate((reads) => {
+    (window as FakeWindow).__shell.demo!.scripts.push({
+      match: 'Copy the visible text on the card',
+      steps: reads.map((text, index) => ({ text: JSON.stringify({ text }), source: index === 1 ? 'cloud' : 'device' })),
+    });
+  }, reads);
+  await page.getByRole('button', { name: 'Add cards', exact: true }).click();
+  const screen = capture(page);
+  const field = screen.getByLabel('Card text');
+  const note = screen.locator('#capture-photo-check');
+  await screen.locator('input[type=file]').first().setInputFiles(reads.map((_, i) => photo(`card-${i}.png`)));
+  const cards = ['ab  O7', 'L0T l-2O', 'Recieved'];
+  const digits = ['07', 'L0T, 1-2O', null];
+  for (const [i, read] of reads.entries()) {
+    await expect(field).toHaveValue(read);
+    await expect(note.getByText(photoCheck)).toBeVisible();
+    await expect(note).toContainText('The reader can change letters, numbers or spelling. Make the card text match the photo.');
+    await field.fill(cards[i]!);
+    if (digits[i]) await expect(note).toContainText(`Words with digits: ${digits[i]}`);
+    else await expect(note).not.toContainText('Words with digits:');
+    if (i === 1) {
+      await field.evaluate((element, text) => {
+        (element as HTMLTextAreaElement).value = text;
+        element.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+      }, cards[i]!);
+      await expect(note).toHaveCount(0);
+    }
+    await screen.getByRole('button', { name: 'Confirm text' }).click();
+  }
+  await expect(review(page)).toBeVisible();
+  await expect(note).toHaveCount(0);
 });

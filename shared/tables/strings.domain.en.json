@@ -35,6 +35,9 @@
   "capture.reading": "Reading card…",
   "writing": "Writing",
   "capture.read": "Ready to review",
+  "capture.photo_check": "Check these words against the photo.",
+  "capture.photo_check_detail": "The reader can change letters, numbers or spelling. Make the card text match the photo.",
+  "capture.photo_check_digits": "Words with digits: {words}",
   "capture.read_count": "Cards read: {count}",
 
   "card_review.title": "Review card",

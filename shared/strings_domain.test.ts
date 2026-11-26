@@ -12,6 +12,7 @@ const words: Record<string, string> = domainStrings;
 const slotsByKey: Record<string, readonly string[]> = {
   'workspace.tile_count': ['{count}'],
   'capture.read_count': ['{count}'],
+  'capture.photo_check_digits': ['{words}'],
   'object.number_tag': ['{number}'],
   'duplicates.number_pair': ['{left}', '{right}'],
   'import.row': ['{row}'],
