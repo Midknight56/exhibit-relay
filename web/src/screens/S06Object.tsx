@@ -39,6 +39,7 @@ export function ObjectScreen({ id, rows }: { id?: string; rows: WorkspaceRecords
 
 function ObjectDetails({ object, rows }: { object: ObjectRecord; rows: WorkspaceRecords }) {
   const { gate } = useApp();
+  const modelUnavailable = gate.kind === 'unavailable' || gate.kind === 'no_api';
   const { id, number, name, status, description, description_state } = object;
   const [call, setCall] = useState<AbortController>();
   const [proposal, setProposal] = useState<Awaited<ReturnType<typeof requestDescription>>>();
@@ -94,8 +95,9 @@ function ObjectDetails({ object, rows }: { object: ObjectRecord; rows: Workspace
           : <Button kind="main" disabled={busy} onClick={() => void save(() => approveObject(id))}>{t('object.approve')}</Button>}
       </div>
       {call && <Reading word="writing" onStop={() => { call.abort(); setCall(undefined); }} />}
-      {proposal && 'model' in proposal && <ReadModelNotice gate={gate} onGet={() => { if (gate.kind === 'error') void app.hybrid.gate.refresh(); else void app.hybrid.gate.get(); }} />}
-      {proposal && 'reason' in proposal && <p role="alert" class="err flush">{t(`reason.${proposal.reason}`)}</p>}
+      {proposal && 'model' in proposal && !modelUnavailable && <ReadModelNotice gate={gate} onGet={() => { if (gate.kind === 'error') void app.hybrid.gate.refresh(); else void app.hybrid.gate.get(); }} />}
+      {proposal && ('reason' in proposal || 'model' in proposal && modelUnavailable) &&
+        <p role="alert" class="err flush">{t(`reason.${'reason' in proposal ? proposal.reason : 'invalid_answer'}`)}</p>}
       {draft && <div class="card stack-s">
         <div class="row-line wrap"><span class="chip wait">{t('object.draft')}</span><SourceChip source={draft.side} /></div>
         <p class="flush">{draft.draft}</p>

@@ -20,6 +20,7 @@ export function Capture() {
   const firstSaved = useRef<string | undefined>(undefined);
   const [pictureGate, setPictureGate] = useState<import('@kit').GateState>(gate);
   const available = pictureGate.kind === 'available';
+  const showModelNotice = pictureGate.kind === 'downloadable' || pictureGate.kind === 'downloading' || pictureGate.kind === 'error';
   const [readingNow, setReadingNow] = useState(false);
   const [savingNow, setSavingNow] = useState(false);
   const [pending, setPending] = useState<CaptureItem[]>([]);
@@ -48,16 +49,16 @@ export function Capture() {
       for (const file of files) {
         let photo: Blob | null = null;
         try { photo = await preparePhoto(file); } catch { /* The person can type this card. */ }
-        const proposal = photo && available ? await readCardPicture(photo, ctl.signal) : null;
+        const proposal = photo && !showModelNotice ? await readCardPicture(photo, ctl.signal) : null;
         if (ctl.signal.aborted || owner !== app.store) return;
-        if (available) app.telemetry.log('card_read', { side: 'device', outcome: proposal ? 'read' : 'refused' });
+        if (!showModelNotice) app.telemetry.log('card_read', { side: 'device', outcome: proposal ? 'read' : 'refused' });
         batch.push({
           photo, text: proposal?.text ?? '',
           source: proposal?.side === 'device' || proposal?.side === 'cloud' ? proposal.side : 'unknown',
-          refused: available && !proposal,
+          refused: !showModelNotice && !proposal,
         });
       }
-      setTyping(!available);
+      setTyping(showModelNotice);
       setText(batch[0]!.text);
       setPending(batch);
     } finally {
@@ -87,8 +88,9 @@ export function Capture() {
       app.telemetry.log('card_add', { source: current ? 'picture' : 'typed', count_bucket: 'single' });
       firstSaved.current ??= card.id;
       if (pending.length > 1) {
-        setTyping(!available);
-        setText(pending[1]!.text);
+        const next = pending[1]!;
+        setTyping(!next.refused && !next.text);
+        setText(next.text);
         setPending((items) => items.slice(1));
       } else {
         go(cardRoute(firstSaved.current));
@@ -102,10 +104,10 @@ export function Capture() {
   return (
     <section data-screen="S4" class="stack">
       <ScreenHead title={t('capture.title')} />
-      {available ? <p>{t('capture.empty')}</p> : <ReadModelNotice gate={pictureGate} onGet={() => {
+      {showModelNotice ? <ReadModelNotice gate={pictureGate} onGet={() => {
         if (pictureGate.kind === 'error') void app.hybrid.gate.refresh();
         else void app.hybrid.gate.get();
-      }} />}
+      }} /> : <p>{t(available ? 'capture.empty' : 'capture.model_missing')}</p>}
       {!current && <div class="card stack" onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
         e.preventDefault();
         void add(Array.from(e.dataTransfer?.files ?? []));

@@ -95,8 +95,9 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
                 }
             }
         }
-        if (fieldsNotice == "gate.missing") ReadModelNotice(core, gate)
-        else fieldsNotice?.let { ErrorLine(registerReason(it)) }
+        if (fieldsNotice == "gate.missing" && gate != com.midknightltd.hybridkit.gate.GateState.Missing) {
+            ReadModelNotice(core, gate)
+        } else fieldsNotice?.let { ErrorLine(registerReason(if (it == "gate.missing") "reason.fields_refused" else it)) }
         // Which side answered, under its button, as on the web.
         proposal?.let { SourceChip(it.side) }
     }

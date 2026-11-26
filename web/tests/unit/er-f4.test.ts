@@ -51,7 +51,7 @@ function approvedCardFields(values: (typeof drafts.cases)[number]['fields']): Ca
   }));
 }
 
-it.each(['unavailable', 'downloadable', 'downloading', 'error'] as const)(
+it.each(['downloadable', 'downloading', 'error'] as const)(
   'reports the %s model before drafting a description',
   async (device) => {
     core = await boot(`&device=${device === 'error' ? 'unavailable' : device}&offline=1`, { seedWorkspace: true });

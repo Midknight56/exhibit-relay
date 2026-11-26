@@ -65,8 +65,10 @@ internal fun CaptureScreen(core: Core, nav: NavState) {
 
     ScreenFrame(title = S("capture.title"), onBack = { nav.back() }) {
         if (!typing && !waiting) RegisterText(S("capture.empty"))
-        if (gate == com.midknightltd.hybridkit.gate.GateState.Missing) RegisterText(S("capture.model_missing"))
-        else ReadModelNotice(core, gate)
+        val modelMissing = gate == com.midknightltd.hybridkit.gate.GateState.Missing
+        if (modelMissing) {
+            if (issue == null) RegisterText(S("capture.model_missing"))
+        } else ReadModelNotice(core, gate)
         RegisterButton(S("capture.camera"), primary = true, enabled = !waiting && remaining.isEmpty(), onClick = camera)
         RegisterButton(S("card_review.picture"), enabled = !waiting && remaining.isEmpty()) {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -103,7 +105,7 @@ internal fun CaptureScreen(core: Core, nav: NavState) {
                 }
             }
         }
-        issue?.takeUnless { it == "capture.model_missing" }?.let { ErrorLine(registerReason(it)) }
+        issue?.takeUnless { it == "capture.model_missing" && !modelMissing }?.let { ErrorLine(registerReason(it)) }
     }
 }
 

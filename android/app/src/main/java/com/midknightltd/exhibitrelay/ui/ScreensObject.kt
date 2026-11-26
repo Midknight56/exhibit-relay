@@ -57,7 +57,7 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
         HintField(label = S("field.number"), value = number, placeholder = records.settings.firstOrNull()?.pattern.orEmpty(),
             onValueChange = { number = it })
         HintField(label = S("field.object_name"), value = name, placeholder = "", onValueChange = { name = it })
-        if (record != null && record.status != "draft") {
+        if (record != null) {
             RegisterButton(S("object.draft_description"), enabled = !drafting) {
                 drafting = true
                 issue = null
@@ -73,7 +73,8 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
                 }
             }
         }
-        if (issue == "gate.missing") ReadModelNotice(core, gate)
+        val showModelNotice = issue == "gate.missing" && gate != com.midknightltd.hybridkit.gate.GateState.Missing
+        if (showModelNotice) ReadModelNotice(core, gate)
         if (drafting) ReadingMark(S("writing"))
         val showDraftCard = record != null && draft
         Column(
@@ -105,7 +106,7 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
                 cardIds = ArrayList(if (candidate.id in cardIds) cardIds - candidate.id else cardIds + candidate.id)
             })
         }
-        issue?.takeUnless { it == "gate.missing" }?.let { ErrorLine(registerReason(it)) }
+        issue?.takeUnless { showModelNotice }?.let { ErrorLine(registerReason(if (it == "gate.missing") "invalid_answer" else it)) }
         if (issue == "duplicates.title") RegisterButton(S("duplicates.title")) { nav.to(Screen.Duplicates) }
         RegisterButton(S("object.approve"), primary = true, enabled = !drafting) {
             val result = core.saveApprovedObject(id, number, name, description, cardIds)

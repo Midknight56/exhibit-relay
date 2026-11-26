@@ -119,8 +119,9 @@ export async function draftDescription(approved: ApprovedFields, signal?: AbortS
   }
   if (owner !== app.store || signal?.aborted) return null;
   const gate = app.hybrid.gate.current();
-  if (owner !== app.store || signal?.aborted) return null;
-  if (gate.kind !== 'available') return { model: gate.kind } as const;
+  if (gate.kind === 'downloadable' || gate.kind === 'downloading' || gate.kind === 'error') {
+    return { model: gate.kind } as const;
+  }
   try {
     const answer = await router.run('f4_description', input, { mode: 'ONLY_ON_DEVICE', signal });
     return owner === app.store ? checkedDraft(answer, fields) : null;

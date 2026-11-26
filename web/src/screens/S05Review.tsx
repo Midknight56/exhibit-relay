@@ -294,7 +294,9 @@ function ReviewCard({ card, object, previous, next }: {
 
 function FieldReadNotice() {
   const { gate } = useApp();
-  if (gate.kind === 'available') return <p role="status">{t('reason.fields_refused')}</p>;
+  if (gate.kind === 'available' || gate.kind === 'unavailable' || gate.kind === 'no_api') {
+    return <p role="status">{t('reason.fields_refused')}</p>;
+  }
   return <ReadModelNotice gate={gate} onGet={() => {
     if (gate.kind === 'error') void app.hybrid.gate.refresh();
     else void app.hybrid.gate.get();

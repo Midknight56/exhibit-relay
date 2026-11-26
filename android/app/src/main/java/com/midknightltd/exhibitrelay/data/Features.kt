@@ -193,7 +193,9 @@ internal suspend fun Core.draftRegisterDescription(id: String): DescriptionDraft
         parseAnswer(cloud, F4, Side.CLOUD)
     } else if (deviceReady && unchanged()) {
         parseAnswer(onDevice(F4, payload.text + "\n" + prompt("${F4}_shape")), F4, Side.DEVICE)
-    } else return DescriptionDraft(reason = if (unchanged() && !deviceReady) "gate.missing" else "invalid_answer")
+    } else if (unchanged() && gate.state.value != com.midknightltd.hybridkit.gate.GateState.Missing) {
+        return DescriptionDraft(reason = "gate.missing")
+    } else JsonNull
     if (!unchanged()) return DescriptionDraft(reason = "invalid_answer")
     val checked = checkF4(answer.plainDraft(), fields)
     val text = checked.stringValue("draft")
