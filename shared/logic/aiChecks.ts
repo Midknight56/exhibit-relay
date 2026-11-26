@@ -145,25 +145,38 @@ const verbatim = (value: string) => ({ value, quote: value });
 export function checkDeviceCardFields(answer: unknown, transcript: string, leftOut: readonly string[]) {
   const submitted = record(answer);
   const original = checkF2(submitted, transcript);
+  const wasProposed = (name: FieldName) => {
+    const field = record(submitted[name]);
+    return leftOut.includes(name) || !!(field.value || field.quote);
+  };
+  const canRecover = (name: FieldName) => !!original[name].value || !wasProposed(name);
   const codes = [...transcript.matchAll(accessionLabel)].map(match => match[1]!)
     .filter(code => /\d/.test(code) && !onlyDate(code));
   const labelledCode = writtenOnce(codes);
-  const number = labelledCode ? verbatim(labelledCode) :
-    codes.length || !exactQuote(transcript.replace(datePattern, ' '), original.number.quote) ? null : original.number;
+  let number: Field | null = null;
+  if (labelledCode && canRecover('number')) {
+    number = labelledCode === original.number.value ? original.number : verbatim(labelledCode);
+  } else if (!codes.length && exactQuote(transcript.replace(datePattern, ' '), original.number.quote)) {
+    number = original.number;
+  }
   const received = writtenOnce([...transcript.matchAll(receivedLabel)].flatMap(match => {
     const text = match[1]!.trim();
     return onlyDate(text) === text && !ambiguousSlash(text) ? [text] : [];
   }));
   const originalDate = original.date_received;
   const writtenDate = onlyDate(originalDate.quote);
-  const date = writtenDate && !ambiguousSlash(writtenDate) ? verbatim(writtenDate) : received ? verbatim(received) : null;
+  let date: Field | null = null;
+  if (writtenDate && !ambiguousSlash(writtenDate)) {
+    date = writtenDate === originalDate.quote ? originalDate : verbatim(writtenDate);
+  } else if (received && canRecover('date_received')) {
+    date = verbatim(received);
+  }
   const location = writtenOnce([...transcript.matchAll(locationLabel)].map(match => match[1]!.trim()).filter(Boolean));
   const checked = checkF2({
     ...submitted, number, date_received: date,
-    location_note: original.location_note.value || !location ? original.location_note : verbatim(location),
+    location_note: location && !wasProposed('location_note') ? verbatim(location) : original.location_note,
   }, transcript);
-  const refused = fieldNames.filter(name => !checked[name].value &&
-    (leftOut.includes(name) || !!(submitted[name] && (record(submitted[name]).value || record(submitted[name]).quote))));
+  const refused = fieldNames.filter(name => !checked[name].value && wasProposed(name));
   return { checked, refused };
 }
 

@@ -139,10 +139,9 @@ internal suspend fun Core.proposeCardFields(id: String): FieldProposal? {
         } else null
         val answer = device?.fields ?: checkF2(parseAnswer(run, F2, side), transcript)
         val proposed = StoreJson.decodeFromJsonElement<CardFields>(answer)
-        val fields = proposed.copy(
-            number = proposed.number.copy(value = proposed.number.quote.trimJs().replace(numberPrefix, "")),
-            date_received = proposed.date_received.copy(value = proposed.date_received.quote),
-        )
+        val date = proposed.date_received
+        val fields = if (checkField(transcript, date) == date) proposed
+            else proposed.copy(date_received = date.copy(value = date.quote))
         val refused = device?.refused.orEmpty()
         if (fields == blankFields && refused.isEmpty()) return null
         return FieldProposal(fields, if (side == Side.CLOUD) "cloud" else "device", reply.cloudModel ?: reply.deviceModelName, refused)

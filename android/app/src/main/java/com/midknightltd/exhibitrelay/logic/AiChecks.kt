@@ -163,7 +163,13 @@ internal data class CheckedCardRead(val fields: JsonObject, val refused: List<St
 
 internal fun checkDeviceCardFields(answer: JsonObject, transcript: String, leftOut: List<String>): CheckedCardRead {
     val original = checkF2(answer, transcript)
-    val originalNumber = original.getValue("number").jsonObject
+    fun originalField(name: String) = original.getValue(name).jsonObject
+    fun wasProposed(name: String): Boolean {
+        val field = answer[name] as? JsonObject
+        return name in leftOut || !field?.stringValue("value").isNullOrEmpty() || !field?.stringValue("quote").isNullOrEmpty()
+    }
+    fun canRecover(name: String) = !originalField(name).stringValue("value").isNullOrEmpty() || !wasProposed(name)
+    val originalNumber = originalField("number")
     val codes = accessionLabel.findAll(transcript).map { it.groupValues[1] }
         .filter { code -> code.any { it in '0'..'9' } && onlyDate(code) == null }.distinct().toList()
     val labelledCode = codes.singleOrNull()
@@ -172,27 +178,32 @@ internal fun checkDeviceCardFields(answer: JsonObject, transcript: String, leftO
         put("quote", value)
     }
     val number = when {
-        labelledCode != null -> verbatim(labelledCode)
+        labelledCode != null && canRecover("number") ->
+            if (labelledCode == originalNumber.stringValue("value")) originalNumber else verbatim(labelledCode)
         codes.isNotEmpty() || !exactQuote(transcript.replace(datePattern, " "), originalNumber.stringValue("quote").orEmpty()) -> JsonNull
         else -> originalNumber
     }
     val received = receivedLabel.findAll(transcript).map { it.groupValues[1].trim() }
         .filter { onlyDate(it) == it && !ambiguousSlash(it) }.distinct().singleOrNull()
-    val originalDate = onlyDate(original.getValue("date_received").jsonObject.stringValue("quote").orEmpty())
-    val date = originalDate?.takeUnless(::ambiguousSlash) ?: received
+    val originalDate = originalField("date_received")
+    val originalDateQuote = originalDate.stringValue("quote").orEmpty()
+    val writtenDate = onlyDate(originalDateQuote)
+    val date = when {
+        writtenDate != null && !ambiguousSlash(writtenDate) ->
+            if (writtenDate == originalDateQuote) originalDate else verbatim(writtenDate)
+        received != null && canRecover("date_received") -> verbatim(received)
+        else -> JsonNull
+    }
     val writtenLocation = locationLabel.findAll(transcript).map { it.groupValues[1].trim() }
         .filter(String::isNotEmpty).distinct().singleOrNull()
-    val location = original.getValue("location_note").jsonObject
     val checked = checkF2(JsonObject(answer + mapOf(
         "number" to number,
-        "date_received" to (date?.let(::verbatim) ?: JsonNull),
-        "location_note" to if (writtenLocation == null || !location.stringValue("value").isNullOrEmpty()) location
-            else verbatim(writtenLocation),
+        "date_received" to date,
+        "location_note" to if (writtenLocation != null && !wasProposed("location_note")) verbatim(writtenLocation)
+            else originalField("location_note"),
     )), transcript)
-    val refused = cardFieldNames.filter { key ->
-        val field = answer[key] as? JsonObject
-        checked.getValue(key).jsonObject.stringValue("value").isNullOrEmpty() &&
-            (key in leftOut || !field?.stringValue("value").isNullOrEmpty() || !field?.stringValue("quote").isNullOrEmpty())
+    val refused = cardFieldNames.filter { name ->
+        checked.getValue(name).jsonObject.stringValue("value").isNullOrEmpty() && wasProposed(name)
     }
     return CheckedCardRead(checked, refused)
 }
