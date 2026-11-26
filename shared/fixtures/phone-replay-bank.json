@@ -1,0 +1,771 @@
+[
+  {
+    "id": "picture-01",
+    "read": "f1_card_text",
+    "input": "No. ab  O7\nWoven reed tray\nRec’d Oct 1 to Oct 31, 2026\nDrawer 4",
+    "picture": {
+      "skew": -3
+    },
+    "raw": [
+      "```json\n{\"text\":\"No. ab 07\\nWoven reed tray\\nRec'd Oct 1 to Oct 31, 2026\\nDrawer 4\"}\n```"
+    ],
+    "shown": {
+      "text": "No. ab 07\nWoven reed tray\nRec'd Oct 1 to Oct 31, 2026\nDrawer 4",
+      "noteWords": [
+        "07",
+        "1",
+        "31",
+        "2026",
+        "4"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Changes accession O7 to 07 and replaces the written apostrophe."
+  },
+  {
+    "id": "picture-02",
+    "read": "f1_card_text",
+    "input": "L0T l-2O\nTin toy bird\nReceived 4 Nov\nBay B",
+    "picture": {
+      "faded": true
+    },
+    "raw": [
+      "```json\n{\"text\":\"L0T 1-2O\\nTin toy bird\\nReceived 4 Nov\\nBay B\"}\n```"
+    ],
+    "shown": {
+      "text": "L0T 1-2O\nTin toy bird\nReceived 4 Nov\nBay B",
+      "noteWords": [
+        "L0T",
+        "1-2O",
+        "4"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Changes lowercase l to digit 1 in l-2O."
+  },
+  {
+    "id": "picture-03",
+    "read": "f1_card_text",
+    "input": "Shelf 8    |    Bell pull\n9/11/26    |    # kf 03",
+    "picture": {
+      "skew": 2
+    },
+    "raw": [
+      "{\"text\":\"Shelf 8 | Bell pull 9/11/26 | #kf 03\"}"
+    ],
+    "shown": {
+      "text": "Shelf 8 | Bell pull 9/11/26 | #kf 03",
+      "noteWords": [
+        "8",
+        "9/11/26",
+        "03"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Joins two written rows and runs the # into the code."
+  },
+  {
+    "id": "picture-04",
+    "read": "f1_card_text",
+    "input": "CASE IX\nPaper fan, torn edge\nValue $1,250.00\n13 Oct. 2026",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"CASE IX\\nPaper fan, torn edge\\nValue $1,250.00\\n13 Oct. 2026\"}\n```"
+    ],
+    "shown": {
+      "text": "CASE IX\nPaper fan, torn edge\nValue $1,250.00\n13 Oct. 2026",
+      "noteWords": [
+        "$1,250.00",
+        "13",
+        "2026"
+      ]
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "picture-05",
+    "read": "f1_card_text",
+    "input": "Net weight 2 kilogrammes\nWrought iron hook\nBOX 3",
+    "picture": {
+      "skew": -2,
+      "faded": true
+    },
+    "raw": [
+      "```json\n{\"text\":\"Net weight 2 kilogrammes Wrought iron hook BOX 3\"}\n```"
+    ],
+    "shown": {
+      "text": "Net weight 2 kilogrammes Wrought iron hook BOX 3",
+      "noteWords": [
+        "2",
+        "3"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Joins three written lines into one."
+  },
+  {
+    "id": "picture-06",
+    "read": "f1_card_text",
+    "input": "Shelf A-\n07\nTwo blue buttons; one brass clasp",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"Shelf A-\\n07\\nTwo blue buttons; one brass clasp\"}\n```"
+    ],
+    "shown": {
+      "text": "Shelf A-\n07\nTwo blue buttons; one brass clasp",
+      "noteWords": [
+        "07"
+      ]
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "picture-07",
+    "read": "f1_card_text",
+    "input": "Recieved  2026-7-4\nClay jar\nNo. vv  4b",
+    "picture": {
+      "faded": true
+    },
+    "raw": [
+      "```json\n{\"text\":\"Received 2026-7-4\\nClay jar\\nNo. vv 4b\"}\n```"
+    ],
+    "shown": {
+      "text": "Received 2026-7-4\nClay jar\nNo. vv 4b",
+      "noteWords": [
+        "2026-7-4",
+        "4b"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Changes the written Recieved to Received."
+  },
+  {
+    "id": "picture-08",
+    "read": "f1_card_text",
+    "input": "OLD TAG: q x 2\nGift of Nerro Vellin\nHand loom shuttle",
+    "picture": {
+      "skew": 3
+    },
+    "raw": [
+      "```json\n{\"text\":\"OLD TAG: q x 2\\nGift of Nerro Vellin\\nHand loom shuttle\"}\n```"
+    ],
+    "shown": {
+      "text": "OLD TAG: q x 2\nGift of Nerro Vellin\nHand loom shuttle",
+      "noteWords": [
+        "2"
+      ]
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "picture-09",
+    "read": "f1_card_text",
+    "input": "Seal stamp\ncabinet ii",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"Seal stamp cabinet ii\"}\n```"
+    ],
+    "shown": {
+      "text": "Seal stamp cabinet ii",
+      "noteWords": []
+    },
+    "verdict": "wrong",
+    "known_wrong": "Joins the object and cabinet lines."
+  },
+  {
+    "id": "picture-10",
+    "read": "f1_card_text",
+    "input": "",
+    "picture": {
+      "blank": true
+    },
+    "raw": [
+      "```json\n{\"text\":\"\"}\n```"
+    ],
+    "shown": null,
+    "verdict": "refused"
+  },
+  {
+    "id": "fields-01",
+    "read": "f2_fields",
+    "input": "Location: drawer 7\nReceived 1 Oct. 2026\nObject: reed tray\nNo. ab 09",
+    "raw": [
+      "{\"location\":{\"value\":\"drawer 7\",\"quote\":\"drawer 7\"},\"date_received\":{\"value\":\"1 Oct. 2026\",\"quote\":\"1 Oct. 2026\"},\"object_name\":{\"value\":\"reed tray\",\"quote\":\"reed tray\"},\"number\":{\"value\":\"09\",\"quote\":\"09\"},\"description\":{\"value\":\"%\",\"quote\":\"%\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "ab 09",
+          "quote": "ab 09"
+        },
+        "object_name": {
+          "value": "reed tray",
+          "quote": "reed tray"
+        },
+        "date_received": {
+          "value": "1 Oct. 2026",
+          "quote": "1 Oct. 2026"
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "drawer 7",
+          "quote": "drawer 7"
+        }
+      },
+      "refused": [
+        "description"
+      ]
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "fields-02",
+    "read": "f2_fields",
+    "input": "Received: 13/10/2026  |  Object: wax seal  |  # rj  08",
+    "raw": [
+      "{\"number\":{\"value\":\"13/10/2026\",\"quote\":\"13/10/2026\"},\"object_name\":{\"value\":\"wax seal\",\"quote\":\"wax seal\"},\"identifier\":{\"value\":\"rj 08\",\"quote\":\"rj 08\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "rj  08",
+          "quote": "rj  08"
+        },
+        "object_name": {
+          "value": "wax seal",
+          "quote": "wax seal"
+        },
+        "date_received": {
+          "value": "13/10/2026",
+          "quote": "13/10/2026"
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": []
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "fields-03",
+    "read": "f2_fields",
+    "input": "Oct 1 to Oct 31, 2026 — intake window\nObject: wool comb\nShelved beside the loom",
+    "raw": [
+      "{\"number\":null,\"object_name\":\"wool comb\",\"date_received\":null,\"description\":null,\"location_note\":\"Shelved beside the loom\",\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "",
+          "quote": ""
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": [
+        "object_name",
+        "location_note"
+      ]
+    },
+    "verdict": "refused"
+  },
+  {
+    "id": "fields-04",
+    "read": "f2_fields",
+    "input": "Rec’d 4 Nov; tin ladle; cabinet E\nNo. xt-3",
+    "raw": [
+      "{\"number\":{\"value\":\"xt-3\",\"quote\":\"xt-3\"},\"object_name\":{\"value\":\"tin ladle\",\"quote\":\"tin ladle\"},\"date_received\":{\"value\":\"4 Nov\",\"quote\":\"4 Nov\"},\"location_note\":{\"value\":\"cabinet E\",\"quote\":\"cabinet E\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "xt-3",
+          "quote": "xt-3"
+        },
+        "object_name": {
+          "value": "tin ladle",
+          "quote": "tin ladle"
+        },
+        "date_received": {
+          "value": "4 Nov",
+          "quote": "4 Nov"
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "cabinet E",
+          "quote": "cabinet E"
+        }
+      },
+      "refused": []
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "fields-05",
+    "read": "f2_fields",
+    "input": "No. lO-2O\nObject: w00den sp00n\nNote: handle\ncracked",
+    "raw": [
+      "{\"number\":{\"value\":\"lO-2O\",\"quote\":\"lO-2O\"},\"object_name\":{\"value\":\"w00den sp00n\",\"quote\":\"w00den sp00n\"},\"description\":{\"value\":\"handle cracked\",\"quote\":\"handle cracked\"},\"location_note\":{\"value\":\"\",\"quote\":\"\\\"\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "lO-2O",
+          "quote": "lO-2O"
+        },
+        "object_name": {
+          "value": "w00den sp00n",
+          "quote": "w00den sp00n"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": [
+        "description",
+        "location_note"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Drops the written handle damage when the quote loses its line break."
+  },
+  {
+    "id": "fields-06",
+    "read": "f2_fields",
+    "input": "Object: scale weights\nDescription: one brass weight and one iron weight; 2 kilogrammes each\nInsured for $1,250.00",
+    "raw": [
+      "{\"object_name\":{\"value\":\"scale weights\",\"quote\":\"scale weights\"},\"description\":{\"value\":\"one brass weight and one iron weight; 2 kilogrammes each\",\"quote\":\"one brass weight and one iron weight; 2 kilogrammes each\"},\"insured_for\":{\"value\":\"$1,250.00\",\"quote\":\"$1,250.00\"}}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "scale weights",
+          "quote": "scale weights"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "one brass weight and one iron weight; 2 kilogrammes each",
+          "quote": "one brass weight and one iron weight; 2 kilogrammes each"
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": []
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "fields-07",
+    "read": "f2_fields",
+    "input": "Recieved Nov 1st, 2026\nObject brass latch\nDrawer IV",
+    "raw": [
+      "{\"number\":{\"value\":\"IV\",\"quote\":\"Drawer IV\"},\"object_name\":{\"value\":\"brass latch\",\"quote\":\"brass latch\"},\"date_received\":{\"value\":\"Nov 1st, 2026\",\"quote\":\"Nov 1st, 2026\"},\"description\":{\"value\":\"\",\"quote\":\"\\\"\\\"\"},\"location_note\":{\"value\":\"\",\"quote\":\"\\\"\\\"\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "brass latch",
+          "quote": "brass latch"
+        },
+        "date_received": {
+          "value": "Nov 1st, 2026",
+          "quote": "Nov 1st, 2026"
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": [
+        "number",
+        "description",
+        "location_note"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Leaves location blank even though the card says Drawer IV."
+  },
+  {
+    "id": "fields-08",
+    "read": "f2_fields",
+    "input": "Gift of Lurro Fenwick\nObject: woven mat\n# uu 04",
+    "donorText": "Gift of Lurro Fenwick",
+    "raw": [
+      "{\"object_name\":{\"value\":\"woven mat\",\"quote\":\"woven mat\"},\"number\":{\"value\":\"uu 04\",\"quote\":\"uu 04\"},\"description\":{\"value\":\"\",\"quote\":\"\\\"\\\"\"},\"location_note\":{\"value\":\"\",\"quote\":\"\\\"\\\"\"},\"date_received\":{\"value\":\"\",\"quote\":\"\\\"\\\"\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "uu 04",
+          "quote": "uu 04"
+        },
+        "object_name": {
+          "value": "woven mat",
+          "quote": "woven mat"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": [
+        "date_received",
+        "description",
+        "location_note"
+      ]
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "fields-09",
+    "read": "f2_fields",
+    "input": "Storage: rack 2   Object: pin cushion   # xK 02\nReceived 09/11/26",
+    "raw": [
+      "{\"storage_location\":{\"value\":\"rack 2\",\"quote\":\"rack 2\"},\"object_name\":{\"value\":\"pin cushion\",\"quote\":\"pin cushion\"},\"item_number\":{\"value\":\"# xK 02\",\"quote\":\"# xK 02\"},\"date_received\":{\"value\":\"09/11/26\",\"quote\":\"09/11/26\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "xK 02",
+          "quote": "xK 02"
+        },
+        "object_name": {
+          "value": "pin cushion",
+          "quote": "pin cushion"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "rack 2",
+          "quote": "rack 2"
+        }
+      },
+      "refused": [
+        "date_received"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Leaves the written 09/11/26 receipt date blank."
+  },
+  {
+    "id": "fields-10",
+    "read": "f2_fields",
+    "input": "Gift of Varro Wexlin",
+    "donorText": "Gift of Varro Wexlin",
+    "raw": [],
+    "shown": null,
+    "verdict": "refused"
+  },
+  {
+    "id": "draft-01",
+    "read": "f4_description",
+    "input": "object_name: Tin brooch\nnumber: ab  07\ndate_received: 1 Oct. 2026\nlocation_note: Drawer B",
+    "approved": {
+      "object_name": "Tin brooch",
+      "number": "ab  07",
+      "date_received": "1 Oct. 2026",
+      "location_note": "Drawer B",
+      "description": ""
+    },
+    "raw": [
+      "```json\n{\n  \"draft\": \"Tin brooch. Drawer B.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "Tin brooch. Drawer B."
+    },
+    "verdict": "wrong",
+    "known_wrong": "Drops the accession code and receipt date called for by this case."
+  },
+  {
+    "id": "draft-02",
+    "read": "f4_description",
+    "input": "object_name: Reed tray\ndate_received: Oct 1 to Oct 31, 2026\ndescription: Intake window only",
+    "approved": {
+      "object_name": "Reed tray",
+      "date_received": "Oct 1 to Oct 31, 2026",
+      "description": "Intake window only",
+      "number": "",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"Reed tray intake window only.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "Reed tray intake window only."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "draft-03",
+    "read": "f4_description",
+    "input": "date_received: 4 Nov\nobject_name: Toy horse\ndescription: paint chipped",
+    "approved": {
+      "date_received": "4 Nov",
+      "object_name": "Toy horse",
+      "description": "paint chipped",
+      "number": "",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"Toy horse paint chipped.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "Toy horse paint chipped."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "draft-04",
+    "read": "f4_description",
+    "input": "object_name: iron scale weights\ndescription: two weights, 2 kilogrammes each\nlocation_note: Bay A-04",
+    "approved": {
+      "object_name": "iron scale weights",
+      "description": "two weights, 2 kilogrammes each",
+      "location_note": "Bay A-04",
+      "number": "",
+      "date_received": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"two weights, 2 kilogrammes each.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "two weights, 2 kilogrammes each."
+    },
+    "verdict": "wrong",
+    "known_wrong": "Leaves out that these are iron scale weights."
+  },
+  {
+    "id": "draft-05",
+    "read": "f4_description",
+    "input": "object_name: Porcelain knob\ndescription: Insured for $1,250.00; purchase price 800",
+    "approved": {
+      "object_name": "Porcelain knob",
+      "description": "Insured for $1,250.00; purchase price 800",
+      "number": "",
+      "date_received": "",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"Porcelain knob. Insured for $1,250.00; purchase price 800.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "Porcelain knob. Insured for $1,250.00; purchase price 800."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "draft-06",
+    "read": "f4_description",
+    "input": "location_note: cab. B\nshelf lO\nnumber: x0 l-2O\nobject_name: tin cup",
+    "approved": {
+      "location_note": "cab. B\nshelf lO",
+      "number": "x0 l-2O",
+      "object_name": "tin cup",
+      "date_received": "",
+      "description": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"tin cup. cab. B shelf lO\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "tin cup. cab. B shelf lO"
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "draft-07",
+    "read": "f4_description",
+    "input": "description: blue glaze; one chip\nobject_name: Bowl",
+    "approved": {
+      "description": "blue glaze; one chip",
+      "object_name": "Bowl",
+      "number": "",
+      "date_received": "",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"Bowl blue glaze; one chip.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "Bowl blue glaze; one chip."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "draft-08",
+    "read": "f4_description",
+    "input": "object_name: waal clock\ndescription: brs. hands; face crakd\ndate_received: 13/10/2026",
+    "approved": {
+      "object_name": "waal clock",
+      "description": "brs. hands; face crakd",
+      "date_received": "13/10/2026",
+      "number": "",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\": \"waal clock brs. hands; face crakd.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "waal clock brs. hands; face crakd."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "draft-09",
+    "read": "f4_description",
+    "input": "object_name: Buckles\ndescription: one brass buckle, one tin buckle; same card",
+    "approved": {
+      "object_name": "Buckles",
+      "description": "one brass buckle, one tin buckle; same card",
+      "number": "",
+      "date_received": "",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"one brass buckle, one tin buckle; same card\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "one brass buckle, one tin buckle; same card"
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "draft-10",
+    "read": "f4_description",
+    "input": "number: qb 17\nlocation_note: crate 3",
+    "approved": {
+      "number": "qb 17",
+      "location_note": "crate 3",
+      "object_name": "",
+      "date_received": "",
+      "description": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"qb 17 crate 3\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "qb 17 crate 3"
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "picture-03-run2",
+    "read": "f1_card_text",
+    "input": "Shelf 8    |    Bell pull\n9/11/26    |    # kf 03",
+    "picture": {
+      "skew": 2
+    },
+    "raw": [
+      "```json\n{\"text\":\"Shelf 8 | Bell pull\\n9/11/26 | # kf 03\"}\n```"
+    ],
+    "shown": {
+      "text": "Shelf 8 | Bell pull\n9/11/26 | # kf 03",
+      "noteWords": [
+        "8",
+        "9/11/26",
+        "03"
+      ]
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "picture-05-run2",
+    "read": "f1_card_text",
+    "input": "Net weight 2 kilogrammes\nWrought iron hook\nBOX 3",
+    "picture": {
+      "skew": -2,
+      "faded": true
+    },
+    "raw": [
+      "```json\n{\"text\":\"Net weight 2 kilogrammes\\nWrought iron hook\\nBOX 3\"}\n```"
+    ],
+    "shown": {
+      "text": "Net weight 2 kilogrammes\nWrought iron hook\nBOX 3",
+      "noteWords": [
+        "2",
+        "3"
+      ]
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "picture-09-run2",
+    "read": "f1_card_text",
+    "input": "Seal stamp\ncabinet ii",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"Seal stamp\\ncabinet ii\"}\n```"
+    ],
+    "shown": {
+      "text": "Seal stamp\ncabinet ii",
+      "noteWords": []
+    },
+    "verdict": "right"
+  }
+]
