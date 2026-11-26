@@ -78,11 +78,13 @@ class DevicePromptTest {
     }
 
     @Test fun aCardPictureIsReadByThePhoneModel() = runTest {
-        val world = phone(backgroundScope, *likeThePhone(F1, """{"text":"2026.1.1 Blue bowl"}"""))
+        val world = phone(backgroundScope, *likeThePhone(F1, """{"text":"No. O7\nL0T l-2O\nRecieved"}"""))
         val read = world.core.readCardPicture(cardPicture())
-        assertEquals("2026.1.1 Blue bowl", (read as? CardReading.Read)?.text, read.toString())
+        assertEquals("No. O7\nL0T l-2O\nRecieved", (read as? CardReading.Read)?.text, read.toString())
         val call = world.engine.calls.single()
         assertPlainPrompt(call.prompt)
+        assertTrue(call.prompt.contains("character for character"), call.prompt)
+        assertTrue(call.prompt.contains("keep O and 0 distinct"), call.prompt)
         assertTrue(call.prompt.contains("shaped like this:\n{\"text\":"), call.prompt)
         assertEquals(512, call.spec.deviceAnswerTokens)
         assertEquals(0f, call.spec.temperature)

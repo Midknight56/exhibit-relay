@@ -123,6 +123,50 @@ function onlyDate(quote: string): string | null {
   const found = [...quote.matchAll(datePattern)];
   return found.length === 1 ? found[0]![0] : null;
 }
+// A label must start a line or follow a clear divider. Copy the whole code after it.
+const accessionLabel = new RegExp(String.raw`(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:(?:accession[ \t]+)?no\.|accession(?:[ \t]+number)?[ \t]*:|cat\.|#)[ \t]*([A-Z]{1,8}[ \t]+[A-Z0-9]+(?:[./-][A-Z0-9]+)*|[A-Z0-9]+(?:[./-][A-Z0-9]+)*)(?![\w./-])`, 'gi');
+const receivedLabel = new RegExp(String.raw`(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:received|rec['\u2019]?d)[ \t:]+([^\r\n;|]+?)(?=[ \t]{2,}|[|;\r\n]|$)`, 'gi');
+const locationLabel = new RegExp(String.raw`(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:location|storage(?:[ \t]+location)?)[ \t]*:[ \t]*([^\r\n;|]+?)(?=[ \t]{2,}|[|;\r\n]|$)`, 'gi');
+const numericSlash = new RegExp(String.raw`^(?:(\d{4})\/(\d{1,2})\/(\d{1,2})|(\d{1,2})\/(\d{1,2})\/\d{2,4})$`);
+const ambiguousSlash = (value: string) => {
+  const match = numericSlash.exec(value);
+  if (!match) return false;
+  const [, , first, second, reversedFirst, reversedSecond] = match;
+  return Number(first ?? reversedFirst) <= months.length && Number(second ?? reversedSecond) <= months.length;
+};
+
+function writtenOnce(values: string[]) {
+  const unique = [...new Set(values)];
+  return unique.length === 1 ? unique[0] : undefined;
+}
+
+const verbatim = (value: string) => ({ value, quote: value });
+
+export function checkDeviceCardFields(answer: unknown, transcript: string, leftOut: readonly string[]) {
+  const submitted = record(answer);
+  const original = checkF2(submitted, transcript);
+  const codes = [...transcript.matchAll(accessionLabel)].map(match => match[1]!)
+    .filter(code => /\d/.test(code) && !onlyDate(code));
+  const labelledCode = writtenOnce(codes);
+  const number = labelledCode ? verbatim(labelledCode) :
+    codes.length || !exactQuote(transcript.replace(datePattern, ' '), original.number.quote) ? null : original.number;
+  const received = writtenOnce([...transcript.matchAll(receivedLabel)].flatMap(match => {
+    const text = match[1]!.trim();
+    return onlyDate(text) === text && !ambiguousSlash(text) ? [text] : [];
+  }));
+  const originalDate = original.date_received;
+  const writtenDate = onlyDate(originalDate.quote);
+  const date = writtenDate && !ambiguousSlash(writtenDate) ? verbatim(writtenDate) : received ? verbatim(received) : null;
+  const location = writtenOnce([...transcript.matchAll(locationLabel)].map(match => match[1]!.trim()).filter(Boolean));
+  const checked = checkF2({
+    ...submitted, number, date_received: date,
+    location_note: original.location_note.value || !location ? original.location_note : verbatim(location),
+  }, transcript);
+  const refused = fieldNames.filter(name => !checked[name].value &&
+    (leftOut.includes(name) || !!(submitted[name] && (record(submitted[name]).value || record(submitted[name]).quote))));
+  return { checked, refused };
+}
+
 const numberPattern = /[+\-−]?(?:\p{N}+(?:[.,/:-]\p{N}+)*|[.,]\p{N}+)(?:e[+\-]?\d+)?/giu;
 const numberWords = [
   'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
@@ -169,6 +213,24 @@ export function checkF4(answer: unknown, fields: ApprovedFields): DraftCheck {
     }
   }
   return { draft, state: 'draft' };
+}
+
+/** A number keeps its written unit and context. A clause can also join complete approved fields. */
+export function checkDeviceDraft(answer: unknown, fields: ApprovedFields): DraftCheck {
+  const checked = checkF4(answer, fields);
+  if (!('draft' in checked)) return checked;
+  const asWritten = (text: string) => text.replace(/\s+/gu, ' ').trim();
+  const hasNumber = (text: string) => facts([text], numberPattern, writtenNumberPattern, datePattern).size > 0;
+  const source = fieldNames.map(name => asWritten(fields[name])).filter(Boolean);
+  const numericFields = source.filter(hasNumber);
+  const exactCopies = (text: string, remaining: readonly string[]): boolean => remaining.some(field =>
+    text === field || text.startsWith(field + ' ') &&
+      exactCopies(text.slice(field.length + 1), remaining.filter(value => value !== field)));
+  const clauses = (text: string) => asWritten(text).split(/;|[.!?](?:\s+|$)/u).map(piece => piece.trim()).filter(Boolean);
+  const sourceClauses = new Set(source.flatMap(clauses));
+  if (clauses(checked.draft).some(piece => hasNumber(piece) &&
+    !sourceClauses.has(piece) && !exactCopies(piece, numericFields))) return { reason: 'new_number' };
+  return checked;
 }
 
 function quotesRecord(source: BatchRecord, quote: string): boolean {

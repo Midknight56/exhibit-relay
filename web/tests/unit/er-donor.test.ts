@@ -60,3 +60,14 @@ it('never sends a card picture to the cloud, even after an empty device answer',
   expect(app.state.ask).toBeNull();
   expect(app.demo!.calls.map((call) => call.source)).toEqual(['device']);
 });
+
+it('asks for exact card characters and preserves them in the returned text', async () => {
+  core = await boot('&device=available');
+  await openGate(core);
+  const text = 'No. O7\nL0T l-2O\nRecieved';
+  core.app.demo!.scripts.push({ match: '', steps: [{ text: JSON.stringify({ text }), source: 'device' }] });
+  const photo = new Blob(['fake picture'], { type: 'image/png' });
+
+  expect(await readCardPicture(photo)).toMatchObject({ text });
+  expect(core.app.demo!.calls[0]?.prompt).toContain('keep O and 0 distinct');
+});

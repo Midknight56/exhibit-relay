@@ -10,6 +10,7 @@ import com.midknightltd.hybridkit.core.FailureKind
 import com.midknightltd.hybridkit.core.KitFailure
 import com.midknightltd.hybridkit.core.Mode
 import com.midknightltd.hybridkit.core.Side
+import com.midknightltd.hybridkit.guard.SalvageResult
 import com.midknightltd.hybridkit.preview.Decision
 import com.midknightltd.hybridkit.preview.Payload
 import com.midknightltd.hybridkit.preview.PersonalDataLeak
@@ -32,9 +33,9 @@ internal fun Core.registerRegisterFeatures() {
     val light = { config.models("cloud_models_light") }
     val heavy = { config.models("cloud_models_heavy") }
     router.register(Feature(F1, Mode.ONLY_ON_DEVICE, { emptyList() }, answerSchema = answerShape(F1), deviceAnswerTokens = 512))
-    router.register(Feature(F2, Mode.PREFER_ON_DEVICE, light, answerSchema = answerShape(F2), deviceAnswerTokens = 512))
+    router.register(Feature(F2, Mode.PREFER_ON_DEVICE, light, answerSchema = answerShape(F2), deviceAnswerTokens = 512, deviceSalvage = true))
     router.register(Feature(F4, Mode.PREFER_IN_CLOUD, heavy, cloudTimeoutMs = 120_000,
-        answerSchema = answerShape(F4), deviceAnswerTokens = 256))
+        answerSchema = answerShape(F4), deviceAnswerTokens = 256, deviceSalvage = true))
     router.register(Feature(F5, Mode.ONLY_IN_CLOUD, heavy, cloudTimeoutMs = 120_000, answerSchema = answerShape(F5)))
     whatGoesUp.canRememberFor = { false }
 }
@@ -67,6 +68,13 @@ private fun Core.parseAnswer(result: RunResult<String>, id: String, side: Side):
     val reply = (result as? RunResult.Ok)?.reply ?: return JsonNull
     if (reply.side != side) return JsonNull
     return guard.shape(answerSchemaFile(id), reply.text) ?: JsonNull
+}
+
+private fun Core.repairDeviceAnswer(result: RunResult<String>, id: String, schema: String): SalvageResult.Ok? {
+    val reply = (result as? RunResult.Ok)?.reply ?: return null
+    if (reply.side != Side.DEVICE || !router.feature(id).deviceSalvage) return null
+    val parsed = guard.shape(schema, reply.text) ?: return null
+    return guard.salvageDeviceAnswer(schema, parsed) as? SalvageResult.Ok
 }
 
 /** A phone model read, at temperature 0. The cloud keeps the feature's own setting, so it is put back after. */
@@ -110,7 +118,9 @@ internal suspend fun Core.readCardPicture(image: Bitmap, size: Int = image.byteC
     return CardReading.Read(text, (result as? RunResult.Ok)?.reply?.deviceModelName)
 }
 
-internal data class FieldProposal(val fields: CardFields, val side: String, val model: String?)
+internal data class FieldProposal(
+    val fields: CardFields, val side: String, val model: String?, val refused: List<String> = emptyList(),
+)
 
 internal suspend fun Core.proposeCardFields(id: String): FieldProposal? {
     val ws = workspace.value
@@ -122,21 +132,28 @@ internal suspend fun Core.proposeCardFields(id: String): FieldProposal? {
     fun checked(run: RunResult<String>, transcript: String, side: Side): FieldProposal? {
         if (!unchanged()) return null
         val reply = (run as? RunResult.Ok)?.reply ?: return null
-        val answer = checkF2(parseAnswer(run, F2, side), transcript)
+        val device = if (side == Side.DEVICE) {
+            val repair = repairDeviceAnswer(run, F2, "ai/f2_fields_device.schema.json") ?: return null
+            val answer = repair.value as? JsonObject ?: return null
+            checkDeviceCardFields(answer, transcript, repair.leftOut.map { it.path.substringAfter('/').substringBefore('/') })
+        } else null
+        val answer = device?.fields ?: checkF2(parseAnswer(run, F2, side), transcript)
         val proposed = StoreJson.decodeFromJsonElement<CardFields>(answer)
         val fields = proposed.copy(
             number = proposed.number.copy(value = proposed.number.quote.trimJs().replace(numberPrefix, "")),
             date_received = proposed.date_received.copy(value = proposed.date_received.quote),
         )
-        if (fields == blankFields) return null
-        return FieldProposal(fields, if (side == Side.CLOUD) "cloud" else "device", reply.cloudModel ?: reply.deviceModelName)
+        val refused = device?.refused.orEmpty()
+        if (fields == blankFields && refused.isEmpty()) return null
+        return FieldProposal(fields, if (side == Side.CLOUD) "cloud" else "device", reply.cloudModel ?: reply.deviceModelName, refused)
     }
 
     val clean = removeDonorLines(card.transcript, donor)
     if (clean.isBlank()) return null
     if (deviceReady) {
-        checked(onDevice(F2, prompt("${F2}_device", "transcript" to JsonPrimitive(clean).toString())), clean, Side.DEVICE)
-            ?.let { return it }
+        val device = onDevice(F2, prompt("${F2}_device", "transcript" to JsonPrimitive(clean).toString()))
+        if (device is RunResult.Ok) return checked(device, clean, Side.DEVICE)
+        if (device is RunResult.Failed && device.failure.kind == FailureKind.BAD_OUTPUT) return null
     }
     if (!online || !unchanged()) return null
 
@@ -192,16 +209,19 @@ internal suspend fun Core.draftRegisterDescription(id: String): DescriptionDraft
     val answer = if (cloud is RunResult.Ok) {
         parseAnswer(cloud, F4, Side.CLOUD)
     } else if (deviceReady && unchanged()) {
-        parseAnswer(onDevice(F4, payload.text + "\n" + prompt("${F4}_shape")), F4, Side.DEVICE)
+        repairDeviceAnswer(onDevice(F4, payload.text + "\n" + prompt("${F4}_shape")),
+            F4, answerSchemaFile(F4))?.value ?: JsonNull
     } else if (unchanged() && gate.state.value != com.midknightltd.hybridkit.gate.GateState.Missing) {
         return DescriptionDraft(reason = "gate.missing")
     } else JsonNull
     if (!unchanged()) return DescriptionDraft(reason = "invalid_answer")
-    val checked = checkF4(answer.plainDraft(), fields)
+    val checked = if (cloud is RunResult.Ok) checkF4(answer.plainDraft(), fields)
+        else checkDeviceDraft(answer.plainDraft(), fields)
     val text = checked.stringValue("draft")
     val donor = registerRecords().cards.mapNotNull { it.donor_text }.joinToString("\n")
     val safe = text?.takeIf {
-        removeDonorLines(it, donor) == it && !containsDraftNumber(it) && !copiedShape.containsMatchIn(it)
+        removeDonorLines(it, donor) == it && (cloud !is RunResult.Ok || !containsDraftNumber(it)) &&
+            !copiedShape.containsMatchIn(it)
     }
     telemetry.log("description_draft", mapOf("outcome" to if (safe == null) "refused" else "kept"))
     return DescriptionDraft(safe, if (safe == null) checked.stringValue("reason") ?: "invalid_answer" else null,

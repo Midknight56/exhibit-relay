@@ -147,6 +147,56 @@ fun checkF2(answer: JsonElement, transcript: String): JsonObject {
     }
 }
 
+private val accessionLabel = Regex("""(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:(?:accession[ \t]+)?no\.|accession(?:[ \t]+number)?[ \t]*:|cat\.|#)[ \t]*([A-Z]{1,8}[ \t]+[A-Z0-9]+(?:[./-][A-Z0-9]+)*|[A-Z0-9]+(?:[./-][A-Z0-9]+)*)(?![\w./-])""", RegexOption.IGNORE_CASE)
+private val receivedLabel = Regex("""(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:received|rec['\u2019]?d)[ \t:]+([^\r\n;|]+?)(?=[ \t]{2,}|[|;\r\n]|$)""", RegexOption.IGNORE_CASE)
+private val locationLabel = Regex("""(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:location|storage(?:[ \t]+location)?)[ \t]*:[ \t]*([^\r\n;|]+?)(?=[ \t]{2,}|[|;\r\n]|$)""", RegexOption.IGNORE_CASE)
+private val numericSlash = Regex("""(?:(\d{4})/(\d{1,2})/(\d{1,2})|(\d{1,2})/(\d{1,2})/\d{2,4})""")
+private fun ambiguousSlash(value: String): Boolean {
+    val match = numericSlash.matchEntire(value) ?: return false
+    val (_, monthFirst, dayFirst, reversedFirst, reversedSecond) = match.destructured
+    val first = monthFirst.ifEmpty { reversedFirst }.toInt()
+    val second = dayFirst.ifEmpty { reversedSecond }.toInt()
+    return first <= fullMonths.size && second <= fullMonths.size
+}
+
+internal data class CheckedCardRead(val fields: JsonObject, val refused: List<String>)
+
+internal fun checkDeviceCardFields(answer: JsonObject, transcript: String, leftOut: List<String>): CheckedCardRead {
+    val original = checkF2(answer, transcript)
+    val originalNumber = original.getValue("number").jsonObject
+    val codes = accessionLabel.findAll(transcript).map { it.groupValues[1] }
+        .filter { code -> code.any { it in '0'..'9' } && onlyDate(code) == null }.distinct().toList()
+    val labelledCode = codes.singleOrNull()
+    fun verbatim(value: String) = buildJsonObject {
+        put("value", value)
+        put("quote", value)
+    }
+    val number = when {
+        labelledCode != null -> verbatim(labelledCode)
+        codes.isNotEmpty() || !exactQuote(transcript.replace(datePattern, " "), originalNumber.stringValue("quote").orEmpty()) -> JsonNull
+        else -> originalNumber
+    }
+    val received = receivedLabel.findAll(transcript).map { it.groupValues[1].trim() }
+        .filter { onlyDate(it) == it && !ambiguousSlash(it) }.distinct().singleOrNull()
+    val originalDate = onlyDate(original.getValue("date_received").jsonObject.stringValue("quote").orEmpty())
+    val date = originalDate?.takeUnless(::ambiguousSlash) ?: received
+    val writtenLocation = locationLabel.findAll(transcript).map { it.groupValues[1].trim() }
+        .filter(String::isNotEmpty).distinct().singleOrNull()
+    val location = original.getValue("location_note").jsonObject
+    val checked = checkF2(JsonObject(answer + mapOf(
+        "number" to number,
+        "date_received" to (date?.let(::verbatim) ?: JsonNull),
+        "location_note" to if (writtenLocation == null || !location.stringValue("value").isNullOrEmpty()) location
+            else verbatim(writtenLocation),
+    )), transcript)
+    val refused = cardFieldNames.filter { key ->
+        val field = answer[key] as? JsonObject
+        checked.getValue(key).jsonObject.stringValue("value").isNullOrEmpty() &&
+            (key in leftOut || !field?.stringValue("value").isNullOrEmpty() || !field?.stringValue("quote").isNullOrEmpty())
+    }
+    return CheckedCardRead(checked, refused)
+}
+
 private const val WORD_START = "(?<![A-Za-z0-9_])"
 private const val WORD_END = "(?![A-Za-z0-9_])"
 private val datePattern = Regex(listOf(
@@ -224,6 +274,27 @@ fun checkF4(answer: JsonElement, fields: ApprovedFields): JsonObject {
         put("draft", draft)
         put("state", "draft")
     }
+}
+
+private val clauseSeparator = Regex(""";|[.!?](?:\s+|$)""")
+
+/** A number keeps its written unit and context. A clause can also join complete approved fields. */
+internal fun checkDeviceDraft(answer: JsonElement, fields: ApprovedFields): JsonObject {
+    val checked = checkF4(answer, fields)
+    val draft = checked.stringValue("draft") ?: return checked
+    fun asWritten(text: String) = text.replace(jsSpaces, " ").trimJs()
+    fun clauses(text: String) = asWritten(text).split(clauseSeparator).map(String::trim).filter(String::isNotEmpty)
+    val source = fields.values().map(::asWritten).filter(String::isNotEmpty)
+    val numericFields = source.filter(::containsDraftNumber)
+    val sourceClauses = source.flatMap(::clauses).toSet()
+    fun exactCopies(text: String, remaining: List<String>): Boolean = remaining.any { field ->
+        text == field || text.startsWith("$field ") &&
+            exactCopies(text.drop(field.length + 1), remaining.filterNot { it == field })
+    }
+    if (clauses(draft).any { piece ->
+            containsDraftNumber(piece) && piece !in sourceClauses && !exactCopies(piece, numericFields)
+        }) return buildJsonObject { put("reason", "new_number") }
+    return checked
 }
 
 internal fun containsDraftNumber(text: String): Boolean =

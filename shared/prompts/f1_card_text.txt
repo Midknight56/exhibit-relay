@@ -1,1 +1,1 @@
-Copy every written word on the card exactly, in reading order. Add nothing.
+Copy the visible text on the card character for character, in reading order. Preserve case, punctuation, spelling mistakes, and line breaks. Check look-alike characters against the image: keep O and 0 distinct, and keep lowercase l, uppercase I, and 1 distinct. Keep those distinctions even in codes, dates, and familiar words. Do not correct, normalize, or guess. Omit unreadable characters. Add nothing.

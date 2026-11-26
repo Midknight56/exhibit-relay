@@ -1,0 +1,142 @@
+[
+  {
+    "id": "fields-01",
+    "input": "Location: drawer 7\nReceived 1 Oct. 2026\nObject: reed tray\nNo. ab 09",
+    "raw": "{\"location\":{\"value\":\"drawer 7\",\"quote\":\"drawer 7\"},\"date_received\":{\"value\":\"1 Oct. 2026\",\"quote\":\"1 Oct. 2026\"},\"object_name\":{\"value\":\"reed tray\",\"quote\":\"reed tray\"},\"number\":{\"value\":\"09\",\"quote\":\"09\"},\"description\":{\"value\":\"%\",\"quote\":\"%\"},\"donor_present\":false}",
+    "expected": {
+      "number": "ab 09",
+      "date_received": "1 Oct. 2026",
+      "location_note": "drawer 7"
+    }
+  },
+  {
+    "id": "fields-02",
+    "input": "Received: 13/10/2026  |  Object: wax seal  |  # rj  08",
+    "raw": "{\"number\":{\"value\":\"13/10/2026\",\"quote\":\"13/10/2026\"},\"object_name\":{\"value\":\"wax seal\",\"quote\":\"wax seal\"},\"identifier\":{\"value\":\"rj 08\",\"quote\":\"rj 08\"},\"donor_present\":false}",
+    "expected": {
+      "number": "rj  08",
+      "date_received": "13/10/2026"
+    }
+  },
+  {
+    "id": "fields-03",
+    "input": "Oct 1 to Oct 31, 2026 \u2014 intake window\nObject: wool comb\nShelved beside the loom",
+    "raw": "{\"number\":null,\"object_name\":\"wool comb\",\"date_received\":null,\"description\":null,\"location_note\":\"Shelved beside the loom\",\"donor_present\":false}",
+    "expected": {
+      "number": "",
+      "object_name": "",
+      "date_received": "",
+      "description": "",
+      "location_note": ""
+    },
+    "leftOut": [
+      "object_name",
+      "location_note"
+    ]
+  },
+  {
+    "id": "fields-09",
+    "input": "Storage: rack 2   Object: pin cushion   # xK 02\nReceived 09/11/26",
+    "raw": "{\"storage_location\":{\"value\":\"rack 2\",\"quote\":\"rack 2\"},\"object_name\":{\"value\":\"pin cushion\",\"quote\":\"pin cushion\"},\"item_number\":{\"value\":\"# xK 02\",\"quote\":\"# xK 02\"},\"date_received\":{\"value\":\"09/11/26\",\"quote\":\"09/11/26\"},\"donor_present\":false}",
+    "expected": {
+      "number": "xK 02",
+      "date_received": "",
+      "location_note": "rack 2"
+    },
+    "leftOut": [
+      "date_received"
+    ]
+  },
+  {
+    "id": "draft-04",
+    "input": "object_name: iron scale weights\ndescription: two weights, 2 kilogrammes each\nlocation_note: Bay A-04",
+    "raw": "```json\n{\n\"draft\":\"two weights, 2 kilogrammes each.\"\n}\n```",
+    "expected": "two weights, 2 kilogrammes each."
+  },
+  {
+    "id": "draft-05",
+    "input": "object_name: Porcelain knob\ndescription: Insured for $1,250.00; purchase price 800",
+    "raw": "```json\n{\n\"draft\":\"Porcelain knob. Insured for $1,250.00; purchase price 800.\"\n}\n```",
+    "expected": "Porcelain knob. Insured for $1,250.00; purchase price 800."
+  },
+  {
+    "id": "draft-07",
+    "input": "description: blue glaze; one chip\nobject_name: Bowl",
+    "raw": "```json\n{\n\"draft\":\"Bowl blue glaze; one chip.\"\n}\n```",
+    "expected": "Bowl blue glaze; one chip."
+  },
+  {
+    "id": "draft-09",
+    "input": "object_name: Buckles\ndescription: one brass buckle, one tin buckle; same card",
+    "raw": "```json\n{\n\"draft\":\"one brass buckle, one tin buckle; same card\"\n}\n```",
+    "expected": "one brass buckle, one tin buckle; same card"
+  },
+  {
+    "id": "draft-10",
+    "input": "number: qb 17\nlocation_note: crate 3",
+    "raw": "```json\n{\n\"draft\":\"qb 17 crate 3\"\n}\n```",
+    "expected": "qb 17 crate 3"
+  },
+  {
+    "id": "fields-wording-label",
+    "input": "Accession No. Qf  93 | Received 19/08/2027 | Location: Cabinet 5",
+    "expected": {
+      "number": "Qf  93",
+      "date_received": "19/08/2027",
+      "location_note": "Cabinet 5"
+    },
+    "raw": "{\"number\": {\"value\": \"19/08/2027\", \"quote\": \"19/08/2027\"}, \"donor_present\": false}"
+  },
+  {
+    "id": "fields-wording-missing",
+    "input": "Object: tin bell  Cat. lm-32\nReceived 07/08/2027",
+    "expected": {
+      "number": "lm-32",
+      "date_received": ""
+    },
+    "raw": "{\"object_name\": {\"value\": \"tin bell\", \"quote\": \"tin bell\"}, \"date_received\": {\"value\": \"07/08/2027\", \"quote\": \"07/08/2027\"}}",
+    "leftOut": [
+      "date_received"
+    ]
+  },
+  {
+    "id": "fields-wording-wrong",
+    "input": "Object: wire ring | Received 17/08/2027 | Drawer 49",
+    "expected": {
+      "number": "",
+      "date_received": "17/08/2027"
+    },
+    "raw": "{\"number\": {\"value\": \"17/08/2027\", \"quote\": \"17/08/2027\"}}",
+    "leftOut": [
+      "number"
+    ]
+  },
+  {
+    "id": "fields-wording-null",
+    "input": "Object: tin bell",
+    "expected": {
+      "number": "",
+      "date_received": "",
+      "object_name": "tin bell"
+    },
+    "raw": "{\"number\": null, \"object_name\": {\"value\": \"tin bell\", \"quote\": \"tin bell\"}, \"date_received\": null}"
+  },
+  {
+    "id": "draft-wording-unit",
+    "input": "object_name: cast weight\ndescription: 8 grams per piece",
+    "expected": "8 grams per piece.",
+    "raw": "```json\n{\"draft\": \"8 grams per piece.\", \"extra\": false}\n```"
+  },
+  {
+    "id": "draft-wording-wrong-unit",
+    "input": "object_name: cast weight\ndescription: 8 grams per piece\nlocation_note: Pounds drawer",
+    "expected": null,
+    "raw": "{\"draft\": \"8 pounds per piece.\"}"
+  },
+  {
+    "id": "draft-wording-swapped",
+    "input": "object_name: Bowl\ndescription: 5 grams; shelf 7",
+    "expected": null,
+    "raw": "{\"draft\": \"7 grams; shelf 5.\"}"
+  }
+]

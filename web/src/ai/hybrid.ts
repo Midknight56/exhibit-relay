@@ -128,7 +128,13 @@ export function createHybrid(o: {
 }): Hybrid {
   const log: string[] = [];
   const config = createKitConfig({ defaults: defaults(), allowList: allow as string[], modelListKeys: ['cloud_models_light', 'cloud_models_heavy'], source: o.source, log: (l) => log.push(l) });
-  const guard = schemaGuard;
+  const guard: typeof schemaGuard = {
+    ...schemaGuard,
+    salvageDeviceAnswer(id, value, retype) {
+      const deviceId = id === 'ai/f2_fields.schema.json' ? 'ai/f2_fields_device.schema.json' : id;
+      return schemaGuard.salvageDeviceAnswer(deviceId, value, retype);
+    },
+  };
   const preview = createPreview({
     store: o.kv, ask: o.ask, account: () => o.owner().ownerKey,
     canRemember: mayRemember,

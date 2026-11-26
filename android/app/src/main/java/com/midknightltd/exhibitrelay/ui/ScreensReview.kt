@@ -119,6 +119,9 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
                     HintField(label = registerFieldTitle(name), value = value.value, placeholder = "", onValueChange = {
                         values[name] = value.copy(value = it, quote = if (value.quote.isBlank() || value.quote == value.value) it else value.quote)
                     })
+                    if (name in proposal?.refused.orEmpty() && value.value.isBlank()) {
+                        ErrorLine(registerReason("reason.value_refused"))
+                    }
                     HintField(label = S("card_review.source_words"), value = value.quote, placeholder = "", onValueChange = {
                         values[name] = value.copy(quote = it, value = if (value.value.isBlank() || value.value == value.quote) it else value.value)
                     })

@@ -1,5 +1,5 @@
 import { classifyError, plainAnswer, type CallInput, type FeatureSpec, type RunResult } from '@kit';
-import { checkF1, checkF4, type ApprovedFields, type BatchRecord } from '@shared/logic/aiChecks';
+import { checkDeviceCardFields, checkDeviceDraft, checkF1, checkF4, type ApprovedFields, type BatchRecord } from '@shared/logic/aiChecks';
 import { cloudBody } from '@shared/logic/cloudBody';
 import { removeDonorLines } from '@shared/logic/donorLines';
 import type { CardRecord } from '@shared/logic/records';
@@ -9,16 +9,16 @@ import descriptionPrompt from '@shared/prompts/f4_description.txt?raw';
 import pairsPrompt from '@shared/prompts/f5_pairs.txt?raw';
 import { app, askUp, cloudOpen } from '../app/core';
 import { blobBase64 } from '../data/photos';
-import { reviewFields } from '../logic/desk';
+import { fieldMap, reviewFields } from '../logic/desk';
 
 export type { FeatureSpec };
 const intakeFeatures = [
   { id: 'f1_card_text', mode: 'ONLY_ON_DEVICE', deviceOnly: true, expectedInputs: ['text', 'image'], payloadKind: 'photo',
     modelListKey: 'cloud_models_light', output: 'json', schemaId: 'ai/f1_card_text.schema.json', prompt: picturePrompt },
   { id: 'f2_fields', mode: 'PREFER_ON_DEVICE', modelListKey: 'cloud_models_light', output: 'json',
-    schemaId: 'ai/f2_fields.schema.json', prompt: fieldsPrompt },
+    schemaId: 'ai/f2_fields.schema.json', deviceSalvage: true, prompt: fieldsPrompt },
   { id: 'f4_description', mode: 'PREFER_IN_CLOUD', modelListKey: 'cloud_models_heavy', output: 'json',
-    schemaId: 'ai/f4_description.schema.json', prompt: descriptionPrompt },
+    schemaId: 'ai/f4_description.schema.json', deviceSalvage: true, prompt: descriptionPrompt },
   { id: 'f5_pairs', mode: 'ONLY_IN_CLOUD', modelListKey: 'cloud_models_heavy', output: 'json',
     schemaId: 'ai/f5_pairs.schema.json', prompt: pairsPrompt },
 ] as const satisfies readonly (FeatureSpec & { prompt: string })[];
@@ -59,30 +59,30 @@ export async function proposeCardFields(card: CardRecord, signal?: AbortSignal) 
   const transcript = removeDonorLines(card.transcript, donor_text);
   if (!transcript.trim()) return null;
   const input = fieldsInput(transcript);
-  const checked = (answer: RunResult) => ({
-    ...reviewFields(answer.value, transcript),
+  const origin = (answer: RunResult) => ({
     side: answer.sourceReported ? answer.source : null,
     model: answer.sourceReported ? answer.modelName : null,
   });
-  try {
-    const answer = await router.run('f2_fields', input, { mode: 'ONLY_ON_DEVICE', signal });
-    return owner === app.store && !signal?.aborted ? checked(answer) : null;
-  } catch (error) {
-    const reason = classifyError(error).kind;
-    if (reason === 'bad_output' || owner !== app.store || signal?.aborted || !app.signal.online() || !config.cloudEnabled()) {
-      return null;
-    }
+  const answer = await router.runChecked('f2_fields', input, { opts: { mode: 'ONLY_ON_DEVICE', signal } });
+  if (owner !== app.store || signal?.aborted) return null;
+  if (answer.ok) {
+    const { checked, refused } = checkDeviceCardFields(answer.value, transcript,
+      (answer.leftOut ?? []).map(entry => entry.path.split('/')[1] ?? ''));
+    const fields = fieldMap(name => checked[name]);
+    if (!refused.length && !Object.values(fields).some(field => field.value)) return null;
+    return { fields, refused, donorPresent: checked.donor_present, ...origin(answer) };
   }
+  if (!answer.failure || answer.failure === 'bad_output' || !app.signal.online() || !config.cloudEnabled()) return null;
   try {
     await preview.assertClean?.(input.prompt);
     const desc = router.describe('f2_fields', input, { mode: 'ONLY_IN_CLOUD' });
     if (await askUp({ ...desc, canRemember: false }) !== 'send' || owner !== app.store ||
         signal?.aborted || !app.signal.online() || !cloudOpen()) return null;
     const body = cloudBody('F2', { transcript: card.transcript, donor_text, consent: true });
-    const answer = await router.run('f2_fields', fieldsInput(body.transcript), {
+    const cloud = await router.run('f2_fields', fieldsInput(body.transcript), {
       mode: 'ONLY_IN_CLOUD', consentGiven: true, signal,
     });
-    return owner === app.store && !signal?.aborted ? checked(answer) : null;
+    return owner === app.store && !signal?.aborted ? { ...reviewFields(cloud.value, transcript), ...origin(cloud) } : null;
   } catch {
     return null;
   }
@@ -95,8 +95,8 @@ function plainDraft(value: unknown) {
 }
 
 /** The checked draft with the side that answered, for its label ("unknown" when the SDK does not say). */
-function checkedDraft(answer: RunResult, fields: ApprovedFields) {
-  const checked = checkF4(plainDraft(answer.value), fields);
+function checkedDraft(answer: RunResult, fields: ApprovedFields, device = false) {
+  const checked = (device ? checkDeviceDraft : checkF4)(plainDraft(answer.value), fields);
   return 'draft' in checked ? { ...checked, side: answer.sourceReported ? answer.source : 'unknown' as const } : checked;
 }
 
@@ -123,8 +123,8 @@ export async function draftDescription(approved: ApprovedFields, signal?: AbortS
     return { model: gate.kind } as const;
   }
   try {
-    const answer = await router.run('f4_description', input, { mode: 'ONLY_ON_DEVICE', signal });
-    return owner === app.store ? checkedDraft(answer, fields) : null;
+    const answer = await router.runChecked('f4_description', input, { opts: { mode: 'ONLY_ON_DEVICE', signal } });
+    return answer.ok && owner === app.store && !signal?.aborted ? checkedDraft(answer, fields, true) : null;
   } catch {
     return null;
   }

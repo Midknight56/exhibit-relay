@@ -45,7 +45,9 @@ class DeviceJsonTest {
     }
 
     @Test fun aPhoneFieldWithoutItsRequiredQuoteIsRefused() = runTest {
-        assertNull(proposeFields("""{"object_name":{"value":"Blue bowl"}}"""))
+        val proposal = assertNotNull(proposeFields("""{"object_name":{"value":"Blue bowl"}}"""))
+        assertEquals("", proposal.fields.object_name.value)
+        assertEquals(listOf("object_name"), proposal.refused)
     }
 
     @Test fun aWrappedPairWithoutItsRequiredReasonIsRefused() = runTest {
