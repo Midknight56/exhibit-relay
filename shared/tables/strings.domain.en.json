@@ -181,8 +181,5 @@
   "up.feature_f1_card_text": "Read a card picture",
   "up.feature_f2_fields": "Find fields in card text",
   "up.feature_f4_description": "Draft an object description",
-  "up.feature_f5_pairs": "Find possible matches",
-
-  "wait.sign_in": "Still waiting for sign in.",
-  "wait.cloud_pending": "Waiting for the cloud."
+  "up.feature_f5_pairs": "Find possible matches"
 }
