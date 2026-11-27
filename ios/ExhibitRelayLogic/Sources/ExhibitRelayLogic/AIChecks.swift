@@ -88,12 +88,40 @@ public struct AIChecks: Sendable {
   }
 
   public func checkF2(_ answer: LogicJSON, transcript: String) -> LogicJSON {
+    checkCardFields(answer, transcript: transcript, numberSource: accessionEvidence(transcript))
+  }
+
+  public func checkDeviceF2(_ answer: LogicJSON, transcript: String) -> LogicJSON {
+    let numberSource = accessionEvidence(transcript)
+    let original = checkCardFields(answer, transcript: transcript, numberSource: transcript)["number"]
+    let submitted = answer["number"]
+    let wasProposed = submitted?["value"]?.text?.isEmpty == false || submitted?["quote"]?.text?.isEmpty == false
+    let canRecover = original?["value"]?.text?.isEmpty == false || !wasProposed
+    let codes = labelledAccessions(in: numberSource)
+    let number: LogicJSON?
+    if codes.count == 1, canRecover, let code = codes.first {
+      number = original?["value"]?.text?.utf16.elementsEqual(code.utf16) == true
+        ? original : .object(["value": .string(code), "quote": .string(code)])
+    } else if codes.isEmpty, let quote = original?["quote"]?.text,
+              exactQuote(datePattern.replacingMatches(in: transcript, with: " "), quote: quote) {
+      number = original
+    } else {
+      number = nil
+    }
+    var supplied = answer.object ?? [:]
+    supplied["number"] = number
+    return checkCardFields(.object(supplied), transcript: transcript, numberSource: numberSource)
+  }
+
+  private func checkCardFields(_ answer: LogicJSON, transcript: String, numberSource: String) -> LogicJSON {
     let blank: LogicJSON = .object(["value": .string(""), "quote": .string("")])
     var checked: [String: LogicJSON] = [:]
     for name in Self.fieldNames {
+      let isNumber = name == "number"
       guard let field = answer[name], schemas.isValid(field, schema: fieldsSchema, definition: "field"),
             let value = field["value"]?.text, !LogicText.isBlank(value),
-            let quote = field["quote"]?.text, exactQuote(transcript, quote: quote) else {
+            let quote = field["quote"]?.text,
+            exactQuote(isNumber ? numberSource : transcript, quote: quote, wholeCode: isNumber) else {
         checked[name] = blank
         continue
       }
@@ -126,6 +154,9 @@ public struct AIChecks: Sendable {
           let draft = answer["draft"]?.text, !LogicText.isBlank(draft) else { return refusal("invalid_answer") }
 
     let input = fields.all
+    if input.allSatisfy(LogicText.isBlank) || fieldNamesOnly.hasMatch(in: wordPattern.matchedText(in: draft).joined(separator: " ")) {
+      return refusal("invalid_answer")
+    }
     let dateSources = input.map(factKey)
     let dates = facts([draft], patterns: [datePattern])
     if dates.contains(where: { date in !dateSources.contains { exactQuote($0, quote: String(decoding: date, as: UTF16.self)) } }) {
@@ -166,14 +197,57 @@ private let wordEdge = #"[\p{L}\p{M}\p{N}]"#
 private let wordStart = try! NSRegularExpression(pattern: "\\A" + wordEdge)
 private let wordEnd = try! NSRegularExpression(pattern: wordEdge + "\\z")
 private let wordPattern = try! NSRegularExpression(pattern: #"[\p{L}\p{N}][\p{L}\p{M}\p{N}]*"#)
+private let fieldNamesOnly = try! NSRegularExpression(
+  pattern: #"\A(?:(?:number|object name|date received|description|location note)(?: |\z))+\z"#,
+  options: .caseInsensitive
+)
 private let uppercase = try! NSRegularExpression(pattern: #"\A[\p{Lu}\p{Lt}]"#)
 
-private func exactQuote(_ source: String, quote: String) -> Bool {
+private func exactQuote(_ source: String, quote: String, wholeCode: Bool = false) -> Bool {
   guard !LogicText.isBlank(quote) else { return false }
-  let left = wordStart.hasMatch(in: quote) ? "(?<!\(wordEdge))" : ""
-  let right = wordEnd.hasMatch(in: quote) ? "(?!\(wordEdge))" : ""
+  let leftEdge = wholeCode ? "(?<!\(wordEdge))(?<!\(wordEdge)\\|)" : "(?<!\(wordEdge))"
+  let rightEdge = wholeCode ? "\(wordEdge)|\\|\(wordEdge)" : wordEdge
+  let left = wordStart.hasMatch(in: quote) ? leftEdge : ""
+  let right = wordEnd.hasMatch(in: quote) ? "(?!\(rightEdge))" : ""
   let pattern = left + NSRegularExpression.escapedPattern(for: quote) + right
   return (try? NSRegularExpression(pattern: pattern).hasMatch(in: source)) == true
+}
+
+private let nonAccession = try! NSRegularExpression(
+  pattern: #"(?<!\#(asciiWord))(?:packing[ \t]+slip|not[ \t]+(?:accessioned|(?:an?[ \t]+|the[ \t]+)?accession(?:[ \t]+(?:number|no\.?))?)|crossed[ \t]+out)(?!\#(asciiWord))|(?:\A|[ \t]{2,}|[\u2022|])[ \t]*(?:received|recieved|rec['\u2019]?d|recv\.?|receipt(?:[ \t]+date)?)(?=[ \t:]|\z)"#,
+  options: .caseInsensitive
+)
+private let accessionDivider = try! NSRegularExpression(pattern: #"[;\r\n\u0085\u2028\u2029]|[ \t]+\|[ \t]+"#)
+private let accessionLabel = try! NSRegularExpression(
+  pattern: #"(?:\A|[|;\r\n]|[ \t]{2,})[ \t]*(?:(?:accession[ \t]+)?no\.|accession(?:[ \t]+number)?[ \t]*:|cat\.|#)[ \t]*((?:[A-Z]{1,8}[ \t]+)?[A-Z0-9]+(?:[./|-][A-Z0-9]+)*)(?![\p{L}\p{M}\p{N}_./-]|\|\#(wordEdge))"#,
+  options: .caseInsensitive
+)
+
+private func accessionEvidence(_ transcript: String) -> String {
+  let source = transcript as NSString
+  let range = NSRange(location: 0, length: source.length)
+  let dividers = accessionDivider.matches(in: transcript, range: range).map(\.range)
+  var start = 0
+  var evidence = ""
+  for divider in dividers + [NSRange(location: source.length, length: 0)] {
+    let part = source.substring(with: NSRange(location: start, length: divider.location - start))
+    evidence += nonAccession.hasMatch(in: part) ? "\n" : part
+    evidence += source.substring(with: divider)
+    start = NSMaxRange(divider)
+  }
+  return evidence
+}
+
+private func labelledAccessions(in evidence: String) -> [String] {
+  let source = evidence as NSString
+  let range = NSRange(location: 0, length: source.length)
+  var seen: Set<[UInt16]> = []
+  return accessionLabel.matches(in: evidence, range: range).compactMap { match in
+    let code = source.substring(with: match.range(at: 1))
+    guard code.utf8.contains(where: { (48...57).contains($0) }), onlyDate(code) == nil,
+          seen.insert(Array(code.utf16)).inserted else { return nil }
+    return code
+  }
 }
 
 private func sentences(in text: String) -> [String] {

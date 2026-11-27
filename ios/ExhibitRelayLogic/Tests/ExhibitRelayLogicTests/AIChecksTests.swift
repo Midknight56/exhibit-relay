@@ -48,6 +48,46 @@ private let records = [
   #expect(try ai.checkF2(emptyFields.changed(["number": wrongNumber]), transcript: transcript) == emptyFields)
 }
 
+@Test func refusesPackingSlipAndNonAccessionNumbers() throws {
+  let ai = try Fixtures.ai()
+  // new-fields-04
+  let answer = try LogicJSON(json: #"{"number":{"value":"88/4","quote":"88/4"},"object_name":{"value":"pommel","quote":"pommel"},"condition":{"value":"three pits, not a split","quote":"three pits, not a split"},"donor_present":false}"#)
+  let transcript = "Not accessioned; packing slip 88/4\nWhat: pommel\nCondition = three pits, not a split"
+  let checked = ai.checkF2(answer, transcript: transcript)
+  #expect(checked["number"] == blank)
+  #expect(checked["object_name"] == answer["object_name"])
+  #expect(ai.checkF2(answer, transcript: "Not accessioned 88/4")["number"] == blank)
+  #expect(ai.checkF2(answer, transcript: "Accession: 88/4 / crossed out")["number"] == blank)
+}
+
+@Test func refusesEmptyDraftSourcesAndFieldNames() throws {
+  let ai = try Fixtures.ai()
+  // new-draft-10, with the JSON fence removed.
+  let answer = try LogicJSON(json: #"{"draft":"object_name description"}"#)
+  let empty = ApprovedFields(number: "", objectName: "", dateReceived: "", description: "", locationNote: "")
+  let refused: LogicJSON = .object(["reason": .string("invalid_answer")])
+  #expect(ai.checkF4(answer, fields: empty) == refused)
+  #expect(ai.checkF4(answer, fields: draftFields) == refused)
+  #expect(ai.checkF4(.object(["draft": .string("Glazed rim.")]), fields: empty) == refused)
+}
+
+@Test func refusesCutCodesAndReceiptDateFragments() throws {
+  let ai = try Fixtures.ai()
+  // new-fields-10
+  let answer = try LogicJSON(json: #"{"number":{"value":"12 .. ?","quote":"12 .. ?"},"object_name":{"value":"","quote":"\"\""},"date_received":{"value":"","quote":"\"\""},"description":{"value":"","quote":"\"\""},"location_note":{"value":"","quote":"\"\""},"donor_present":false}"#)
+  let transcript = "Acc.: B? / crossed out\nReceived: 12 .. ?\n??? ///"
+  #expect(ai.checkF2(answer, transcript: transcript)["number"] == blank)
+
+  // The accession recorded in new-fields-06, with each side cut in turn.
+  let codeSource = "Accession: Rn/1|I\nName: [smudged]\nArrivd: 31-03-2024"
+  for code in ["Rn/1", "I"] {
+    let cut: LogicJSON = .object(["value": .string(code), "quote": .string(code)])
+    #expect(ai.checkF2(.object(["number": cut]), transcript: codeSource)["number"] == blank)
+  }
+  let full: LogicJSON = .object(["value": .string("Rn/1|I"), "quote": .string("Rn/1|I")])
+  #expect(ai.checkF2(.object(["number": full]), transcript: "Packing slip 88/4; \(codeSource)")["number"] == full)
+}
+
 @Test func checksTwelveAcceptedAndTwelveRefusedDrafts() throws {
   let ai = try Fixtures.ai()
   let cases = try Fixtures.cases("ai/f4_drafts")

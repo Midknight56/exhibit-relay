@@ -72,10 +72,14 @@ nonisolated struct RegisterAI: Sendable {
   }
 
   func fieldProposal(_ raw: LogicJSON, transcript: String, side: Side, model: String?) -> FieldProposal? {
-    guard schema(.fields, accepts: raw),
-          let fields = try? checks.checkF2(raw, transcript: transcript).decode(CardFields.self) else { return nil }
-    let refused = RegisterField.allCases.filter {
-      raw[$0.rawValue]?["value"]?.text?.isEmpty == false && fields[keyPath: $0.path].value.isEmpty
+    guard schema(.fields, accepts: raw) else { return nil }
+    let checked = side == .device ? checks.checkDeviceF2(raw, transcript: transcript) : checks.checkF2(raw, transcript: transcript)
+    guard let fields = try? checked.decode(CardFields.self) else { return nil }
+    let refused = RegisterField.allCases.filter { field in
+      let supplied = raw[field.rawValue]
+      let proposed = supplied?["value"]?.text?.isEmpty == false ||
+        (side == .device && supplied?["quote"]?.text?.isEmpty == false)
+      return proposed && fields[keyPath: field.path].value.isEmpty
     }
     return FieldProposal(fields: fields, refused: Set(refused), donorPresent: raw["donor_present"] == .bool(true),
                          side: side, model: model, transcript: transcript)
