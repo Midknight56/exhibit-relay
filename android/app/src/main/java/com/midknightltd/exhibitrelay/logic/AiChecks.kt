@@ -263,6 +263,7 @@ private val writtenNumberPattern = Regex(
 )
 private val wordPattern = Regex("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*")
 private val fieldNamesOnly = Regex("""(?:(?:number|object name|date received|description|location note)(?: |$))+""", RegexOption.IGNORE_CASE)
+private val draftSentenceBreak = Regex("(?<=[.!?])(?=[$JS_SPACE])")
 private val capital = Regex("^[\\p{Lu}\\p{Lt}]")
 
 private fun factKey(value: String): String = value.lowercase().replace(jsSpaces, " ")
@@ -293,13 +294,20 @@ private fun hasNewName(draft: String, inputWords: Set<String>): Boolean {
 
 fun checkF4(answer: JsonElement, fields: ApprovedFields): JsonObject {
     fun refuse(reason: String) = buildJsonObject { put("reason", reason) }
+    fun words(text: String) = wordPattern.findAll(text).joinToString(" ") { it.value }
 
     if (!aiGuard().check(DRAFT_SCHEMA, answer).ok) return refuse("invalid_answer")
-    val draft = answer.jsonObject.stringValue("draft").orEmpty()
-    if (draft.trimJs().isEmpty()) return refuse("invalid_answer")
+    val original = answer.jsonObject.stringValue("draft").orEmpty()
+    if (original.trimJs().isEmpty()) return refuse("invalid_answer")
+    val pieces = original.split(draftSentenceBreak)
+    val kept = pieces.filterNot { fieldNamesOnly.matches(words(it)) }
+    val removedFieldName = kept.size != pieces.size
+    val draft = if (removedFieldName) kept.joinToString("").trimJs() else original
+    val draftWords = words(draft)
     val input = fields.values()
-    val draftWords = wordPattern.findAll(draft).joinToString(" ") { it.value }
-    if (input.all { it.trimJs().isEmpty() } || fieldNamesOnly.matches(draftWords)) return refuse("invalid_answer")
+    if ((removedFieldName && draftWords.isEmpty()) || fieldNamesOnly.matches(draftWords) ||
+        input.all { it.trimJs().isEmpty() }
+    ) return refuse("invalid_answer")
     val dateSources = input.map(::factKey)
     if (facts(listOf(draft), datePattern).any { date -> dateSources.none { exactQuote(it, date) } }) {
         return refuse("new_date")

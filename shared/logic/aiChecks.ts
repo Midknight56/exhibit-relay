@@ -222,9 +222,13 @@ function facts(values: readonly string[], ...patterns: RegExp[]): Set<string> {
 
 export function checkF4(answer: unknown, fields: ApprovedFields): DraftCheck {
   if (!validDraft(answer) || !answer.draft.trim()) return { reason: 'invalid_answer' };
-  const { draft } = answer;
+  const pieces = answer.draft.split(/(?<=[.!?])(?=\s)/u);
+  const kept = pieces.filter(piece => !fieldNamesOnly.test((piece.match(wordPattern) ?? []).join(' ')));
+  const removedFieldName = kept.length !== pieces.length;
+  const draft = removedFieldName ? kept.join('').trim() : answer.draft;
+  const draftWords = (draft.match(wordPattern) ?? []).join(' ');
   const input = fieldNames.map(name => fields[name]);
-  if (input.every(value => !value.trim()) || fieldNamesOnly.test((draft.match(wordPattern) ?? []).join(' '))) {
+  if ((removedFieldName && !draftWords) || fieldNamesOnly.test(draftWords) || input.every(value => !value.trim())) {
     return { reason: 'invalid_answer' };
   }
   const dateSources = input.map(factKey);

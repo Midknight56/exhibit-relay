@@ -73,6 +73,13 @@ describe('F2 card fields', () => {
 describe('F4 catalogue draft', () => {
   it('refuses a draft made of field names even when the source has facts', () => {
     expect(checkF4({ draft: 'Object name, description.' }, fields)).toEqual({ reason: 'invalid_answer' });
+    expect(checkF4({ draft: 'Number. object_name. Date received? description! Location note.' }, fields))
+      .toEqual({ reason: 'invalid_answer' });
+  });
+
+  it('drops field name sentences before, between and after approved facts', () => {
+    const draft = 'Number. Rim dish. object_name. Date received? Glazed rim. description! Location note.';
+    expect(checkF4({ draft }, fields)).toEqual({ draft: 'Rim dish. Glazed rim.', state: 'draft' });
   });
 
   it('refuses prose from an empty source', () => {
