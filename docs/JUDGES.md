@@ -75,4 +75,4 @@ On Android, follow the web steps with these changes. You can edit **Words on the
 12. Download the old register file linked in web step 12. Press **Home**, **Register**, then **Import**. Press **Choose CSV file** and select the downloaded file. Press **Preview**. Check for **Rows ready to import: 2** and **Rows to fix: 3**. Press **Import**.
 13. Press **Back** to return to **Register**. Check that it lists four records. Press **Export CSV** and choose where to share or save the file. The file gives each record's number, name, description and place name. It holds no donor line.
 
-- iPhone. Use the web steps above in Safari. Type the fields if the browser has no built in model.
+- iPhone. Use the web steps above in Safari. If the browser has no built in model, type the fields: for the first compass enter `2026.14.3`, `Brass ship compass` and `20 November 2026` in **Date received**, so **Unknowns** shows 1 at step 11.
