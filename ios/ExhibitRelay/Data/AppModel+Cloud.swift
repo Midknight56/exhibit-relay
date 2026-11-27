@@ -12,13 +12,22 @@ extension AppModel {
   var cloudHelpPassesGlobal: Bool { cloudBlock(text: "") == nil }
 
   func cloudBlock(text: String, personalFields: [String] = []) -> String? {
-    if !consent.cloudHelpOn { return S.t("err.cloud_help_off") }
-    if consent.adult != "yes" { return S.t("more.cloud_reason_age") }
-    guard let country = consent.currentCountry else { return S.t("up.pick_country") }
-    if !remoteFresh { return S.t("more.cloud_reason_fetch") }
-    if !remoteCloudEnabled || !cloudCountries.contains(country) { return S.t("more.cloud_reason_country") }
-    if personalScan.hit(text, values: personalFields + personalValues() + storedPersonalValues()) { return S.t("up.personal") }
+    if !consent.cloudHelpOn { return S.t("up.blocked.off") }
+    if consent.adult != "yes" { return blockedCloudReason(S.t("more.cloud_reason_age")) }
+    guard let country = consent.currentCountry else { return blockedCloudReason(S.t("up.pick_country")) }
+    if !cloudCountries.contains(country) { return blockedCloudReason(S.t("more.cloud_reason_country")) }
+    if !remoteFresh { return blockedCloudReason(S.t("more.cloud_reason_fetch")) }
+    if !remoteCloudEnabled { return blockedCloudReason(S.t("more.cloud_reason_off")) }
+    if hasPersonalCloudText(text, personalFields: personalFields) { return S.t("up.personal") }
     return nil
+  }
+
+  private func blockedCloudReason(_ reason: String) -> String {
+    S.t("up.blocked.reason", ["why": reason])
+  }
+
+  func hasPersonalCloudText(_ text: String, personalFields: [String]) -> Bool {
+    personalScan.hit(text, values: personalFields + personalValues() + storedPersonalValues())
   }
 
   /// The saved values the send check holds, read again at every check: device only fields at any depth in the app
@@ -77,6 +86,50 @@ extension AppModel {
     /// Pictures that go up with the text. The send sheet shows each one, and Send waits for the image tick.
     var files: [FilePart] = []
     var allowOffline = false
+    var fieldRead: FieldReadSource?
+  }
+
+  struct FieldReadSource {
+    let cardId: String
+    let transcriptHash: String
+    let donorHash: String?
+    let workspaceCreatedAt: String
+    let owner: String?
+  }
+
+  enum SendResolution: Equatable {
+    case ignored, dismissed, stale, saveFailed, approved
+  }
+
+  func sendSheetStep(_ request: SendRequest) -> WhatGoesUp.SheetStep {
+    guard request.fieldRead != nil else { return .preview }
+    if !consent.cloudHelpOn { return .cloudHelpOff(S.t("up.blocked.off")) }
+    if consent.adult == "unknown" || (consent.adult == "yes" && consent.currentCountry == nil) { return .eligibility }
+    if let reason = sendBlock(request) { return .blocked(reason) }
+    return .preview
+  }
+
+  func sendBlock(_ request: SendRequest) -> String? {
+    guard online || request.allowOffline else { return S.t("chip.offline") }
+    return registerSendBlock(request.feature, text: request.text)
+  }
+
+  func resolveSend(_ action: WhatGoesUp.SheetAction, request: SendRequest, pending: inout SendRequest?) -> SendResolution {
+    guard pending?.id == request.id else { return .ignored }
+    switch action {
+    case .notNow, .close:
+      pending = nil
+      return .dismissed
+    case .send:
+      if request.fieldRead != nil, !isCurrentFieldSend(request) {
+        pending = nil
+        return .stale
+      }
+      guard sendBlock(request) == nil else { return .ignored }
+      guard recordSend(request) else { return .saveFailed }
+      pending = nil
+      return .approved
+    }
   }
 
   func recordSend(_ request: SendRequest) -> Bool {

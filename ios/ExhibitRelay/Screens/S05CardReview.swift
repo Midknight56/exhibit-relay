@@ -45,10 +45,9 @@ struct CardReviewScreen: View {
     }
     #endif
     .sheet(item: $send) { request in
-      SendSheet(request: request, onSend: {
-        send = nil
-        if let cardId { Task { await propose(cardId, approved: request) } }
-      }, onNotNow: { send = nil })
+      SendSheet(request: request, pending: $send, onSend: {
+        if let id = request.fieldRead?.cardId { Task { await propose(id, approved: request) } }
+      }, onNotNow: {}, onStale: { issue = "reason.fields_refused" })
     }
   }
 
@@ -76,7 +75,7 @@ struct CardReviewScreen: View {
           }
           if card.state != .approved {
             RegisterButton("up.feature_f2_fields", icon: T.icon.search) { Task { await propose(card.id) } }
-              .disabled(working)
+              .disabled(working || send != nil)
             if working { ProgressView(credentialWait ?? S.t("capture.reading")) }
             if proposal != nil {
               Text(S.t("card_review.proposal")).font(T.bodyBold).accessibilityIdentifier("card_review.proposal")
@@ -245,6 +244,7 @@ struct CardReviewScreen: View {
   }
 
   private func propose(_ id: String, approved: AppModel.SendRequest? = nil) async {
+    guard !working, send == nil else { return }
     working = true
     defer { working = false }
     issue = nil

@@ -164,11 +164,26 @@ struct MoreScreen: View {
 struct EligibilitySheet: View {
   @Environment(AppModel.self) private var app
   var done: () -> Void
+
+  var body: some View {
+    ScreenFrame(title: S.t("more.cloud"), close: done, closeLabel: S.t("common.cancel")) {
+      CloudEligibilityFields { adult, country in
+        app.answerEligibility(adult: adult, country: country)
+        if adult, app.cloudCountries.contains(country) { app.setCloudHelp(true) }
+        done()
+      }
+    }
+  }
+}
+
+struct CloudEligibilityFields: View {
+  @Environment(AppModel.self) private var app
+  let onContinue: (Bool, String) -> Void
   @State private var adult: Bool?
   @State private var country: String?
 
   var body: some View {
-    ScreenFrame(title: S.t("more.cloud"), close: done, closeLabel: S.t("common.cancel")) {
+    VStack(alignment: .leading, spacing: T.gap) {
       Text(S.t("up.questions")).font(T.body).foregroundStyle(T.p.text)
       ChoiceRow(label: S.t("up.adult"), options: [(true, S.t("common.yes")), (false, S.t("common.no"))], selection: $adult).pointTarget("elig.adult")
       CountryMenu(country: $country).pointTarget("elig.country")
@@ -176,9 +191,7 @@ struct EligibilitySheet: View {
       if let c = country, !app.cloudCountries.contains(c) { ErrorLine(text: S.t("more.cloud_reason_country")) }
       MainButton(title: S.t("up.continue"), id: "elig.continue", why: adult == nil ? S.t("up.adult") : (country == nil ? S.t("up.pick_country") : nil),
                  fix: .point(adult == nil ? "elig.adult" : "elig.country")) {
-        app.answerEligibility(adult: adult == true, country: country)
-        if adult == true, let c = country, app.cloudCountries.contains(c) { app.setCloudHelp(true) }
-        done()
+        if let adult, let country { onContinue(adult, country) }
       }
     }
     .onAppear { country = app.consent.currentCountry; adult = app.consent.adult == "yes" ? true : (app.consent.adult == "no" ? false : nil) }

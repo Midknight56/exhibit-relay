@@ -113,11 +113,17 @@ extension AppModel {
                        deviceAfterCloud: false)
   }
 
-  private func send(_ feature: RegisterFeature, text: String, offline: Bool = false) -> SendRequest? {
+  private func send(_ feature: RegisterFeature, text: String, offline: Bool = false,
+                    fieldRead: FieldReadSource? = nil) -> SendRequest? {
     let key = feature == .fields ? ModelLists.lightKey : ModelLists.heavyKey
-    guard (online || offline), config.modelList(key).first != nil,
-          registerSendBlock(feature.rawValue, text: text) == nil else { return nil }
-    return SendRequest(feature: feature.rawValue, title: S.t(feature.label), modelName: "", text: text, allowOffline: offline)
+    guard (online || offline), !config.modelList(key).isEmpty else { return nil }
+    if fieldRead == nil {
+      guard registerSendBlock(feature.rawValue, text: text) == nil else { return nil }
+    } else {
+      guard !hasPersonalCloudText(text, personalFields: markedDonorLines) else { return nil }
+    }
+    return SendRequest(feature: feature.rawValue, title: S.t(feature.label), modelName: "", text: text,
+                       allowOffline: offline, fieldRead: fieldRead)
   }
 
   func registerSendBlock(_ feature: String, text: String) -> String? {
@@ -158,12 +164,29 @@ extension AppModel {
   }
 
   func fieldSend(_ id: String) -> SendRequest? {
-    guard let card = card(id), card.state != .approved,
-          let body = try? registerAI.checks.cloudBody(.f2, input: .object([
-            "transcript": .string(card.transcript), "donor_text": card.donorText.map(LogicJSON.string) ?? .null,
-            "consent": .bool(true),
-          ])), let clean = body["transcript"]?.text, !clean.isEmpty else { return nil }
-    return send(.fields, text: clean)
+    guard canEditRegister, let workspace, let card = card(id), card.state != .approved,
+          let clean = fieldCloudText(card), !clean.isEmpty else { return nil }
+    let source = FieldReadSource(cardId: id, transcriptHash: Self.sha(card.transcript), donorHash: card.donorText.map(Self.sha),
+                                 workspaceCreatedAt: workspace.createdAt, owner: defaults.string(forKey: Self.ownerKey))
+    return send(.fields, text: clean, fieldRead: source)
+  }
+
+  private func fieldCloudText(_ card: CardRecord) -> String? {
+    let body = try? registerAI.checks.cloudBody(.f2, input: .object([
+      "transcript": .string(card.transcript), "donor_text": card.donorText.map(LogicJSON.string) ?? .null,
+      "consent": .bool(true),
+    ]))
+    return body?["transcript"]?.text
+  }
+
+  func isCurrentFieldSend(_ request: SendRequest) -> Bool {
+    guard canEditRegister, request.feature == RegisterFeature.fields.rawValue, let source = request.fieldRead,
+          source.workspaceCreatedAt == workspace?.createdAt, let card = card(source.cardId), card.state != .approved,
+          Self.sha(card.transcript) == source.transcriptHash, card.donorText.map(Self.sha) == source.donorHash else { return false }
+    // The first account sign-in keeps the local workspace. Switching an existing owner invalidates its preview.
+    guard source.owner == nil || source.owner == defaults.string(forKey: Self.ownerKey),
+          let clean = fieldCloudText(card) else { return false }
+    return request.text.utf8.elementsEqual(clean.utf8)
   }
 
   func proposeCardFields(_ id: String, approved request: SendRequest? = nil) async -> FieldProposal? {
@@ -174,7 +197,8 @@ extension AppModel {
     guard !clean.isEmpty else { return nil }
     let prompt = clean
     if let request {
-      guard fieldSend(id)?.text == request.text, request.feature == feature.rawValue,
+      guard request.fieldRead?.cardId == id, isCurrentFieldSend(request), sendBlock(request) == nil,
+            !config.modelList(ModelLists.lightKey).isEmpty,
             confirm(request.feature, text: prompt) else { return nil }
     }
 
@@ -211,6 +235,7 @@ extension AppModel {
       return .pass
     }
     guard canEditRegister, self.card(id) == card else { return nil }
+    if let request, !isCurrentFieldSend(request) { return nil }
     log("card_read", ["side": .word(side.rawValue), "outcome": .word(result.json == nil ? "refused" : "read")])
     if let json = result.json {
       return rules.fieldProposal(json, transcript: clean, side: side, model: result.model)

@@ -9,6 +9,11 @@
       "path": "ios/Kit/Sources/HybridKitFirebase/FirebaseBackend.swift",
       "sha256": "f4af8763c4bd871035b83361e30f8d6f891c10f507dcfb2d1b62ed80da374433",
       "why": "Greedy sampling for device reads (hybrid-kit e8843e6), carried onto this app's older kit copy so the same text gives the same answer every time."
+    },
+    {
+      "path": "ios/Kit/Sources/HybridKit/WhatGoesUp.swift",
+      "sha256": "c5c66ea6613cd4a81b267ca2431228572ce6bb9e0898d597e30415053d0d11c3",
+      "why": "Keep the first card read pending through Cloud help and eligibility, with explicit Send, Not now, and Close actions."
     }
   ]
 }

@@ -30,10 +30,9 @@ struct ObjectScreen: View {
       }
     }
     .sheet(item: $send) { request in
-      SendSheet(request: request, onSend: {
-        send = nil
+      SendSheet(request: request, pending: $send, onSend: {
         Task { await draft(approved: request) }
-      }, onNotNow: { send = nil; Task { await draft() } })
+      }, onNotNow: { Task { await draft() } })
     }
   }
 

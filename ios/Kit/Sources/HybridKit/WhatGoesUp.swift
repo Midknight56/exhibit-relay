@@ -83,6 +83,19 @@ public actor WhatGoesUp {
     case keepPrivate = "private"
   }
 
+  public enum SheetStep: Equatable, Sendable {
+    case cloudHelpOff(String)
+    case eligibility
+    case blocked(String)
+    case preview
+  }
+
+  public enum SheetAction: Sendable {
+    case send
+    case notNow
+    case close
+  }
+
   private let store: any KeyValueStore
   private var denyList: DenyList
   private(set) public var log: [CloudPayload] = []

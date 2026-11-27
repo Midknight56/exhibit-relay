@@ -5,8 +5,10 @@ import UIKit
 struct SendSheet: View {
   @Environment(AppModel.self) private var app
   let request: AppModel.SendRequest
+  @Binding var pending: AppModel.SendRequest?
   let onSend: () -> Void
   let onNotNow: () -> Void
+  var onStale: () -> Void = {}
   @State private var saveFailed = false
   /// A picture goes up only after the person has looked at it and ticked that it holds nothing personal.
   @State private var imageTicked = false
@@ -18,39 +20,64 @@ struct SendSheet: View {
   }
 
   var body: some View {
-    ScreenFrame(title: S.t("up.title"), close: onNotNow, closeLabel: S.t("up.not_now")) {
-      Text(request.title).font(T.bodyBold).foregroundStyle(T.p.text)
-      // The chips wrap to the next line, and each one wraps its words, so a long model name is never cut.
-      FlowLayout(spacing: T.gap) { sendChips }
-      SectionTitle(S.t("up.text_exact"))
-      Text(request.text).font(T.body).foregroundStyle(T.p.text).textSelection(.enabled)
-      ForEach(pictures, id: \.id) { picture in
-        Image(uiImage: picture.image).resizable().scaledToFit()
-          .frame(maxWidth: .infinity, maxHeight: 320)
-          .accessibilityLabel(S.t("up.exact_picture"))
-          .accessibilityIdentifier("up.image")
-        Text("\(Int(picture.image.size.width * picture.image.scale)) x \(Int(picture.image.size.height * picture.image.scale))")
-          .font(T.moneyFine).foregroundStyle(T.p.text)
-      }
-      if !request.files.isEmpty {
-        Toggle(S.t("up.image_tick"), isOn: $imageTicked)
-          .font(T.body).foregroundStyle(T.p.text)
-          .accessibilityIdentifier("up.image_tick")
+    let step = app.sendSheetStep(request)
+    ScreenFrame(title: S.t("up.title"), close: { resolve(.close) }, closeId: "common.close") {
+      switch step {
+      case let .cloudHelpOff(reason):
+        ErrorLine(text: reason)
+        Button(S.t("more.cloud")) { app.setCloudHelp(true) }.buttonStyle(.sandbag)
+      case .eligibility:
+        CloudEligibilityFields { adult, country in app.answerEligibility(adult: adult, country: country) }
+      case let .blocked(reason):
+        ErrorLine(text: reason)
+      case .preview:
+        preview
       }
       if saveFailed { ErrorLine(text: S.t("up.save_failed")) }
     } bar: {
       VStack(spacing: T.gap) {
-        MainButton(title: S.t("up.send"), id: "up.send",
-                   why: app.online || request.allowOffline ? app.registerSendBlock(request.feature, text: request.text) : S.t("chip.offline"),
-                   held: !request.files.isEmpty && !imageTicked) {
-          if app.recordSend(request) { onSend() } else { saveFailed = true }
+        if step == .preview {
+          MainButton(title: S.t("up.send"), id: "up.send", why: request.fieldRead == nil ? app.sendBlock(request) : nil,
+                     held: !request.files.isEmpty && !imageTicked) { resolve(.send) }
         }
-        Button(S.t("up.not_now"), action: onNotNow).buttonStyle(.sandbagSecond)
+        Button(S.t("up.not_now")) { resolve(.notNow) }.buttonStyle(.sandbagSecond)
       }
       .padding(T.edge)
     }
     .interactiveDismissDisabled()
   }
+
+  private func resolve(_ action: WhatGoesUp.SheetAction) {
+    switch app.resolveSend(action, request: request, pending: &pending) {
+    case .ignored: break
+    case .dismissed: onNotNow()
+    case .stale: onStale()
+    case .saveFailed: saveFailed = true
+    case .approved: onSend()
+    }
+  }
+
+  @ViewBuilder private var preview: some View {
+    Text(request.title).font(T.bodyBold).foregroundStyle(T.p.text)
+    // The chips wrap to the next line, and each one wraps its words, so a long model name is never cut.
+    FlowLayout(spacing: T.gap) { sendChips }
+    SectionTitle(S.t("up.text_exact"))
+    Text(request.text).font(T.body).foregroundStyle(T.p.text).textSelection(.enabled)
+    ForEach(pictures, id: \.id) { picture in
+      Image(uiImage: picture.image).resizable().scaledToFit()
+        .frame(maxWidth: .infinity, maxHeight: 320)
+        .accessibilityLabel(S.t("up.exact_picture"))
+        .accessibilityIdentifier("up.image")
+      Text("\(Int(picture.image.size.width * picture.image.scale)) x \(Int(picture.image.size.height * picture.image.scale))")
+        .font(T.moneyFine).foregroundStyle(T.p.text)
+    }
+    if !request.files.isEmpty {
+      Toggle(S.t("up.image_tick"), isOn: $imageTicked)
+        .font(T.body).foregroundStyle(T.p.text)
+        .accessibilityIdentifier("up.image_tick")
+    }
+  }
+
   @ViewBuilder private var sendChips: some View {
     if !request.modelName.isEmpty {
       ChipView(text: request.modelName, kind: .cloud, icon: T.icon.cloud, wraps: true)

@@ -46,14 +46,13 @@ struct DuplicatesScreen: View {
       }
     }
     .sheet(item: $send) { request in
-      SendSheet(request: request, onSend: {
-        send = nil
+      SendSheet(request: request, pending: $send, onSend: {
         queuing = true
         Task {
           issue = await app.enqueueBatch(approved: request) ? nil : "reason.pairs_refused"
           queuing = false
         }
-      }, onNotNow: { send = nil })
+      }, onNotNow: {})
     }
   }
 

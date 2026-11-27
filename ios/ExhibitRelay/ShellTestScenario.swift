@@ -94,9 +94,9 @@ enum ShellTestScenario: String {
     switch self {
     case .imageSend:
       // A send with one picture: the sheet must show it and hold Send until the image tick.
-      SendSheet(request: AppModel.SendRequest(feature: "f_test", title: "Read a label", modelName: "test-model-with-a-long-name",
-                                              text: S.t("up.exact_picture"), files: [Self.testPicture]),
-                onSend: {}, onNotNow: {})
+      let request = AppModel.SendRequest(feature: "f_test", title: "Read a label", modelName: "test-model-with-a-long-name",
+                                         text: S.t("up.exact_picture"), files: [Self.testPicture])
+      SendSheet(request: request, pending: .constant(request), onSend: {}, onNotNow: {})
     case .clashCard:
       // The card sits in a scroll, as on More: at accessibility text sizes it is taller than a 568 point screen.
       ScrollView {
