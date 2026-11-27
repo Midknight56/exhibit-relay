@@ -70,8 +70,14 @@ fun reasonWords(why: String): String = S(
 
 fun blockedWords(why: String): String = if (why == "off") S("up.blocked.off") else S("up.blocked.reason", "why" to reasonWords(why))
 
-fun featureWords(feature: String): String =
-    S("up.feature_$feature").takeUnless { it == "up.feature_$feature" } ?: S("ledger.task")
+private val plainFeatureLabel = Regex("""[\p{L}\p{N}]+(?: [\p{L}\p{N}]+)+""")
+
+fun featureWords(feature: String): String {
+    val key = "up.feature_$feature"
+    return S(key).takeUnless { it == key }
+        ?: feature.takeIf(plainFeatureLabel::matches)
+        ?: S("ledger.task")
+}
 
 /** The two questions: 18 or older, and the country. Saved on this device only. */
 @OptIn(ExperimentalLayoutApi::class)

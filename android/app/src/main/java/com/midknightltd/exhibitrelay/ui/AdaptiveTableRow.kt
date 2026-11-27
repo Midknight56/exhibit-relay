@@ -24,6 +24,11 @@ private val breakableHyphen = Regex("""-(?=[^\s\d])""")
 private fun withBreaks(text: String) = text.replace(breakableHyphen, "-​")
 
 @Composable
+internal fun CloudModelName(name: String, style: TextStyle, color: Color) {
+    Text(withBreaks(name), Modifier.fillMaxWidth().asWritten(name), style = style, color = color)
+}
+
+@Composable
 internal fun AdaptiveTableRow(
     label: String,
     value: String,

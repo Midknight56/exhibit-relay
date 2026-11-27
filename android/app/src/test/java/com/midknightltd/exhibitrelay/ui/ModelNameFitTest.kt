@@ -94,6 +94,8 @@ class ModelNameFitTest {
         assertTrue("model text starts outside its layout", (0 until layout.lineCount).all { layout.getLineLeft(it) >= 0f })
         assertTrue("model text ends outside its layout", (0 until layout.lineCount).all { layout.getLineRight(it) <= layout.size.width + 1f })
 
+        val lines = (0 until layout.lineCount).map { drawn.substring(layout.getLineStart(it), layout.getLineEnd(it)).replace("\u200B", "") }
+        for (line in lines.dropLast(1)) assertTrue("a line ends inside a word of the model name: $lines", line.endsWith("-"))
         CaptureKit.save(rule, picture)
     }
 

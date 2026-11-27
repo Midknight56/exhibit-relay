@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { WholeWords } from './parts';
 
-type Cell = { value: string | number; mono?: boolean; bytes?: number };
+type Cell = { value: string | number; mono?: boolean; bytes?: number; modelName?: boolean };
 type Column = { label: string; numeric?: boolean };
 type Row = { id: string; cells: Cell[] };
 
@@ -26,9 +26,12 @@ export function AdaptiveTable({ columns, rows, ...attrs }: {
     return () => observer.disconnect();
   }, []);
 
-  const value = (cell: Cell) => <span class={cell.mono ? 'mono' : undefined} data-bytes={cell.bytes}>
+  const value = (cell: Cell) => cell.modelName
+    ? <span class="mono model-name">{cell.value}</span>
+    : <span class={cell.mono ? 'mono' : undefined} data-bytes={cell.bytes}>
     <WholeWords text={String(cell.value)} />
   </span>;
+  const stackedValue = (cell: Cell) => <dd class={cell.modelName ? 'table-model' : undefined}>{value(cell)}</dd>;
 
   return <div class="table-frame" ref={frame} {...attrs}>
     <table class={`table${stacked ? ' table-measure' : ''}`} ref={table} aria-hidden={stacked || undefined}>
@@ -42,9 +45,9 @@ export function AdaptiveTable({ columns, rows, ...attrs }: {
     </table>
     {stacked && <div class="table-stack">
       {columns ? rows.map((row) => <dl class="table-record" key={row.id}>
-        {row.cells.map((cell, index) => <div><dt>{value({ value: `${columns[index].label}:` })}</dt><dd>{value(cell)}</dd></div>)}
+        {row.cells.map((cell, index) => <div><dt>{value({ value: `${columns[index].label}:` })}</dt>{stackedValue(cell)}</div>)}
       </dl>) : <dl class="table-record">
-        {rows.map(({ id, cells: [label, cell] }) => <div key={id}><dt>{value({ value: `${label.value}:` })}</dt><dd>{value(cell)}</dd></div>)}
+        {rows.map(({ id, cells: [label, cell] }) => <div key={id}><dt>{value({ value: `${label.value}:` })}</dt>{stackedValue(cell)}</div>)}
       </dl>}
     </div>}
   </div>;

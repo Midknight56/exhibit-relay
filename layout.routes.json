@@ -146,7 +146,7 @@
       "path": "/?fake=1#/more",
       "steps": [
         { "eval": "(async () => { await window.__shell.hybrid.ledger.record({ feature: 'model_test', source: 'cloud', ok: true, modelName: 'preview-text-model-version', bytesUp: 123456789 }); location.hash = '#/up'; })()" },
-        { "waitFor": "[data-up-log] :is(td, dd):has-text('Cloud model'):visible" }
+        { "waitFor": "[data-up-log] :is(td, dd):has-text('preview-text-model-version'):visible" }
       ]
     },
     {

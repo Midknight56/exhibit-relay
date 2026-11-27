@@ -24,7 +24,7 @@ Central African Republic, Chad, Chile, Christmas Island, Cocos (Keeling) Islands
 Cook Islands, Costa Rica, Côte d'Ivoire, Curaçao, Democratic Republic of the Congo, Djibouti, Dominica,
 Dominican Republic, Ecuador, Egypt, El Salvador, Equatorial Guinea, Eritrea, Eswatini, Ethiopia,
 Falkland Islands (Islas Malvinas), Faroe Islands, Fiji, Gabon, Georgia, Ghana, Gibraltar, Greenland, Grenada,
-Guam, Guatemala, Guernsey, Guinea, Guinea-Bissau, Guyana, Haiti, Heard Island and McDonald Islands, Honduras,
+Guam, Guatemala, Guernsey, Guinea, Guinea Bissau, Guyana, Haiti, Heard Island and McDonald Islands, Honduras,
 India, Indonesia, Iraq, Isle of Man, Israel, Jamaica, Japan, Jersey, Jordan, Kazakhstan, Kenya, Kiribati,
 Kosovo, Kuwait, Kyrgyzstan, Laos, Lebanon, Lesotho, Liberia, Libya, Madagascar, Malawi, Malaysia, Maldives,
 Mali, Marshall Islands, Mauritania, Mauritius, Mexico, Micronesia, Moldova, Monaco, Mongolia, Montenegro,
@@ -35,7 +35,7 @@ Rwanda, Saint Barthélemy, Saint Helena, Ascension and Tristan da Cunha, Saint K
 Saint Pierre and Miquelon, Saint Vincent and the Grenadines, Samoa, San Marino, São Tomé and Príncipe,
 Saudi Arabia, Senegal, Serbia, Seychelles, Sierra Leone, Singapore, Solomon Islands, Somalia, South Africa,
 South Georgia and the South Sandwich Islands, South Korea, South Sudan, Sri Lanka, Sudan, Suriname, Syria,
-Taiwan, Tajikistan, Tanzania, Thailand, The Gambia, Timor-Leste, Togo, Tokelau, Tonga, Trinidad and Tobago,
+Taiwan, Tajikistan, Tanzania, Thailand, The Gambia, Timor Leste, Togo, Tokelau, Tonga, Trinidad and Tobago,
 Tunisia, Türkiye, Turkmenistan, Turks and Caicos Islands, Tuvalu, U.S. Virgin Islands, Uganda, Ukraine,
 United Arab Emirates, United States, United States Minor Outlying Islands, Uruguay, Uzbekistan, Vanuatu,
 Vatican City, Venezuela, Vietnam, Wallis and Futuna, Western Sahara, Yemen, Zambia, Zimbabwe.

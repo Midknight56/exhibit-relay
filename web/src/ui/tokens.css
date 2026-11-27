@@ -140,12 +140,14 @@ textarea.input { min-height: 96px; resize: vertical; }
    allow inside it, right after a hyphen, never mid letters (layout_gate allows that one case). Its next lines sit 2ch in. */
 .model-list { display: block; overflow-x: auto; }
 .model-name { display: block; white-space: normal; overflow-wrap: normal; word-break: normal; padding-inline-start: 2ch; text-indent: -2ch; }
+.table .model-name { white-space: nowrap; }
 .table-measure { position: absolute; inset: 0 auto auto 0; visibility: hidden; }
 .table-stack { overflow-x: auto; font-size: 15px; }
 .table-record { margin: 0; padding: 8px 6px; border-bottom: 1px solid var(--line); }
 .table-record > div { display: flex; flex-wrap: wrap; gap: 0 0.4em; }
 .table-record dt { font-weight: 700; }
 .table-record dd { margin: 0; }
+.table-record .table-model { flex-basis: 100%; min-width: 0; }
 .quote { border-left: 4px solid var(--main); padding: 8px 12px; background: var(--bg); border-radius: 8px; white-space: pre-wrap; }
 .toast { position: fixed; left: var(--edge); right: var(--edge); bottom: var(--toast-bottom, calc(var(--tab-h) + var(--edge))); z-index: 50; display: flex; align-items: center; gap: var(--gap);
   padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--raised); border: 1px solid var(--line); max-width: 640px; margin: 0 auto; }
