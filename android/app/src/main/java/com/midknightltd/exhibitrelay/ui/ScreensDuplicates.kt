@@ -29,7 +29,7 @@ internal fun DuplicatesScreen(core: Core, nav: NavState) {
         for (group in groups) {
             val pair = group.object_ids.mapNotNull(records::get)
             val heading = S(if (group.kind == "exact") "duplicates.exact" else "duplicates.near")
-            add(DuplicateMatch("number:${group.object_ids.joinToString(",")}", pair, heading, needsDistinctNumbers = true))
+            add(DuplicateMatch("number:${group.object_ids.joinToString(",")}", pair, heading))
         }
         for (candidate in candidates) {
             val pair = listOfNotNull(records[candidate.a], records[candidate.b])
@@ -96,7 +96,6 @@ private data class DuplicateMatch(
     val records: List<ObjectRecord>,
     val heading: String,
     val proof: Pair<String, String>? = null,
-    val needsDistinctNumbers: Boolean = false,
 )
 
 private class DuplicateDraft(
@@ -135,7 +134,6 @@ private fun DuplicateActions(
             ButtonRow {
                 RegisterButton(S("duplicates.keep")) {
                     failed = !core.keepDuplicates(records.map { it.id })
-                    if (!failed && match.needsDistinctNumbers) onPanel(DuplicatePanel.Renumber)
                 }
                 ActionButton(S("duplicates.merge"), primary = false, icon = "call_merge") {
                     onPanel(DuplicatePanel.Merge.takeUnless { it == panel })

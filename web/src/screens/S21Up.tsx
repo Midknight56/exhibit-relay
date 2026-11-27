@@ -6,6 +6,7 @@ import { bytesText } from '@shared/logic/bytes';
 import { t, Button, Sheet, Seg, Select } from '../ui/parts';
 import { app, useApp, saveConsent, closedReason, type AskRequest } from '../app/core';
 import { go, parse } from '../app/route';
+import { featureWords } from '../app/strings';
 import { time } from '../app/format';
 import { CLOSED_WORDS, REGION_CODES } from '../ai/consent';
 import { AdaptiveTable } from '../ui/AdaptiveTable';
@@ -15,6 +16,19 @@ import { mayRemember } from '../ai/asks';
 // Country names come from strings.en.json (country.XX). The open list is cloud-regions.json; the rest close the cloud.
 const OTHER = ['GB', 'IE', 'FR', 'DE', 'MX', 'BS', 'BB', 'TT', 'ZZ'] as const;
 const countryName = (c: string) => t(`country.${c}`);
+
+function receiptText(feature: string, text: string): { text: string; hiddenReferences: boolean } {
+  if (feature !== 'f5_pairs') return { text, hiddenReferences: false };
+  const start = text.lastIndexOf('\n') + 1;
+  try {
+    const records: Record<string, unknown>[] = JSON.parse(text.slice(start));
+    if (records.every(({ id }, index) => id === `Record_${index + 1}`)) return { text, hiddenReferences: false };
+    const display = records.map(({ id, ...fields }) => fields);
+    return { text: text.slice(0, start) + JSON.stringify(display), hiddenReferences: true };
+  } catch {
+    return { text: '', hiddenReferences: true };
+  }
+}
 
 function Questions({ onDone }: { onDone: () => void }) {
   const s = useApp();
@@ -74,13 +88,13 @@ export function WhatGoesUp({ req }: { req: AskRequest }) {
       ) : (
         <div class="stack" data-preview>
           <AdaptiveTable rows={[
-            { id: 'feature', cells: [{ value: t('up.feature') }, { value: t(`up.feature_${d.feature}`) }] },
-            { id: 'model', cells: [{ value: t('up.model') }, { value: d.modelName ?? '', mono: true }] },
+            { id: 'feature', cells: [{ value: t('up.feature') }, { value: featureWords(d.feature) }] },
+            { id: 'model', cells: [{ value: t('up.model') }, { value: t('up.cloud_model') }] },
             { id: 'size', cells: [{ value: t('up.size') }, { value: bytesText(d.bytes), mono: true, bytes: d.bytes }] },
           ]} />
           {req.image && <img class="crop-preview" src={req.image.url} alt="" width={req.image.width} height={req.image.height} />}
           {req.image && <span class="small mono">{req.image.width} x {req.image.height}</span>}
-          {d.attachments.filter((a) => a.mimeType === 'application/pdf').map((a) => <span key={a.label} class="small">{a.label}, {bytesText(a.bytes)}</span>)}
+          {d.attachments.filter((a) => a.mimeType === 'application/pdf').map((a) => <span key={a.label} class="small">{t('up.document')}, {bytesText(a.bytes)}</span>)}
           <pre class="quote payload" data-payload>{d.text}</pre>
           <p class="small">{t('up.free_line')}</p>
           {kind === 'photo' && <label class="check"><input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.currentTarget.checked)} /> {t('up.image_tick')}</label>}
@@ -113,17 +127,19 @@ export function UpLog() {
           {rows.length === 0 ? <p>{t('up.nothing')}</p> : <AdaptiveTable data-up-log
             columns={[{ label: t('up.time') }, { label: t('up.feature') }, { label: t('up.model') }, { label: t('up.size'), numeric: true }]}
             rows={rows.map((r) => ({ id: r.id, cells: [
-              { value: time(r.at) }, { value: t(`up.feature_${r.feature}`) },
-              { value: r.modelName ?? '', mono: true }, { value: bytesText(r.bytesUp), mono: true },
+              { value: time(r.at) }, { value: featureWords(r.feature) },
+              { value: t('up.cloud_model') }, { value: bytesText(r.bytesUp), mono: true },
             ] }))} />}
           {previews.length > 0 && <div class="stack">
             <h2 class="title">{t('up.last_sends', { n: previews.length })}</h2>
-            {previews.map((entry, i) => <details class="card" key={i}>
-              <summary>{t(`up.feature_${entry.feature}`)} {bytesText(entry.bytes)}</summary>
-              {entry.modelName && <span class="mono">{entry.modelName}</span>}
-              <span>{t('up.text_exact')}</span>
-              <pre class="quote payload">{entry.text}</pre>
-            </details>)}
+            {previews.map((entry, i) => {
+              const receipt = receiptText(entry.feature, entry.text);
+              return <details class="card" key={i}>
+                <summary>{featureWords(entry.feature)} {bytesText(entry.bytes)}</summary>
+                <span>{t(receipt.hiddenReferences ? 'up.references_hidden' : 'up.text_exact')}</span>
+                {receipt.text && <pre class="quote payload">{receipt.text}</pre>}
+              </details>;
+            })}
           </div>}
         </div>
       ) : (

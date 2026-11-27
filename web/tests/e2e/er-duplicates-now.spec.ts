@@ -94,5 +94,10 @@ for (const sync of [false, true]) {
     await expect(matches).toBeEnabled();
     await matches.click();
     await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button', { name: 'Not now', exact: true }).click();
+    await page.getByRole('button', { name: 'Keep both', exact: true }).click();
+    await expect(page.getByText('No duplicates to check.', { exact: true })).toBeVisible();
+    await homeTab(page).click();
+    await expect(home(page).getByRole('button', { name: /^Duplicates to check/ }).locator('.chip')).toHaveText('0');
   });
 }

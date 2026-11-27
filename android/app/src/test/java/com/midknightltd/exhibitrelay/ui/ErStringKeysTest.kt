@@ -11,6 +11,13 @@ import kotlin.test.assertTrue
 import org.junit.Test
 
 class ErStringKeysTest {
+    @Test fun oldAndUnknownTasksHaveReadableNames() {
+        TestShared.install()
+        assertEquals("Task", featureWords("retired_task"))
+        assertEquals("Read again", featureWords("second_reader"))
+        assertEquals("Draft a letter", featureWords("f6_letter"))
+    }
+
     @Test fun registerScreensUseKeysFromTheSharedTables() {
         TestShared.install()
         val words = Shared.joinedTable("tables/strings.en.json", "tables/strings.domain.en.json", "string key")

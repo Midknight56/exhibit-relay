@@ -30,11 +30,11 @@ internal fun Core.registerRecords(): WorkspaceRecords = workspace.value.register
 
 internal fun Core.registerTiles(snapshot: Workspace = workspace.value): WorkspaceTiles {
     val records = snapshot.registerRecords()
-    return workspaceTiles(records.cards, records.objects, records.places)
+    return workspaceTiles(records.cards, records.objects, records.places, records.history)
 }
 
 internal fun Core.registerDuplicates(records: WorkspaceRecords = registerRecords()): List<DuplicateGroup> =
-    duplicateGroups(records.objects)
+    unresolvedDuplicateGroups(records.objects, records.history)
 
 internal fun Core.registerUnknowns(): Map<String, List<UnknownKind>> {
     val records = registerRecords()
@@ -150,7 +150,7 @@ internal fun isRegisterSyncReady(key: String, row: JsonObject?): Boolean = when 
     else -> true
 }
 
-internal data class CardApproval(val linkedObject: ObjectRecord?)
+internal data class CardApproval(val linkedObject: ObjectRecord)
 
 internal fun Core.confirmCard(
     id: String,
@@ -170,16 +170,13 @@ internal fun Core.confirmCard(
     val name = checked.object_name.value.trim()
     val number = checked.number.value.trim()
     val description = checked.description.value.trim()
-    val record = if (objectIssue(number, name, description) == null) {
-        newObject(number, name, description, listOf(id), null, at, REVIEWED)
-    } else null
+    if (cardApprovalIssue(checked) != null) return null
+    val record = newObject(number, name, description, listOf(id), null, at, REVIEWED)
     val saved = editRegister(snapshot, records) {
         put(approved)
         append(history(id, "field_approve", card.state, APPROVED, at))
-        if (record != null) {
-            put(record)
-            append(history(record.id, "link_card", "", id, at))
-        }
+        put(record)
+        append(history(record.id, "link_card", "", id, at))
     }
     if (!saved) return null
     telemetry.log("field_approve")
@@ -188,6 +185,9 @@ internal fun Core.confirmCard(
 
 internal fun Core.approveCard(id: String, fields: CardFields): ObjectRecord? =
     confirmCard(id, fields)?.linkedObject
+
+internal fun cardApprovalIssue(fields: CardFields): String? =
+    objectIssue(fields.number.value.trim(), fields.object_name.value.trim(), fields.description.value.trim())
 
 private fun objectIssue(number: String, name: String, description: String): String? = when {
     number.exhibitLength() < RegisterRules.registerLimit("object_number_min") -> "missing_number"
@@ -422,7 +422,7 @@ private fun bucket(count: Int): String = when (count) {
 }
 
 internal fun Core.exportRegisterCsv(rows: List<ObjectRecord> = registerRecords().objects): String =
-    exportCsv(rows).also { telemetry.log("export", mapOf("format" to "csv")) }
+    exportCsv(rows, registerRecords().places).also { telemetry.log("export", mapOf("format" to "csv")) }
 
 internal fun Core.exportRegisterJson(): String {
     val records = registerRecords()

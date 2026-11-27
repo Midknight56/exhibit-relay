@@ -28,7 +28,7 @@ fun ScreensAbout(
         ) {
             AboutNote(title = S("about.not_title"), body = S("about.not"))
             AboutNote(title = S("about.data_title"), body = S("about.data"))
-            AboutNote(title = S("about.appcheck_title"), body = S("about.appcheck"))
+            AboutNote(title = S("about.appcheck_title"), body = S("app.about.cloud"))
             AboutNote(title = S("about.licence"), body = app["maker"]?.jsonPrimitive?.content.orEmpty())
             Text(
                 text = S("about.version", "v" to app["version"]?.jsonPrimitive?.content.orEmpty()),

@@ -73,7 +73,7 @@ for (const route of cfg.routes) {
   });
 }
 
-test('320 px, 200% text: What goes up with the model name', async ({ page }) => {
+test('320 px, 200% text: What goes up with the cloud model label', async ({ page }) => {
   await page.goto('/?fake=1&seed=workspace&device=unavailable#/review');
   await page.waitForSelector('main [data-screen]');
   await page.evaluate(async () => {
@@ -94,7 +94,7 @@ test('320 px, 200% text: What goes up with the model name', async ({ page }) => 
     await sheet.getByRole('button', { name: 'Continue', exact: true }).click();
   }
   await expect(send).toBeVisible();
-  await expect(sheet.getByText(/gemini/).first()).toBeVisible();
+  await expect(sheet.getByText('Cloud model', { exact: true })).toBeVisible();
   expect(await faults(page)).toEqual([]);
   // The text to be sent shows whole: none of it sits to the side, behind a scroll.
   const hidden = await sheet.locator('[data-payload]').evaluate((el) => el.scrollWidth - el.clientWidth);

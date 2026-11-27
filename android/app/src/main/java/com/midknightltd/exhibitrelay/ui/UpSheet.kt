@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.midknightltd.exhibitrelay.data.Consent
 import com.midknightltd.exhibitrelay.data.Core
-import com.midknightltd.exhibitrelay.data.modelKeyOf
 import com.midknightltd.exhibitrelay.data.answerEligibility
 import com.midknightltd.exhibitrelay.data.grantText
 import com.midknightltd.exhibitrelay.data.setCloudHelp
@@ -70,8 +69,8 @@ fun reasonWords(why: String): String = S(
 
 fun blockedWords(why: String): String = if (why == "off") S("up.blocked.off") else S("up.blocked.reason", "why" to reasonWords(why))
 
-/** The feature's name from the shared words (up.feature_<id>); the id itself when the table has none. */
-fun featureWords(feature: String): String = S("up.feature_$feature").takeUnless { it == "up.feature_$feature" } ?: feature
+fun featureWords(feature: String): String =
+    S("up.feature_$feature").takeUnless { it == "up.feature_$feature" } ?: S("ledger.task")
 
 /** The two questions: 18 or older, and the country. Saved on this device only. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -129,7 +128,6 @@ fun UpSheetHost(core: Core) {
     var ticked by remember(r) { mutableStateOf(false) }
     val canRemember = isText && p.feature != com.midknightltd.exhibitrelay.data.MODEL_TEST && core.whatGoesUp.canRemember(p.feature)
     var dontAsk by remember(r) { mutableStateOf(false) }
-    val model = core.config.models(core.modelKeyOf(p.feature)).firstOrNull() ?: ""
 
     fun answer(d: Decision) {
         if (d == Decision.SEND && dontAsk && canRemember) core.grantText(p.feature)
@@ -175,9 +173,9 @@ fun UpSheetHost(core: Core) {
                 }
                 else -> {
                     AdaptiveTableRow(S("up.feature"), featureWords(p.feature))
-                    AdaptiveTableRow(S("up.model"), model)
+                    AdaptiveTableRow(S("up.model"), S("up.cloud_model"))
                     AdaptiveTableRow(S("up.size"), bytesText(p.totalBytes.toLong()), numeric = true)
-                    p.attachments.forEach { a -> Text(text = "${a.label}, ${bytesText(a.bytes.toLong())}", style = AppType.small, color = AppTheme.pal.secondText) }
+                    p.attachments.forEach { a -> Text(text = "${S(if (a.kind == "image") "up.picture" else "up.document")}, ${bytesText(a.bytes.toLong())}", style = AppType.small, color = AppTheme.pal.secondText) }
                     CardBox { Text(text = p.text, style = AppType.small, color = AppTheme.pal.text, modifier = Modifier.testTag("up-payload")) }
                     Text(text = S("up.free_line"), style = AppType.small, color = AppTheme.pal.secondText)
                     if (isPhoto) TickLine(S("up.image_tick"), ticked, "up-tick") { ticked = it }

@@ -76,7 +76,7 @@ fun ScreensLedger(
                 Text(text = S("ledger.none"), style = AppType.body, color = AppTheme.pal.secondText)
             }
             sorted.forEach { j ->
-                val title = if (j.kind in featureIds) featureWords(j.kind) else S("ledger.task")
+                val title = featureWords(j.kind)
                 JobCard(core, j, title, online,
                     onTryNow = { scope.launch {
                         core.logged("job_action", mapOf("action" to "retry", "kind" to "task"), { _: Unit -> "success" }) {
@@ -117,7 +117,7 @@ private fun JobCard(core: Core, j: CloudJob, title: String, online: Boolean, onT
             }
             j.lastError?.let { e ->
                 val words = when (e) {
-                    "rate_limited" -> S("wait.cloud", "time" to Format.clock(if (j.nextTryAt > 0) j.nextTryAt else now))
+                    "http_429", "rate_limited" -> S("wait.cloud", "time" to Format.clock(if (j.nextTryAt > 0) j.nextTryAt else now))
                     "offline" -> S("wait.signal")
                     else -> S("err.cloud_refused")
                 }

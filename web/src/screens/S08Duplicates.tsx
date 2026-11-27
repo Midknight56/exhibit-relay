@@ -15,7 +15,7 @@ export function Duplicates({ rows }: { rows: WorkspaceRecords }) {
   const returned = pairJobs.filter((job) => job.status === 'done');
   const pending = pairJobs.find((job) => ['waiting', 'waiting_quota', 'running'].includes(job.status));
   const approved = rows.objects.filter((object) => object.status === 'approved');
-  const { groups, candidates } = duplicateReview(rows.objects, returnedCandidates(approved, returned.map((job) => job.result)));
+  const { groups, candidates } = duplicateReview(rows.objects, returnedCandidates(approved, returned.map((job) => job.result)), rows.history);
   const byId = new Map(rows.objects.map((row) => [row.id, row]));
   async function compare() {
     if (busy) return;
@@ -37,14 +37,14 @@ export function Duplicates({ rows }: { rows: WorkspaceRecords }) {
       <p role="status" class="flush">{t('reason.pairs_refused')}</p>}
     {!groups.length && !candidates.length && <p>{t('duplicates.empty')}</p>}
     {groups.map(({ number, kind, object_ids }) => <Group key={number} id={object_ids[0]!} title={t(`duplicates.${kind}`)}
-      records={object_ids.map((id) => byId.get(id)!)} history={rows.history} />)}
+      records={object_ids.map((id) => byId.get(id)!)} />)}
     {candidates.map((pair) => <Group key={`${pair.a}/${pair.b}`} id={`pair-${pair.a}-${pair.b}`}
-      title={t('duplicates.candidate')} records={[byId.get(pair.a)!, byId.get(pair.b)!]} history={rows.history} pair={pair} />)}
+      title={t('duplicates.candidate')} records={[byId.get(pair.a)!, byId.get(pair.b)!]} pair={pair} />)}
   </section>;
 }
 
-function Group({ id, title, records, history, pair }: {
-  id: string; title: string; records: ObjectRecord[]; history: WorkspaceRecords['history']; pair?: Candidate;
+function Group({ id, title, records, pair }: {
+  id: string; title: string; records: ObjectRecord[]; pair?: Candidate;
 }) {
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
@@ -56,8 +56,6 @@ function Group({ id, title, records, history, pair }: {
   const left = records.find((row) => row.id === first) ?? records[0]!;
   const remaining = records.filter((row) => row.id !== left.id);
   const right = remaining.find((row) => row.id === second) ?? remaining[0]!;
-  const kept = history.some((row) => row.action === 'keep' &&
-    (row.target === left.id && row.old === right.id || row.target === right.id && row.old === left.id));
   const label = (row: ObjectRecord) => t('duplicates.number_pair', { left: row.number, right: row.name });
 
   // Give new number changes the record picked under Record (as on Android); the other record of the pair keeps its own.
@@ -71,7 +69,7 @@ function Group({ id, title, records, history, pair }: {
     try {
       const result = await guarded(() => action === 'renumber'
         ? resolveDuplicate(unchanged.id, changed.id, action, number)
-        : resolveDuplicate(left.id, right.id, action, number));
+        : resolveDuplicate(left.id, right.id, action, number, records.map(({ id }) => id)));
       if (result?.ok) {
         setRenumber(false);
         setNumber('');
@@ -111,11 +109,10 @@ function Group({ id, title, records, history, pair }: {
       </Field>
     </div>}
     <div class="row-btns">
-      <Button disabled={busy || kept} onClick={() => void resolve('keep')}>{t('duplicates.keep')}</Button>
+      <Button disabled={busy} onClick={() => void resolve('keep')}>{t('duplicates.keep')}</Button>
       <Button disabled={busy} onClick={() => void resolve('merge')}>{t('duplicates.merge')}</Button>
       <Button disabled={busy} aria-expanded={renumber} onClick={() => setRenumber(!renumber)}>{t('duplicates.renumber')}</Button>
     </div>
-    {kept && <p role="status" class="flush">{t('common.done')} · {t('duplicates.keep')}</p>}
     {renumber && <form class="stack" onSubmit={(event) => { event.preventDefault(); void resolve('renumber'); }}>
       <Field id={`renumber-record-${id}`} label={t('history.record')}>
         <Select id={`renumber-record-${id}`} value={changed.id} disabled={busy}

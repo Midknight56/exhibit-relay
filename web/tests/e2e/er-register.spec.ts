@@ -89,7 +89,8 @@ test('approves six cards, merges the duplicate, checks proof, moves an object an
   expect(csv.suggestedFilename()).toMatch(/\.csv$/);
   const contents = readFileSync((await csv.path())!, 'utf8');
   expect(contents.split('\r\n').filter(Boolean)).toHaveLength(6);
-  expect(contents).toContain(current.places[0]!.id);
+  expect(contents).toContain(current.places[0]!.label);
+  expect(contents).not.toContain(current.places[0]!.id);
 
   await page.evaluate(() => {
     window.print = () => { document.body.dataset.printCalled = '1'; };

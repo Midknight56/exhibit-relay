@@ -17,13 +17,18 @@ async function approvedBatch(ids: readonly string[]) {
   }));
 }
 
+function batchVersion({ localIds, input }: Awaited<ReturnType<typeof approvedBatch>>) {
+  return sha256Hex(JSON.stringify([[...localIds.values()], input.prompt]));
+}
+
 export async function queuePairBatch(ids: readonly string[]) {
   const owner = app.store;
   const { queue, jobs, router, preview } = app.hybrid;
-  const { records, input } = await approvedBatch([...new Set(ids)]);
+  const batch = await approvedBatch([...new Set(ids)]);
+  const { records, input, localIds } = batch;
   if (records.length < 2 || owner !== app.store) return null;
   await preview.assertClean?.(input.prompt);
-  const sourceVersion = await sha256Hex(input.prompt);
+  const sourceVersion = await batchVersion(batch);
   const pending = (await jobs.list()).find((job) => job.sourceVersion === sourceVersion && job.kind === pairFeature &&
     ['waiting', 'waiting_quota', 'running'].includes(job.status));
   if (pending?.approved) return pending;
@@ -34,7 +39,7 @@ export async function queuePairBatch(ids: readonly string[]) {
     if (approved) await jobs.update(pending.id, { approved });
     return pending;
   }
-  const job = await queue.enqueue(pairFeature, pairFeature, { ids: records.map(({ id }) => id) },
+  const job = await queue.enqueue(pairFeature, pairFeature, { ids: [...localIds.values()] },
     { approved, private: true, bytes: desc.bytes, sourceVersion });
   await mirrorJob(job);
   return job;
@@ -45,10 +50,13 @@ const compareBatch: JobHandler = async (job, { payload, modelIndex }) => {
   const owner = app.store;
   const ids = (payload as { ids?: string[] } | null)?.ids;
   if (!ids) return null;
-  const { input, records } = await approvedBatch(ids);
-  if (records.length < 2 || await sha256Hex(input.prompt) !== job.sourceVersion || owner !== app.store) return null;
+  const batch = await approvedBatch(ids);
+  const { input, records, localIds } = batch;
+  if (records.length < 2 || await batchVersion(batch) !== job.sourceVersion || owner !== app.store) return null;
   const answer = await app.hybrid.router.run('f5_pairs', input, { consentGiven: true, modelIndex, stepDown: false });
-  return owner === app.store ? checkF5(answer.value, records) : null;
+  if (owner !== app.store) return null;
+  const { pairs } = checkF5(answer.value, records);
+  return { pairs: pairs.map((pair) => ({ ...pair, a: localIds.get(pair.a)!, b: localIds.get(pair.b)! })) };
 };
 
 export function jobHandlers(): Record<string, JobHandler> {

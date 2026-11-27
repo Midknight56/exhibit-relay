@@ -12,8 +12,16 @@ it('maps columns and reports exactly the three bad rows at their physical lines'
 it('exports a fixed header and preserves quotes, commas and line breaks', () => {
   const { columns, good, csv } = cases.escaped;
   const objects = good.map((row) => ({ ...records.objects, ...row }));
-  expect(exportCsv(objects)).toBe(csv);
+  expect(exportCsv(objects, [records.places])).toBe(csv.replace(records.places.id, records.places.label));
   expect(importCsv(csv, columns, [records.places])).toEqual({ good, bad: [] });
+});
+
+it('exports the readable place and leaves a missing place blank', () => {
+  const place = records.places;
+  const row = { ...records.objects, place_id: place.id };
+  expect(exportCsv([row, { ...row, place_id: 'missing-place' }], [place])).toBe(
+    'number,name,description,place\r\n1987.12.3,Brass ship lantern,,Shelf B2\r\n1987.12.3,Brass ship lantern,,\r\n',
+  );
 });
 
 it('shows malformed, missing and overlong fields by line', () => {

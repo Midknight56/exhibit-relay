@@ -131,9 +131,11 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
     }
     notice?.let { ErrorLine(registerReason(it)) }
     if (!approved) {
-        RegisterButton(S("card_review.approve_card"), primary = true, enabled = !loading && transcript.isNotBlank()) {
-            val fields = CardFields(values.getValue("number"), values.getValue("object_name"),
-                values.getValue("date_received"), values.getValue("description"), values.getValue("location_note"))
+        val fields = CardFields(values.getValue("number"), values.getValue("object_name"),
+            values.getValue("date_received"), values.getValue("description"), values.getValue("location_note"))
+        val issue = cardApprovalIssue(fields)
+        if (issue != null && transcript.isNotBlank()) RegisterText(registerReason(issue))
+        RegisterButton(S("card_review.approve_card"), primary = true, enabled = !loading && transcript.isNotBlank() && issue == null) {
             if (fields.checkedAgainst(clean) != fields) {
                 notice = "reason.value_refused"
             } else if (!localSave()) {
@@ -142,7 +144,7 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
                 val model = proposal?.takeIf { it.fields == fields }
                 val saved = core.confirmCard(card.id, fields, model?.side, model?.model)
                 if (saved == null) notice = "setup.save_failed"
-                else nav.to(Screen.ObjectDetail(saved.linkedObject?.id, card.id))
+                else nav.to(Screen.ObjectDetail(saved.linkedObject.id, card.id))
             }
         }
     }

@@ -15,7 +15,7 @@ class CsvTest {
             assertEquals(row["good"] ?: JsonArray(emptyList()), result.good.encode(), name)
             assertEquals(row["bad"] ?: JsonArray(emptyList()), result.bad.encode(), name)
             if (name == "mapped") assertEquals(3, result.bad.size)
-            if (name == "escaped") assertEquals(row.str("csv"), exportCsv(result.good))
+            if (name == "escaped") assertEquals(row.str("csv").replace(place.id, place.label), exportCsv(result.good, listOf(place)))
         }
     }
 

@@ -19,6 +19,39 @@ internal fun testFields(number: String, name: String, date: String = ""): CardFi
 class JourneyTest {
     @Before fun setUp() = TestShared.install()
 
+    @Test fun aCardWithoutANumberStaysWaiting() = runTest {
+        val core = DebugWorld(backgroundScope, online = false).core
+        assertTrue(core.createRegister("Intake box", "year.lot.item"))
+        val card = assertNotNull(core.saveCard("Brass ship compass"))
+        val before = core.registerRecords()
+        assertNull(core.confirmCard(card.id, testFields("", "Brass ship compass")))
+        assertEquals(before, core.registerRecords())
+    }
+
+    @Test fun keepingBothClearsTheGroupAndTheHomeCount() = runTest {
+        val core = DebugWorld(backgroundScope, online = false).core
+        assertTrue(core.createRegister("Intake box", "year.lot.item"))
+        val objects = listOf("2026.14.3", "2026-014-03").map { number ->
+            val card = assertNotNull(core.saveCard("$number\nCompass"))
+            assertNotNull(core.approveCard(card.id, testFields(number, "Compass")))
+        }
+        assertEquals(1, core.registerTiles().duplicates_to_check)
+        assertTrue(core.keepDuplicates(objects.map { it.id }))
+        assertTrue(core.registerDuplicates().isEmpty())
+        assertEquals(0, core.registerTiles().duplicates_to_check)
+        assertEquals(objects.toSet(), core.registerRecords().objects.toSet())
+    }
+
+    @Test fun theRegisterExportNamesItsPlace() = runTest {
+        val core = DebugWorld(backgroundScope, online = false).core
+        assertTrue(core.createRegister("Intake box", "year.lot.item"))
+        val card = assertNotNull(core.saveCard("2026.14.3\nCompass"))
+        val record = assertNotNull(core.approveCard(card.id, testFields("2026.14.3", "Compass")))
+        val place = assertNotNull(core.addPlace("Shelf B2"))
+        assertNull(core.moveRegisterObject(record.id, place.id))
+        assertEquals("number,name,description,place\r\n2026.14.3,Compass,,Shelf B2\r\n", core.exportRegisterCsv())
+    }
+
     @Test fun sixTypedCardsSurfaceDuplicateAndMissingDateThenExport() = runTest {
         val core = DebugWorld(backgroundScope, online = false).core
         assertTrue(core.createRegister("Intake box", "year.lot.item"))

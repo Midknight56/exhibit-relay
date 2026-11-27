@@ -1,8 +1,8 @@
 {
   "app.tour.1.title": "From a box to a register.",
   "app.tour.1.line": "Link each intake card to its object and its shelf, and check the register.",
-  "app.tour.2.title": "Donor names stay here.",
-  "app.tour.2.line": "Cards are read on this device. Donor lines never leave it.",
+  "app.tour.2.title": "Keep donor lines private.",
+  "app.tour.2.line": "Mark a donor line to keep it on this device.",
   "gate.checking": "Checking this device.",
   "app.tour.3.title": "Find what is wrong.",
   "app.tour.3.line": "See a number used twice and the proof that is missing.",
@@ -85,6 +85,8 @@
   "source.title": "Sources",
   "source.open_card": "Open card",
   "source.typed_by_hand": "typed by hand",
+  "source.no_value": "No value recorded",
+  "source.saved_value": "Saved on the record",
   "source.empty": "No fields yet.",
 
   "duplicates.title": "Duplicates",
@@ -156,6 +158,8 @@
   "history.filter_by_record": "Filter by record",
   "history.no_matches": "No changes for this record.",
   "history.record": "Record",
+  "history.unknown_record": "Record details unavailable",
+  "history.unknown_action": "Change recorded",
   "history.action": "Action",
   "history.before": "Before",
   "history.after": "After",
@@ -185,5 +189,12 @@
   "up.feature_f1_card_text": "Read a card picture",
   "up.feature_f2_fields": "Find fields in card text",
   "up.feature_f4_description": "Draft an object description",
-  "up.feature_f5_pairs": "Find possible matches"
+  "up.feature_f5_pairs": "Find possible matches",
+  "up.feature_second_reader": "Read again",
+  "up.feature_f6_letter": "Draft a letter",
+  "up.cloud_model": "Cloud model",
+  "up.references_hidden": "Private record references are hidden.",
+  "up.document": "Document",
+  "up.picture": "Picture",
+  "app.about.cloud": "Cloud help checks that requests come from this app."
 }

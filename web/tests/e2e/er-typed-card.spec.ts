@@ -73,6 +73,7 @@ test('Not now and Close dismiss the card sheet without sending', async ({ page }
 
 test('a card typed by hand is approved with the words on the card', async ({ page }) => {
   await start(page, '2026.14.3\nBrass ship compass\nShelf B2');
+  await expect(main(page).getByRole('button', { name: 'Approve card', exact: true })).toBeDisabled();
   await page.getByLabel('Number', { exact: true }).fill('2026.14.3');
   await page.getByLabel('Object name', { exact: true }).fill('Brass ship compass');
   await press(page, 'Approve card');
@@ -80,6 +81,7 @@ test('a card typed by hand is approved with the words on the card', async ({ pag
   await press(page, 'View sources');
   await expect(main(page).getByText('2026.14.3').first()).toBeVisible();
   await expect(main(page).getByText('Brass ship compass').first()).toBeVisible();
+  await expect(main(page).getByText('No value recorded', { exact: true })).toHaveCount(3);
 });
 
 test('a typed value that is not on the card is refused and nothing is saved', async ({ page }) => {

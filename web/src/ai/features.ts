@@ -141,10 +141,14 @@ export async function draftDescription(approved: ApprovedFields, signal?: AbortS
   }
 }
 
-export function pairBatch(records: readonly BatchRecord[]): { records: BatchRecord[]; input: CallInput } {
+export function pairBatch(records: readonly BatchRecord[]) {
   const limit = Math.floor(app.hybrid.config.number('batch_max'));
-  const body = cloudBody('F5', { records: records.slice(0, Math.max(0, limit)) });
+  const selected = records.slice(0, Math.max(0, limit));
+  const body = cloudBody('F5', {
+    records: selected.map((record, index) => ({ ...record, id: `Record_${index + 1}` })),
+  });
+  const localIds = new Map(body.records.map(({ id }, index) => [id, selected[index]!.id]));
   return {
-    ...body, input: { prompt: promptFor('f5_pairs').replace('{records}', () => JSON.stringify(body.records)) },
+    ...body, localIds, input: { prompt: promptFor('f5_pairs').replace('{records}', () => JSON.stringify(body.records)) },
   };
 }

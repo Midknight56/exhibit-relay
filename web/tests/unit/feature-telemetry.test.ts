@@ -1,3 +1,5 @@
+import type { Job } from '@kit';
+import { ledgerText } from '../../src/screens/S22Ledger';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 async function shellTelemetry(strict: boolean) {
@@ -39,4 +41,15 @@ describe('shell feature telemetry', () => {
     expect(release.app.telemetry.log('wait_cloud_shown', { feature: 'f9_none' })).toBe(false);
     expect(release.app.events).toEqual([]);
   });
+});
+
+it('copies plain task and error words for older jobs', () => {
+  const jobs = ['second_reader', 'f6_letter', 'retired_task'].map(feature => ({
+    feature, status: 'waiting_quota', attempts: 1, nextTryAt: 1795000000000, lastError: 'rate_limited',
+  } as Job));
+  const text = ledgerText({}, jobs);
+  expect(text).toContain('Read again');
+  expect(text).toContain('Draft a letter');
+  expect(text).toContain('Task');
+  expect(text).not.toMatch(/second_reader|f6_letter|retired_task|rate_limited/);
 });

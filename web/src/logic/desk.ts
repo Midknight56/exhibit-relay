@@ -32,7 +32,8 @@ export function recordSources(object: ObjectRecord, cards: readonly CardRecord[]
     const card = linked.find((row) => row.fields[field].value === recordValue) ??
       (recordValue === undefined ? linked.find((row) => row.fields[field].value) : undefined);
     const quote = card?.fields[field].quote;
-    const line = quote && card ? transcriptLines(card.transcript).find((text) => text.includes(quote)) ?? quote : null;
-    return { cardId: card?.id ?? linked[0]?.id ?? null, line };
+    const line = quote && card?.fields[field].value.trim() ? transcriptLines(card.transcript).find((text) => text.includes(quote)) ?? quote : null;
+    const value = (recordValue ?? card?.fields[field].value ?? '').trim();
+    return { cardId: card?.id ?? linked[0]?.id ?? null, line, value };
   });
 }

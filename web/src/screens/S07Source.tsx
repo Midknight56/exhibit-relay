@@ -15,11 +15,12 @@ export function Source({ id, rows }: { id?: string; rows: WorkspaceRecords }) {
         <div><RecordTag number={object.number} /></div>
         <dl class="stack list">
           {cardFields.map((field) => {
-            const { line, cardId } = sources[field];
+            const { line, cardId, value } = sources[field];
             return <div key={field} class="card">
               <dt><strong>{t(`field.${field}`)}</strong></dt>
-              <dd class="quote payload flush">{line ?? t('source.typed_by_hand')}</dd>
-              {cardId && <dd class="flush"><Button onClick={() => go(cardRoute(cardId))}>{t('source.open_card')}</Button></dd>}
+              <dd class="quote payload flush">{line ?? (value || t('source.no_value'))}</dd>
+              {!line && value && <dd class="flush">{t('source.saved_value')}</dd>}
+              {line && cardId && <dd class="flush"><Button onClick={() => go(cardRoute(cardId))}>{t('source.open_card')}</Button></dd>}
             </div>;
           })}
         </dl>

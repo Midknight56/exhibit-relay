@@ -17,10 +17,11 @@ function csvCell(text: string): string {
   return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
 }
 
-export function exportCsv(objects: readonly RegisterRow[]): string {
+export function exportCsv(objects: readonly RegisterRow[], places: readonly Pick<PlaceRecord, 'id' | 'label'>[]): string {
+  const labels = new Map(places.map(({ id, label }) => [id, label]));
   const lines = ['number,name,description,place'];
   for (const { number, name, description, place_id } of objects) {
-    lines.push([number, name, description, place_id ?? ''].map(csvCell).join(','));
+    lines.push([number, name, description, labels.get(place_id ?? '') ?? ''].map(csvCell).join(','));
   }
   return lines.join('\r\n') + '\r\n';
 }

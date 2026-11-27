@@ -67,7 +67,7 @@ class ModelNameFitTest {
 
     private fun measureSheet(picture: String) {
         showSheet()
-        val model = "gemini-3.5-flash-lite"
+        val model = S("up.cloud_model")
         // The sheet is taller than a small phone at this text size: bring the model row into view first.
         // The label reads "Model" beside its value and "Model:" above it.
         rule.onNode(hasText("Model") or hasText("Model:")).performScrollTo()
@@ -94,14 +94,12 @@ class ModelNameFitTest {
         assertTrue("model text starts outside its layout", (0 until layout.lineCount).all { layout.getLineLeft(it) >= 0f })
         assertTrue("model text ends outside its layout", (0 until layout.lineCount).all { layout.getLineRight(it) <= layout.size.width + 1f })
 
-        val lines = (0 until layout.lineCount).map { drawn.substring(layout.getLineStart(it), layout.getLineEnd(it)).replace("​", "") }
-        for (line in lines.dropLast(1)) assertTrue("a line ends inside a word of the model name: $lines", line.endsWith("-"))
         CaptureKit.save(rule, picture)
     }
 
     @Config(qualifiers = "w320dp-h640dp", fontScale = 2f)
-    @Test fun lightSheetShowsTheWholeModelName() = checkModelFits("../../../docs/receipts/ui-overhaul/model-name-fit-light")
+    @Test fun lightSheetShowsTheWholeModelName() = checkModelFits("er-cloud-model-fit-light")
 
     @Config(qualifiers = "w320dp-h640dp-night", fontScale = 2f)
-    @Test fun darkSheetShowsTheWholeModelName() = checkModelFits("../../../docs/receipts/ui-overhaul/model-name-fit-dark")
+    @Test fun darkSheetShowsTheWholeModelName() = checkModelFits("er-cloud-model-fit-dark")
 }

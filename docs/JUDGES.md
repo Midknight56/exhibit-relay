@@ -32,9 +32,9 @@ No login is needed for this walk.
    Shelf B2
    ```
 4. Mark the donor line. Press **Mark the donor line** and tick `Given by Ada Moreau`. Press **Mark the donor line** again to close the list.
-5. Find the fields and approve the card. Press **Find fields in card text**. If this browser has no built in model, **What goes up** opens: press **Cloud help**, answer **Are you 18 or older?** and **Where do you live?**, press **Continue**, read the exact text that would go up, and press **Send**. Each field shows **Words on the card** under it. If the page says “Some fields could not be filled. Type what the card says.”, type `2026.14.3` in **Number** and `Brass ship compass` in **Object name**. Press **Approve card**.
-6. Read the sources. Press **View sources**. Each field shows the card line it came from. Press **Home**.
-7. Type a second card with a near same number. Press **Add cards**, then **Type**. Paste these three lines, press **Save card**, then fill the fields as in step 5 and press **Approve card**.
+5. Find the fields and approve the card. Press **Find fields in card text**. If this browser has no built in model, **What goes up** opens: press **Cloud help**, answer **Are you 18 or older?** and **Where do you live?**, press **Continue**, read the exact text that would go up, and press **Send**. Each field shows **Words on the card** under it. If the page says “Some fields could not be filled. Type what the card says.”, type `2026.14.3` in **Number** and `Brass ship compass` in **Object name**. If **Date received** is empty, enter `20 November 2026` on the first card. Press **Approve card**.
+6. Read the sources. Press **View sources**. Look for the card lines and any fields that say **No value recorded**. Press **Home**.
+7. Type a second card with a near same number. Press **Add cards**, then **Type**. Paste these three lines, press **Save card**, then fill **Number** and **Object name** from the card. Leave **Date received** empty and press **Approve card**.
    ```
    2026-014-03
    Compass in a wooden box
@@ -45,7 +45,7 @@ No login is needed for this walk.
 10. Put both objects on a shelf. Press **Home**, then **Locations**. Enter `Shelf B2` in **Place name** and press **Add place**. Under **Object record**, choose `2026.14.3`. Under **Move to**, choose `Shelf B2`. Press **Move**. Do the same for `2026.14.4`.
 11. Check what is still unknown. Press **Home**. **Unknowns** shows 1. Press it. `Compass in a wooden box` has **No date** and **No donor line**.
 12. Bring in an old list. Download https://exhibit-relay.web.app/old-register.csv. Press **Home**, **Register**, then **Import**. Choose the file under **Choose CSV file**. Press **Preview**. Check for “Rows ready to import: 2” and “Rows to fix: 3”. Each row to fix says why. Press **Import**.
-13. Export the register. Press **Back**. The register lists four records. Press **Export CSV**. The file has one row per record: number, name, description and place. It holds no donor line.
+13. Export the register. Press **Back**. The register lists four records. Press **Export CSV**. The file has each record's number, name, description and place name. It holds no donor line.
 14. Read the history. Press **History**. Every approval, move, new number and import is listed.
 15. Look through More. Press **More** and check that **Cloud help** is off, unless you turned it on in step 5. Open **What goes up**, then press **Back**. Open **Ledger**, then press **Back**.
 
@@ -64,9 +64,15 @@ Open **More**, then **On device model** to check your device. Press **Get the mo
 
 - A field value that is not on the card. Type `Silver pocket watch` in **Object name** on the first card and press **Approve card**. The page says “That value does not match the words on the card.” Nothing is saved.
 - A row with no number, a number used twice in the file, or a place that does not exist. Step 12 lists all three. Nothing is dropped without a reason.
-- A draft description that adds a number, date or name that is not in the record.
+- A draft description that adds a number or date that is not in the record.
 
 ## Android and iPhone
 
-- Android. The steps are the same. A field shows **Words on the card** under it, which you can edit. **History** is on **Home**. Use the web for step 12.
+On Android, follow the web steps with these changes. You can edit **Words on the card** under each field. Open **History** from **Home**.
+
+10. Press **Home**, **Locations**, then **Add place**. Enter `Shelf B2` in **Place name** and press **Save**. Under **Object record**, choose **Brass ship compass**. Under **Move to**, choose **Shelf B2** and press **Move**. Repeat for **Compass in a wooden box**.
+11. Press **Home**, then **Unknowns**. The count is 1. **Compass in a wooden box** has **No date** and **No donor line**.
+12. Download the sample file linked in web step 12. Press **Home**, **Register**, then **Import**. Press **Choose CSV file** and select the downloaded file. Press **Preview**. Check for **Rows ready to import: 2** and **Rows to fix: 3**. Press **Import**.
+13. Press **Back** to return to **Register**. Check that it lists four records. Press **Export CSV** and choose where to share or save the file. The file gives each record's number, name, description and place name. It holds no donor line.
+
 - iPhone. Use the web steps above in Safari. Type the fields if the browser has no built in model.

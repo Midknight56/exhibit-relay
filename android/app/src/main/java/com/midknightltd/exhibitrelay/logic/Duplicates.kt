@@ -14,3 +14,19 @@ fun duplicateGroups(objects: List<NumberedRecord>): List<DuplicateGroup> {
         DuplicateGroup(number, if (group.values.toSet().size == 1) "exact" else "near", group.keys.sorted())
     }
 }
+
+internal fun keptPairs(history: List<HistoryRecord>): (String, String) -> Boolean {
+    val sets = history.filter { it.action == "keep" }.map {
+        if (it.old.isNotEmpty()) setOf(it.target, it.new) else it.new.split(',').toSet()
+    }
+    return { a, b -> sets.any { a in it && b in it } }
+}
+
+internal fun unresolvedDuplicateGroups(objects: List<NumberedRecord>, history: List<HistoryRecord>): List<DuplicateGroup> {
+    val isKept = keptPairs(history)
+    return duplicateGroups(objects).filter { group ->
+        group.object_ids.withIndex().any { (index, a) ->
+            group.object_ids.drop(index + 1).any { b -> !isKept(a, b) }
+        }
+    }
+}

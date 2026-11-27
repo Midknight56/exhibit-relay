@@ -94,6 +94,14 @@ class BoardDuplicatesTest {
         CaptureKit.save(rule, "er-board-duplicates-end")
     }
 
+    @Test fun keepBothRemovesOnlyTheGroupYouChoose() {
+        openDuplicates()
+        tap(button("duplicates.keep"))
+        rule.onAllNodesWithTag("duplicate-card", useUnmergedTree = true).assertCountEquals(1)
+        rule.onNodeWithText("Compass in a wooden box").assertDoesNotExist()
+        rule.onNodeWithText("Small tin lantern").assertExists()
+    }
+
     @Test fun openingAnotherGroupClosesTheFirstAndKeepsItsDraftAndError() {
         openDuplicates()
         val save = rule.onNode(hasText(S("common.save")) and hasClickAction())
@@ -101,7 +109,7 @@ class BoardDuplicatesTest {
         val lastCard = rule.onAllNodesWithTag("duplicate-card", useUnmergedTree = true).onLast()
         val firstRenumber = button("duplicates.renumber")
         val lastMerge = button("duplicates.merge", last = true)
-        tap(button("duplicates.keep"))
+        tap(firstRenumber)
         newNumber().performScrollTo().performTextReplacement("2026.14.3")
         save.performClick()
         val failure = rule.onNodeWithText(S("setup.save_failed"))

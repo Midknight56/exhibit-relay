@@ -309,7 +309,7 @@ internal data class RegisterPair(val a: String, val b: String, val left: String,
 internal fun Core.registerPairs(jobs: List<CloudJob>, snapshot: Workspace = workspace.value): List<RegisterPair> {
     val rows = snapshot.registerRecords()
     val batch = batch(snapshot, rows) ?: return emptyList()
-    val kept = rows.history.filter { it.action == "keep" }.map { it.new }.toSet()
+    val isKept = keptPairs(rows.history)
     val answer = jobs.filter {
         it.kind == F5 && it.status == JobStatus.DONE && it.payloadRef == batch.workspace && it.payload == batch.prompt
     }.maxByOrNull { it.updatedAt }?.result ?: return emptyList()
@@ -321,7 +321,7 @@ internal fun Core.registerPairs(jobs: List<CloudJob>, snapshot: Workspace = work
         val b = pair.stringValue("b")?.let(batch.localIds::get) ?: return@mapNotNull null
         val left = pair.stringValue("quote_a") ?: return@mapNotNull null
         val right = pair.stringValue("quote_b") ?: return@mapNotNull null
-        if (listOf(a, b).sorted().joinToString(",") in kept) null else RegisterPair(a, b, left, right)
+        if (isKept(a, b)) null else RegisterPair(a, b, left, right)
     }.distinctBy { listOf(it.a, it.b).sorted() }
 }
 

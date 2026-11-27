@@ -123,7 +123,7 @@ test('a judge can follow the web walk from the tour to More', async ({ page }, i
   await step(1, 'Take the tour', async (picture) => {
     await check('From a box to a register.');
     await press('Next');
-    await check('Donor names stay here.');
+    await check('Keep donor lines private.');
     await press('Next');
     await check('Find what is wrong.');
     await picture();

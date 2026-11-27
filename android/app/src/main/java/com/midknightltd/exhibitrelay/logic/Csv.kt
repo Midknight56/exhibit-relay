@@ -26,10 +26,11 @@ private val csvSpecial = Regex("[\",\r\n]")
 private fun csvCell(text: String): String =
     if (csvSpecial.containsMatchIn(text)) "\"${text.replace("\"", "\"\"")}\"" else text
 
-fun exportCsv(objects: List<RegisterRow>): String = buildString {
+fun exportCsv(objects: List<RegisterRow>, places: List<PlaceRecord>): String = buildString {
+    val labels = places.associate { it.id to it.label }
     append("number,name,description,place\r\n")
     for (record in objects) {
-        val cells = listOf(record.number, record.name, record.description, record.place_id.orEmpty())
+        val cells = listOf(record.number, record.name, record.description, labels[record.place_id].orEmpty())
         append(cells.joinToString(",", transform = ::csvCell))
         append("\r\n")
     }

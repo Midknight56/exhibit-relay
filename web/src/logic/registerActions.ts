@@ -1,6 +1,6 @@
 import { checkF4, checkF5, type ApprovedFields } from '@shared/logic/aiChecks';
 import { exportCsv, importCsv, type CsvColumns } from '@shared/logic/csv';
-import { duplicateGroups } from '@shared/logic/duplicates';
+import { duplicateGroups, keptPairs, unresolvedDuplicateGroups } from '@shared/logic/duplicates';
 import { appendHistory } from '@shared/logic/history';
 import { normalise } from '@shared/logic/numbers';
 import { moveObject, movePlace } from '@shared/logic/places';
@@ -142,11 +142,14 @@ export function linkCard(id: string, cardId: string) {
   });
 }
 
-export function duplicateReview(objects: readonly ObjectRecord[], candidates: readonly Candidate[]) {
+export function duplicateReview(
+  objects: readonly ObjectRecord[], candidates: readonly Candidate[], history: readonly HistoryRecord[] = [],
+) {
+  const isKept = keptPairs(history);
   const ids = new Set(objects.map(({ id }) => id));
   return {
-    groups: duplicateGroups(objects),
-    candidates: candidates.filter(({ a, b }) => ids.has(a) && ids.has(b)),
+    groups: unresolvedDuplicateGroups(objects, isKept),
+    candidates: candidates.filter(({ a, b }) => ids.has(a) && ids.has(b) && !isKept(a, b)),
   };
 }
 
@@ -171,7 +174,9 @@ export function returnedCandidates(objects: readonly ObjectRecord[], results: re
 
 export type DuplicateAction = 'keep' | 'merge' | 'renumber';
 
-export function resolveDuplicate(leftId: string, rightId: string, action: DuplicateAction, number = '') {
+export function resolveDuplicate(
+  leftId: string, rightId: string, action: DuplicateAction, number = '', groupIds: readonly string[] = [],
+) {
   return registerEdit(async (db) => {
     const left = await db.get('objects', leftId);
     const right = await db.get('objects', rightId);
@@ -200,7 +205,17 @@ export function resolveDuplicate(leftId: string, rightId: string, action: Duplic
         }));
         await db.removeObject(right.id);
       }
-      await db.history({ ...change, target: left.id, action, old: right.id, new: action === 'merge' ? left.id : right.id });
+      if (action === 'keep' && groupIds.length > 2) {
+        const ids = [...new Set(groupIds)].sort();
+        const rows = await db.list('objects');
+        const matches = new Set(rows.filter((row) => normalise(row.number) === normalise(left.number)).map(({ id }) => id));
+        if (ids.some((id) => !matches.has(id))) return refuse('err.save');
+        const members = ids.join(',');
+        if (members.length > rules.history_new_max.value) return refuse('err.save');
+        await db.history({ ...change, target: ids[0]!, action, old: '', new: members });
+      } else {
+        await db.history({ ...change, target: left.id, action, old: right.id, new: action === 'merge' ? left.id : right.id });
+      }
     }
     return ok;
   });
@@ -270,7 +285,8 @@ export function importRegisterCsv(csv: string, columns: CsvColumns) {
 }
 
 export async function csvForRegister() {
-  return exportCsv((await app.repo.registerRecords()).objects);
+  const { objects, places } = await app.repo.registerRecords();
+  return exportCsv(objects, places);
 }
 
 export async function jsonForRegister() {

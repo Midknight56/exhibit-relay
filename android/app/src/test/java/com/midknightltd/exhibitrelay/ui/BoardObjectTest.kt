@@ -110,6 +110,7 @@ class BoardObjectTest {
 
         sources.performClick()
         words("source.title").assertExists()
+        rule.onAllNodesWithText("No value recorded").assertCountEquals(3)
         button("common.back").performClick()
         move.performClick()
         words("locations.title").assertExists()

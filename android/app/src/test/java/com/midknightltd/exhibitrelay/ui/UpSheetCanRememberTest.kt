@@ -2,6 +2,7 @@ package com.midknightltd.exhibitrelay.ui
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.midknightltd.exhibitrelay.data.Core
@@ -51,6 +52,7 @@ class UpSheetCanRememberTest {
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("up-send").fetchSemanticsNodes().isNotEmpty() }
         CaptureKit.save(rule, "er-port-up-sheet-can-remember")
         rule.onNodeWithTag("up-dont-ask").assertDoesNotExist()
+        rule.onNodeWithText("Cloud model").assertExists()
         rule.onNodeWithTag("up-not-now").performClick()
         rule.waitUntil(5_000) { refusedAsk.answer.isCompleted }
         core.sheetFlow.value = null

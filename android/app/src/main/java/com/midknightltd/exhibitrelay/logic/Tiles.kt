@@ -7,12 +7,15 @@ data class WorkspaceTiles(
     val unknowns: Int,
 )
 
-fun workspaceTiles(cards: List<CardRecord>, objects: List<ObjectRecord>, places: List<IdentifiedRecord>): WorkspaceTiles {
+fun workspaceTiles(
+    cards: List<CardRecord>, objects: List<ObjectRecord>, places: List<IdentifiedRecord>,
+    history: List<HistoryRecord> = emptyList(),
+): WorkspaceTiles {
     val missingProof = checkObjectProof(cards, places)
     return WorkspaceTiles(
         cards.count { it.state == "new" || it.state == "read" },
         objects.count { it.status == "draft" || it.status == "reviewed" },
-        duplicateGroups(objects).size,
+        unresolvedDuplicateGroups(objects, history).size,
         objects.count { missingProof(it).isNotEmpty() },
     )
 }
