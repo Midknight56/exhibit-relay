@@ -52,7 +52,7 @@ class UpSheetCanRememberTest {
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("up-send").fetchSemanticsNodes().isNotEmpty() }
         CaptureKit.save(rule, "er-port-up-sheet-can-remember")
         rule.onNodeWithTag("up-dont-ask").assertDoesNotExist()
-        rule.onNodeWithText("Cloud model").assertExists()
+        rule.onNodeWithText("gemini-3.5-flash-lite").assertExists()
         rule.onNodeWithTag("up-not-now").performClick()
         rule.waitUntil(5_000) { refusedAsk.answer.isCompleted }
         core.sheetFlow.value = null

@@ -13,8 +13,7 @@ test('the sheet shows no Do not ask again for a feature the app does not allow',
   });
   const sheet = page.locator('[data-preview]');
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByText('Cloud model', { exact: true })).toBeVisible();
-  await expect(sheet.getByText('m-a', { exact: true })).toHaveCount(0);
+  await expect(sheet.getByText('m-a', { exact: true })).toBeVisible();
   await expect(sheet.locator('[data-payload]')).toHaveText('Example text to send.');
   await expect(sheet.getByText('Do not ask again', { exact: false })).toHaveCount(0);
 });

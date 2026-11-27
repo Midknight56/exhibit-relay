@@ -89,7 +89,7 @@ export function WhatGoesUp({ req }: { req: AskRequest }) {
         <div class="stack" data-preview>
           <AdaptiveTable rows={[
             { id: 'feature', cells: [{ value: t('up.feature') }, { value: featureWords(d.feature) }] },
-            { id: 'model', cells: [{ value: t('up.model') }, { value: t('up.cloud_model') }] },
+            { id: 'model', cells: [{ value: t('up.model') }, { value: d.modelName ?? '', mono: true }] },
             { id: 'size', cells: [{ value: t('up.size') }, { value: bytesText(d.bytes), mono: true, bytes: d.bytes }] },
           ]} />
           {req.image && <img class="crop-preview" src={req.image.url} alt="" width={req.image.width} height={req.image.height} />}
@@ -128,7 +128,7 @@ export function UpLog() {
             columns={[{ label: t('up.time') }, { label: t('up.feature') }, { label: t('up.model') }, { label: t('up.size'), numeric: true }]}
             rows={rows.map((r) => ({ id: r.id, cells: [
               { value: time(r.at) }, { value: featureWords(r.feature) },
-              { value: t('up.cloud_model') }, { value: bytesText(r.bytesUp), mono: true },
+              { value: r.modelName ?? '', mono: true }, { value: bytesText(r.bytesUp), mono: true },
             ] }))} />}
           {previews.length > 0 && <div class="stack">
             <h2 class="title">{t('up.last_sends', { n: previews.length })}</h2>
@@ -136,6 +136,7 @@ export function UpLog() {
               const receipt = receiptText(entry.feature, entry.text);
               return <details class="card" key={i}>
                 <summary>{featureWords(entry.feature)} {bytesText(entry.bytes)}</summary>
+                {entry.modelName && <span class="mono">{entry.modelName}</span>}
                 <span>{t(receipt.hiddenReferences ? 'up.references_hidden' : 'up.text_exact')}</span>
                 {receipt.text && <pre class="quote payload">{receipt.text}</pre>}
               </details>;

@@ -33,6 +33,7 @@ import com.midknightltd.exhibitrelay.data.Consent
 import com.midknightltd.exhibitrelay.data.Core
 import com.midknightltd.exhibitrelay.data.answerEligibility
 import com.midknightltd.exhibitrelay.data.grantText
+import com.midknightltd.exhibitrelay.data.modelKeyOf
 import com.midknightltd.exhibitrelay.data.setCloudHelp
 import com.midknightltd.exhibitrelay.logic.bytesText
 import com.midknightltd.hybridkit.base.CloudState
@@ -123,6 +124,7 @@ fun UpSheetHost(core: Core) {
     val r = req ?: return
     val privateData by core.privateData.collectAsState()
     val p = r.payload
+    val model = core.config.models(core.modelKeyOf(p.feature)).firstOrNull() ?: ""
     val isPhoto = p.attachments.any { it.kind == "image" }
     val isText = p.attachments.isEmpty()
     var ticked by remember(r) { mutableStateOf(false) }
@@ -173,7 +175,7 @@ fun UpSheetHost(core: Core) {
                 }
                 else -> {
                     AdaptiveTableRow(S("up.feature"), featureWords(p.feature))
-                    AdaptiveTableRow(S("up.model"), S("up.cloud_model"))
+                    AdaptiveTableRow(S("up.model"), model)
                     AdaptiveTableRow(S("up.size"), bytesText(p.totalBytes.toLong()), numeric = true)
                     p.attachments.forEach { a -> Text(text = "${S(if (a.kind == "image") "up.picture" else "up.document")}, ${bytesText(a.bytes.toLong())}", style = AppType.small, color = AppTheme.pal.secondText) }
                     CardBox { Text(text = p.text, style = AppType.small, color = AppTheme.pal.text, modifier = Modifier.testTag("up-payload")) }

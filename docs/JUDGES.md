@@ -72,7 +72,7 @@ On Android, follow the web steps with these changes. You can edit **Words on the
 
 10. Press **Home**, **Locations**, then **Add place**. Enter `Shelf B2` in **Place name** and press **Save**. Under **Object record**, choose **Brass ship compass**. Under **Move to**, choose **Shelf B2** and press **Move**. Repeat for **Compass in a wooden box**.
 11. Press **Home**, then **Unknowns**. The count is 1. **Compass in a wooden box** has **No date** and **No donor line**.
-12. Download the sample file linked in web step 12. Press **Home**, **Register**, then **Import**. Press **Choose CSV file** and select the downloaded file. Press **Preview**. Check for **Rows ready to import: 2** and **Rows to fix: 3**. Press **Import**.
+12. Download the old register file linked in web step 12. Press **Home**, **Register**, then **Import**. Press **Choose CSV file** and select the downloaded file. Press **Preview**. Check for **Rows ready to import: 2** and **Rows to fix: 3**. Press **Import**.
 13. Press **Back** to return to **Register**. Check that it lists four records. Press **Export CSV** and choose where to share or save the file. The file gives each record's number, name, description and place name. It holds no donor line.
 
 - iPhone. Use the web steps above in Safari. Type the fields if the browser has no built in model.

@@ -67,7 +67,7 @@ class ModelNameFitTest {
 
     private fun measureSheet(picture: String) {
         showSheet()
-        val model = S("up.cloud_model")
+        val model = "gemini-3.5-flash-lite"
         // The sheet is taller than a small phone at this text size: bring the model row into view first.
         // The label reads "Model" beside its value and "Model:" above it.
         rule.onNode(hasText("Model") or hasText("Model:")).performScrollTo()
