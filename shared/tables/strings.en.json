@@ -149,6 +149,8 @@
   "up.kept_total": "{n} never sent",
   "up.sync_line": "Sync sends workspace records and job status.",
   "up.blocked": "The cloud is closed: {why}",
+  "up.blocked.off": "Cloud help is off. Turn it on to send this.",
+  "up.blocked.reason": "{why}.",
   "up.continue": "Continue",
   "ledger.title": "Ledger",
   "ledger.device": "On this device",

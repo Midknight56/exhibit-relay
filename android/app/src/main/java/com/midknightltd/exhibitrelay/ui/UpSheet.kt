@@ -68,6 +68,8 @@ fun reasonWords(why: String): String = S(
     }
 )
 
+fun blockedWords(why: String): String = if (why == "off") S("up.blocked.off") else S("up.blocked.reason", "why" to reasonWords(why))
+
 /** The feature's name from the shared words (up.feature_<id>); the id itself when the table has none. */
 fun featureWords(feature: String): String = S("up.feature_$feature").takeUnless { it == "up.feature_$feature" } ?: feature
 
@@ -167,7 +169,7 @@ fun UpSheetHost(core: Core) {
             when {
                 why == "questions" -> CloudQuestions(core) { }
                 why != null -> {
-                    Text(text = S("up.blocked", "why" to reasonWords(why)), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("up-blocked"))
+                    Text(text = blockedWords(why), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("up-blocked"))
                     if (why == "off") ActionButton(text = S("more.cloud"), primary = false, onClick = { core.setCloudHelp(true) })
                     ActionButton(text = S("up.not_now"), primary = false, onClick = { answer(Decision.NOT_NOW) })
                 }

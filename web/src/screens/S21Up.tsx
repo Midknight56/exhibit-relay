@@ -66,7 +66,9 @@ export function WhatGoesUp({ req }: { req: AskRequest }) {
   return (
     <Sheet title={t('up.title')} onClose={() => answer('not_now')} footer={footer}>
       {needQ ? <Questions onDone={() => { /* the sheet re-renders with the gate open or a reason */ }} /> : blocked || isOff ? (
-        <div class="stack"><p data-blocked={blocked ?? 'off'}>{t('up.blocked', { why: t(CLOSED_WORDS[blocked ?? 'off']) })}</p>
+        <div class="stack"><p data-blocked={blocked ?? 'off'}>{isOff
+          ? t('up.blocked.off')
+          : t('up.blocked.reason', { why: t(CLOSED_WORDS[blocked!]) })}</p>
           {isOff && <Button onClick={() => saveConsent({ cloud_help_on: true })}>{t('more.cloud')}</Button>}
           <Button onClick={() => answer('not_now')}>{t('up.not_now')}</Button></div>
       ) : (

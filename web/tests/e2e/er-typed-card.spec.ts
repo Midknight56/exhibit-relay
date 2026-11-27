@@ -41,7 +41,7 @@ test('the first Send fills fields after enabling Cloud help in the preview sheet
 
   await press(page, 'Find fields in card text');
   const sheet = page.getByRole('dialog', { name: 'What goes up' });
-  await expect(sheet.getByText('The cloud is closed: Cloud help is off')).toBeVisible();
+  await expect(sheet.getByText('Cloud help is off. Turn it on to send this.')).toBeVisible();
   await sheet.getByRole('button', { name: 'Cloud help', exact: true }).click();
   await sheet.getByRole('button', { name: 'Yes', exact: true }).click();
   await sheet.getByLabel('Where do you live?').selectOption({ label: 'Canada' });

@@ -36,6 +36,11 @@ class LinkWordsTest {
             "Your browser closed the Google window. Allow popups for this site, then try again.")
     }
 
+    @Test fun aClosedCloudUsesPlainSentences() {
+        assertEquals("Cloud help is off. Turn it on to send this.", blockedWords("off"))
+        assertEquals("Not offered in your country.", blockedWords("country"))
+    }
+
     private fun check(answer: GoogleToken, tag: String, expected: String) {
         val w = DebugWorld(scope)
         Seed.workspace(w.core)

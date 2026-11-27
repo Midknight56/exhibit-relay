@@ -199,7 +199,7 @@ test('a judge can follow the web walk from the tour to More', async ({ page }, i
     await press('Draft description');
     // Cloud help is off, so the app asks first; Not now keeps the draft on this device.
     const ask = page.getByRole('dialog', { name: 'What goes up' });
-    await expect(ask.getByText('The cloud is closed: Cloud help is off')).toBeVisible();
+    await expect(ask.getByText('Cloud help is off. Turn it on to send this.')).toBeVisible();
     await ask.getByRole('button', { name: 'Not now', exact: true }).click();
     await expect(words(page, walk.draft)).toBeVisible();
     await expect(main(page).getByText('Draft', { exact: true }).first()).toBeVisible();
