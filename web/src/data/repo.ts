@@ -35,7 +35,10 @@ export interface JobDoc extends Record<string, unknown> {
   updated_at: string;
 }
 
-export interface Snapshot { workspace: Workspace | null; jobs: JobDoc[] }
+export interface Snapshot { workspace: Workspace | null; jobs: JobDoc[]; register: WorkspaceRecords }
+export const emptySnapshot: Snapshot = {
+  workspace: null, jobs: [], register: { settings: [], cards: [], objects: [], places: [], history: [] },
+};
 
 export const workspacePath = (id: string) => 'workspaces/' + id;
 const isWorkspace = (key: string) => /^workspaces\/[^/]+$/.test(key);
@@ -47,24 +50,50 @@ export class LoadError extends Error {
   constructor(readonly cause: unknown) { super('Saved workspace could not be read'); }
 }
 
+function registerRows(
+  workspace: Workspace | null, rows: { key: string; value: unknown }[], local: { key: string; value: CardRecord }[],
+): WorkspaceRecords {
+  const path = workspace && workspacePath(workspace.id);
+  const child = <T>(kind: string): T[] => path ? rows
+    .filter(({ key }) => key.startsWith(`${path}/${kind}/`)).map(({ value }) => value as T) : [];
+  const cards = new Map(child<CardRecord>('cards').map((card) => [card.id, card]));
+  if (path) {
+    for (const { key, value } of local) {
+      if (key.startsWith(draftPrefix(path)) && cards.get(value.id)?.state !== 'approved') cards.set(value.id, value);
+    }
+  }
+  return {
+    settings: child<SettingsRecord>('settings'),
+    cards: [...cards.values()].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)),
+    objects: child<ObjectRecord>('objects'), places: child<PlaceRecord>('places'), history: child<HistoryRecord>('history'),
+  };
+}
+
 export function createRepo({ store, now = () => new Date().toISOString(), id = () => crypto.randomUUID(), onWrite }: {
   store: OwnerStore;
   now?: () => string;
   id?: () => string;
   onWrite?: () => void;
 }) {
-  let snapshot: Snapshot = { workspace: null, jobs: [] };
+  let snapshot = emptySnapshot;
+  let nextLoad = 0;
+  let publishedLoad = 0;
   const subscribers = new Set<(value: Snapshot) => void>();
 
+  const readRegister = () => Promise.all([store.all<Workspace | JobDoc>('records'), store.all<CardRecord>('private')]);
+
   async function load() {
+    const request = ++nextLoad;
     try {
-      const records = await store.all<Workspace | JobDoc>('records');
+      const [records, local] = await readRegister();
+      if (request < publishedLoad) return;
       const saved = records.find(({ key }) => isWorkspace(key));
       const workspace = saved?.value as Workspace | undefined;
       if (saved && !validCloudRecord(saved.key, cloudBody(saved.key, saved.value))) throw new Error('Invalid workspace record');
       const prefix = workspace ? workspacePath(workspace.id) + '/jobs/' : '';
       const jobs = workspace ? records.filter(({ key }) => key.startsWith(prefix)).map(({ value }) => value as JobDoc) : [];
-      snapshot = { workspace: workspace ?? null, jobs };
+      snapshot = { workspace: workspace ?? null, jobs, register: registerRows(workspace ?? null, records, local) };
+      publishedLoad = request;
     } catch (error) {
       throw new LoadError(error);
     }
@@ -192,22 +221,8 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
     },
     async registerRecords(): Promise<WorkspaceRecords> {
       const workspace = snapshot.workspace;
-      const rows = await store.all<DomainRecord>('records');
-      const local = await store.all<CardRecord>('private');
-      const path = workspace && workspacePath(workspace.id);
-      const child = <T>(kind: string): T[] => path ? rows
-        .filter(({ key }) => key.startsWith(`${path}/${kind}/`)).map(({ value }) => value as T) : [];
-      const cards = new Map(child<CardRecord>('cards').map((card) => [card.id, card]));
-      if (path) {
-        for (const { key, value } of local) {
-          if (key.startsWith(draftPrefix(path)) && cards.get(value.id)?.state !== 'approved') cards.set(value.id, value);
-        }
-      }
-      return {
-        settings: child<SettingsRecord>('settings'),
-        cards: [...cards.values()].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)),
-        objects: child<ObjectRecord>('objects'), places: child<PlaceRecord>('places'), history: child<HistoryRecord>('history'),
-      };
+      const [rows, local] = await readRegister();
+      return registerRows(workspace, rows, local);
     },
     async saveCard(input: Pick<CardRecord, 'transcript' | 'side' | 'photo_local_id' | 'donor_text'>) {
       const card = await store.tx(['records', 'private'], async (tx) => {

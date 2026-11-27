@@ -28,12 +28,13 @@ internal fun Workspace.registerRecords(): WorkspaceRecords = WorkspaceRecords(
 
 internal fun Core.registerRecords(): WorkspaceRecords = workspace.value.registerRecords()
 
-internal fun Core.registerTiles(): WorkspaceTiles {
-    val records = registerRecords()
+internal fun Core.registerTiles(snapshot: Workspace = workspace.value): WorkspaceTiles {
+    val records = snapshot.registerRecords()
     return workspaceTiles(records.cards, records.objects, records.places)
 }
 
-internal fun Core.registerDuplicates(): List<DuplicateGroup> = duplicateGroups(registerRecords().objects)
+internal fun Core.registerDuplicates(records: WorkspaceRecords = registerRecords()): List<DuplicateGroup> =
+    duplicateGroups(records.objects)
 
 internal fun Core.registerUnknowns(): Map<String, List<UnknownKind>> {
     val records = registerRecords()

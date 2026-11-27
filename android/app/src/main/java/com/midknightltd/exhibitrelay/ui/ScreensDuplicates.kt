@@ -15,9 +15,10 @@ import kotlinx.coroutines.launch
 internal fun DuplicatesScreen(core: Core, nav: NavState) {
     val ws by core.workspace.collectAsState()
     val jobs by remember(core) { core.env.jobStore.observe() }.collectAsState(initial = emptyList())
-    val records = remember(ws) { ws.registerRecords() }.objects.associateBy { it.id }
-    val groups = remember(ws) { core.registerDuplicates() }
-    val candidates = core.registerPairs(jobs)
+    val rows = remember(ws) { ws.registerRecords() }
+    val records = rows.objects.associateBy { it.id }
+    val groups = remember(rows) { core.registerDuplicates(rows) }
+    val candidates = core.registerPairs(jobs, ws)
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var issue by rememberSaveable { mutableStateOf<String?>(null) }

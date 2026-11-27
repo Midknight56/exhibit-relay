@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { createSignalWatcher, createManualSignal, createTelemetry, createIdbStore, createMemoryStore, type GateState, type PayloadDescription, type PreviewDecision, type Job, type KeyValueStore, type SignalWatcher, type RemoteSource, type Kit } from '@kit';
 import { guardCounts, eventLog, eventTable } from './telemetry';
 import { createIdbOwnerStore, createMemoryOwnerStore, deleteOwnerDb, TABLES, type OwnerStore } from '../data/ownerStore';
-import { createRepo, workspacePath, type Repo, type Snapshot } from '../data/repo';
+import { createRepo, emptySnapshot, workspacePath, type Repo, type Snapshot } from '../data/repo';
 import { storedPersonalValues } from '../data/schemas';
 import { replay, waitingCount, changes, type Change } from '../data/journal';
 import { createMemoryRemote, type TreeRemote } from '../data/syncRemote';
@@ -286,9 +286,10 @@ export async function activateOwner(next: OwnerStore, repo: Repo, account: AppSt
   copiedReviewOwner = copiedFrom;
   app.repo = repo;
   repo.subscribe((snap) => { if (app.repo === repo) set({ snap }); });
+  set({ snap: repo.snap() });
   await loadPrivate();
   await app.hybrid.preview.load();
-  set({ snap: repo.snap(), account });
+  set({ account });
   await refreshWaiting();
 }
 
@@ -377,7 +378,7 @@ async function cancelUnsent() {
 // ---------- start ----------
 
 const emptyState = (fake: boolean): AppState => ({
-  ready: false, snap: { workspace: null, jobs: [] },
+  ready: false, snap: emptySnapshot,
   prefs: { schema_version: 1, device_id: crypto.randomUUID(), tour_done: false, private_device: 'unknown' },
   consent: defaultConsent('pending', nowIso()), online: navigator.onLine, offline: { ready: false, noShell: false, updateReady: false }, waiting: 0, account: 'none', gate: { kind: 'no_api' },
   freshFetch: false, conflicts: [], jobs: [], ask: null, toast: null, storageError: false, fake,
@@ -397,10 +398,11 @@ export async function start(): Promise<void> {
   if (!install) { install = crypto.randomUUID(); await app.boot.set('install', install); }
   const owner = (await app.boot.get<string>('owner')) ?? `local/${install}`;
   app.store = await openOwner(owner);
-  app.repo = createRepo({ store: app.store, onWrite: () => { kickSync(); } });
-  await app.repo.load();
-  set({ snap: app.repo.snap() });
-  app.repo.subscribe((snap) => set({ snap }));
+  const repo = createRepo({ store: app.store, onWrite: () => { kickSync(); } });
+  app.repo = repo;
+  await repo.load();
+  set({ snap: repo.snap() });
+  repo.subscribe((snap) => { if (app.repo === repo) set({ snap }); });
   await loadPrivate();
   if (!(await app.store.get('private', 'prefs'))) await savePrefs({});
 

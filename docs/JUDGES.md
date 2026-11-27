@@ -6,7 +6,7 @@ Exhibit Relay turns a box of objects and their paper intake cards into a checked
 
 - Web. Open https://exhibit-relay.web.app in Chrome on a computer or phone.
 - Android. Use Android 8 or newer. See **Install on Android** below.
-- iPhone. Open the web link in Safari.
+- iPhone. Open the web link in Safari. To run the iPhone app, there is no TestFlight link. Build the app from this repo on a Mac with Xcode, as **iPhone** in README.md.
 
 ## Logins
 
@@ -32,7 +32,7 @@ No login is needed for this walk.
    Shelf B2
    ```
 4. Mark the donor line. Press **Mark the donor line** and tick `Given by Ada Moreau`. Press **Mark the donor line** again to close the list.
-5. Find the fields and approve the card. Press **Find fields in card text**. Each field shows **Words on the card** under it. If the page says “Some fields could not be filled. Type what the card says.”, type `2026.14.3` in **Number** and `Brass ship compass` in **Object name**. Press **Approve card**.
+5. Find the fields and approve the card. Press **Find fields in card text**. If this browser has no built in model, **What goes up** opens: press **Cloud help**, answer **Are you 18 or older?** and **Where do you live?**, press **Continue**, read the exact text that would go up, and press **Send**. Each field shows **Words on the card** under it. If the page says “Some fields could not be filled. Type what the card says.”, type `2026.14.3` in **Number** and `Brass ship compass` in **Object name**. Press **Approve card**.
 6. Read the sources. Press **View sources**. Each field shows the card line it came from. Press **Home**.
 7. Type a second card with a near same number. Press **Add cards**, then **Type**. Paste these three lines, press **Save card**, then fill the fields as in step 5 and press **Approve card**.
    ```
@@ -41,13 +41,13 @@ No login is needed for this walk.
    Shelf B2
    ```
 8. Give the second record a new number. Press **Home**. **Duplicates to check** shows 1. Press it. Both numbers are under **Similar numbers**. Press **Give new number**. Under **Record**, choose `2026-014-03 and Compass in a wooden box`. Enter `2026.14.4` in **New number**. Press **Save**. The page says “No duplicates to check.”
-9. Draft a description and approve the record. Press **Home**, **Register**, then `2026.14.3`. Press **Draft description**. **What goes up** says the cloud is closed because **Cloud help** is off. Press **Not now** to draft on this device. Read the **Draft** and press **Approve**. If the page says “No usable description came back.”, this browser has no built in model: press **Draft description** again, then **Cloud help**. Answer **Are you 18 or older?** and **Where do you live?**, press **Continue**, read the exact text that would go up, and press **Send**.
+9. Draft a description and approve the record. Press **Home**, **Register**, then `2026.14.3`. Press **Draft description**. **What goes up** says “Cloud help is off. Turn it on to send this.” If you turned on **Cloud help** in step 5, it offers **Send** instead. Press **Not now** to draft on this device. Read the **Draft** and press **Approve**. If the page says “No usable description came back.”, this browser has no built in model: press **Draft description** again, then **Cloud help**. Answer **Are you 18 or older?** and **Where do you live?**, press **Continue**, read the exact text that would go up, and press **Send**.
 10. Put both objects on a shelf. Press **Home**, then **Locations**. Enter `Shelf B2` in **Place name** and press **Add place**. Under **Object record**, choose `2026.14.3`. Under **Move to**, choose `Shelf B2`. Press **Move**. Do the same for `2026.14.4`.
 11. Check what is still unknown. Press **Home**. **Unknowns** shows 1. Press it. `Compass in a wooden box` has **No date** and **No donor line**.
 12. Bring in an old list. Download https://exhibit-relay.web.app/old-register.csv. Press **Home**, **Register**, then **Import**. Choose the file under **Choose CSV file**. Press **Preview**. Check for “Rows ready to import: 2” and “Rows to fix: 3”. Each row to fix says why. Press **Import**.
 13. Export the register. Press **Back**. The register lists four records. Press **Export CSV**. The file has one row per record: number, name, description and place. It holds no donor line.
 14. Read the history. Press **History**. Every approval, move, new number and import is listed.
-15. Look through More. Press **More** and check that **Cloud help** is off. Open **What goes up**, then press **Back**. Open **Ledger**, then press **Back**.
+15. Look through More. Press **More** and check that **Cloud help** is off, unless you turned it on in step 5. Open **What goes up**, then press **Back**. Open **Ledger**, then press **Back**.
 
 ## What each AI path shows
 

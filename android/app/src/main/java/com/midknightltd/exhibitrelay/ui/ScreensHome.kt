@@ -18,7 +18,7 @@ import com.midknightltd.exhibitrelay.data.registerTiles
 fun HomeScreen(core: Core, nav: NavState) {
     val loadProblem by core.loadProblem.collectAsState()
     val ws by core.workspace.collectAsState()
-    val tiles = remember(ws) { core.registerTiles() }
+    val tiles = remember(ws) { core.registerTiles(ws) }
     ScreenFrame(title = S("home.title"), modifier = Modifier.testTag("home-screen")) {
         if (loadProblem != null) {
             ErrorLine(S("err.load"))

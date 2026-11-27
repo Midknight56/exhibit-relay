@@ -92,8 +92,12 @@ class JudgeWalkTest {
         home()
 
         step(8, "duplicates") {
-            press(S("workspace.duplicates_to_check"), substring = true)
-            see(S("duplicates.near"))
+            rule.onNode(hasText(S("workspace.duplicates_to_check"), substring = true) and hasClickAction())
+                .assert(hasText(S("workspace.tile_count", "count" to 1))).performClick()
+            rule.onNodeWithText(S("duplicates.empty")).assertDoesNotExist()
+            rule.onNodeWithText(S("duplicates.near")).assertExists()
+            rule.onNodeWithText("2026.14.3", substring = true).assertExists()
+            rule.onNodeWithText("2026-014-03", substring = true).assertExists()
             press(S("duplicates.renumber"))
             pick(S("history.record"), "Compass in a wooden box")
             fill(S("duplicates.new_number"), "2026.14.4")

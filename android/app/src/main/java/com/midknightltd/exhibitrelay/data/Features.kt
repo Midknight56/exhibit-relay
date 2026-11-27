@@ -250,10 +250,8 @@ private fun pairReference(id: String): String = buildString {
     }
 }
 
-private fun Core.batch(): Batch? {
-    val snapshot = workspace.value
+private fun Core.batch(snapshot: Workspace = workspace.value, rows: WorkspaceRecords = snapshot.registerRecords()): Batch? {
     val id = snapshot.record?.id ?: return null
-    val rows = snapshot.registerRecords()
     val max = RegisterRules.aiLimit("batch_max")
     val limit = (env.configValue("batch_max") ?: defaults["batch_max"])?.toIntOrNull()?.coerceIn(0, max) ?: max
     val donor = rows.cards.mapNotNull { it.donor_text }.joinToString("\n")
@@ -293,9 +291,10 @@ private suspend fun Core.runBatch(job: CloudJob): HandlerResult {
 
 internal data class RegisterPair(val a: String, val b: String, val left: String, val right: String)
 
-internal fun Core.registerPairs(jobs: List<CloudJob>): List<RegisterPair> {
-    val batch = batch() ?: return emptyList()
-    val kept = registerRecords().history.filter { it.action == "keep" }.map { it.new }.toSet()
+internal fun Core.registerPairs(jobs: List<CloudJob>, snapshot: Workspace = workspace.value): List<RegisterPair> {
+    val rows = snapshot.registerRecords()
+    val batch = batch(snapshot, rows) ?: return emptyList()
+    val kept = rows.history.filter { it.action == "keep" }.map { it.new }.toSet()
     val answer = jobs.filter {
         it.kind == F5 && it.status == JobStatus.DONE && it.payloadRef == batch.workspace && it.payload == batch.prompt
     }.maxByOrNull { it.updatedAt }?.result ?: return emptyList()

@@ -1,8 +1,7 @@
 import type { JSX } from 'preact';
 import { workspaceTiles } from '@shared/logic/tiles';
-import { app } from '../app/core';
+import { app, useApp } from '../app/core';
 import { deskRoutes, go, parse } from '../app/route';
-import { useRegisterRecords } from '../data/registerView';
 import { Button, t, WholeWords } from '../ui/parts';
 import { Capture } from './S04Capture';
 import { Review } from './S05Review';
@@ -21,7 +20,7 @@ const registerScreen = (screen: JSX.Element) => <><RegisterStyles />{screen}</>;
 // The shell sends any route it does not own here. These routes share the Home tab.
 export function Home() {
   const { name, id, q } = parse(location.hash);
-  const rows = useRegisterRecords(name === deskRoutes.review);
+  const rows = useApp().snap.register;
   const owner = app.store.ownerKey;
   if (name === deskRoutes.capture) return <Capture key={app.store.ownerKey} />;
   if (name === deskRoutes.review) return <Review id={id} rows={rows} />;
