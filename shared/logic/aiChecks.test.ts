@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkF1, checkF2, checkF4, checkF5, type ApprovedFields, type BatchRecord } from './aiChecks';
+import { checkDeviceCardFields, checkF1, checkF2, checkF4, checkF5, type ApprovedFields, type BatchRecord } from './aiChecks';
 
 const blank = { value: '', quote: '' };
 const emptyFields = {
@@ -49,6 +49,26 @@ describe('F2 card fields', () => {
     expect(checkF2(answer, transcript)).toEqual({ ...emptyFields, donor_present: false });
   });
 
+  it('keeps a description across runs of spaces, tabs and line breaks', () => {
+    const description = { value: 'handle  cracked', quote: 'handle\t cracked' };
+    const { checked, refused } = checkDeviceCardFields({ description }, 'Note: handle\n\tcracked', []);
+    expect(checked.description).toEqual({ value: 'handle cracked', quote: description.quote });
+    expect(refused).toEqual([]);
+  });
+
+  it.each(['2024.12.07', '2024-12-07'])('accepts %s for a written year-first dotted date', value => {
+    const date_received = { value, quote: '2024.12.07' };
+    const { checked, refused } = checkDeviceCardFields({ date_received }, 'Receipt 2024.12.07', []);
+    expect(checked.date_received).toEqual(date_received);
+    expect(refused).toEqual([]);
+  });
+
+  it.each(['2023.02.29', '07.12.2024', '07/12/2024'])('blanks the device date %s', value => {
+    const { checked, refused } = checkDeviceCardFields({ date_received: { value, quote: value } }, `Receipt ${value}`, []);
+    expect(checked.date_received).toEqual(blank);
+    expect(refused).toEqual(['date_received']);
+  });
+
   it.each([
     ['XY/4 is not an accession number', 'XY/4'],
     ['Accession: XY/4 / crossed out', 'XY/4'],
@@ -73,6 +93,13 @@ describe('F2 card fields', () => {
 describe('F4 catalogue draft', () => {
   it('refuses a draft made of field names even when the source has facts', () => {
     expect(checkF4({ draft: 'Object name, description.' }, fields)).toEqual({ reason: 'invalid_answer' });
+    expect(checkF4({ draft: 'Number. object_name. Date received? description! Location note.' }, fields))
+      .toEqual({ reason: 'invalid_answer' });
+  });
+
+  it('drops field name sentences before, between and after approved facts', () => {
+    const draft = 'Number. Rim dish. object_name. Date received? Glazed rim. description! Location note.';
+    expect(checkF4({ draft }, fields)).toEqual({ draft: 'Rim dish. Glazed rim.', state: 'draft' });
   });
 
   it('refuses prose from an empty source', () => {

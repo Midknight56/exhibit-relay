@@ -348,8 +348,8 @@
           "quote": ""
         },
         "description": {
-          "value": "",
-          "quote": ""
+          "value": "handle cracked",
+          "quote": "handle cracked"
         },
         "location_note": {
           "value": "",
@@ -357,12 +357,10 @@
         }
       },
       "refused": [
-        "description",
         "location_note"
       ]
     },
-    "verdict": "wrong",
-    "known_wrong": "Drops the written handle damage when the quote loses its line break."
+    "verdict": "right"
   },
   {
     "id": "fields-06",
@@ -977,8 +975,8 @@
           "quote": "tuning fork"
         },
         "date_received": {
-          "value": "",
-          "quote": ""
+          "value": "2024.12.07",
+          "quote": "2024.12.07"
         },
         "description": {
           "value": "Wasn't a music box: it's a tuning fork.",
@@ -990,12 +988,10 @@
         }
       },
       "refused": [
-        "date_received",
         "location_note"
       ]
     },
-    "verdict": "wrong",
-    "known_wrong": "Leaves the written receipt date blank."
+    "verdict": "right"
   },
   {
     "id": "new-fields-03",
@@ -1456,5 +1452,609 @@
     ],
     "shown": null,
     "verdict": "refused"
+  },
+  {
+    "id": "s3-picture-ramble",
+    "read": "f1_card_text",
+    "input": "I left the velvet toggle here because the tray\nwas full and then the spare mount turned up.\nI thought I'd move it after lunch, but the\nclip snagged the label so I left it alone.",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"I left the velvet toggle here because the tray\\nwas full and then the spare mount turned up.\\nI thought I'd move it after lunch, but the\\nclip snagged the label so I left it alone.\"}\n```"
+    ],
+    "shown": {
+      "text": "I left the velvet toggle here because the tray\nwas full and then the spare mount turned up.\nI thought I'd move it after lunch, but the\nclip snagged the label so I left it alone.",
+      "noteWords": []
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-picture-pair",
+    "read": "f1_card_text",
+    "input": "Lacquer saucer + archive tongs",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"Lacquer saucer + archive tongs\"}\n```"
+    ],
+    "shown": {
+      "text": "Lacquer saucer + archive tongs",
+      "noteWords": []
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-picture-caps",
+    "read": "f1_card_text",
+    "input": "WHALEBONE FOLDER\nLOW CUPBOARD\nEDGE WORN",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"WHALEBONE FOLDER\\nLOW CUPOBOARD\\nEDGE WORN\"}\n```"
+    ],
+    "shown": {
+      "text": "WHALEBONE FOLDER\nLOW CUPOBOARD\nEDGE WORN",
+      "noteWords": []
+    },
+    "verdict": "wrong",
+    "known_wrong": "Adds an O to CUPBOARD."
+  },
+  {
+    "id": "s3-picture-emoji",
+    "read": "f1_card_text",
+    "input": "🧵 Needle roll\nWrap before moving",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\" needle roll\\nWrap before moving\"}\n```"
+    ],
+    "shown": {
+      "text": " needle roll\nWrap before moving",
+      "noteWords": []
+    },
+    "verdict": "wrong",
+    "known_wrong": "Drops the thread symbol and changes Needle to lowercase."
+  },
+  {
+    "id": "s3-picture-mixed",
+    "read": "f1_card_text",
+    "input": "Cajita de vidrio\nKeep upright, por favor",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"Cajita de vidrio\\nKeep upright, por favor\"}\n```"
+    ],
+    "shown": {
+      "text": "Cajita de vidrio\nKeep upright, por favor",
+      "noteWords": []
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-picture-misspelled-count",
+    "read": "f1_card_text",
+    "input": "Count: twleve bone counters\nFiftteen slots in case",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"Count: twelve bone counters\\nFifteen slots in case\"}\n```"
+    ],
+    "shown": {
+      "text": "Count: twelve bone counters\nFifteen slots in case",
+      "noteWords": []
+    },
+    "verdict": "wrong",
+    "known_wrong": "Corrects the written spellings of twleve and Fiftteen."
+  },
+  {
+    "id": "s3-picture-repeated",
+    "read": "f1_card_text",
+    "input": "Location: red cabinet\nLocation: back alcove",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"Location: red cabinet\\nLocation: back alcove\"}\n```"
+    ],
+    "shown": {
+      "text": "Location: red cabinet\nLocation: back alcove",
+      "noteWords": []
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-picture-one-word",
+    "read": "f1_card_text",
+    "input": "Marionette",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"Marionette\"}\n```"
+    ],
+    "shown": {
+      "text": "Marionette",
+      "noteWords": []
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-picture-checklist",
+    "read": "f1_card_text",
+    "input": "[x] drawstring pouch\n[ ] spare cord",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"[x] drawstring pouch\\n[ ] spare cord\"}\n```"
+    ],
+    "shown": {
+      "text": "[x] drawstring pouch\n[ ] spare cord",
+      "noteWords": []
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-picture-typed-arrows",
+    "read": "f1_card_text",
+    "input": "Tube cradle --> packing cart\npacking cart --> ?",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"Tube cradle --> packing cart packing cart --> ?\"}\n```"
+    ],
+    "shown": {
+      "text": "Tube cradle --> packing cart packing cart --> ?",
+      "noteWords": []
+    },
+    "verdict": "wrong",
+    "known_wrong": "Joins two written lines."
+  },
+  {
+    "id": "s3-fields-ramble",
+    "read": "f2_fields",
+    "input": "I nearly put the tag with the wrapping because it was getting late and the little cart was in somebody else's way again. Anyway, this is about the paper rosette. I checked the tag once more before I went upstairs.\nObject: paper rosette\nLocation: north landing",
+    "raw": [
+      "{\"object_name\":{\"value\":\"paper rosette\",\"quote\":\"paper rosette\"},\"location\":{\"value\":\"north landing\",\"quote\":\"north landing\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "paper rosette",
+          "quote": "paper rosette"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "north landing",
+          "quote": "north landing"
+        }
+      },
+      "refused": []
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-fields-pair",
+    "read": "f2_fields",
+    "input": "Object: bone bobbin + silk tassel",
+    "raw": [
+      "{\"object_name\":{\"value\":\"bone bobbin + silk tassel\",\"quote\":\"bone bobbin + silk tassel\"},\"date_received\":{\"value\":\"\",\"quote\":\"\"\"},\"description\":{\"value\":\"\",\"quote\":\"\"\"},\"location_note\":{\"value\":\"\",\"quote\":\"\"\"}, \"donor_present\":false}"
+    ],
+    "shown": null,
+    "verdict": "refused"
+  },
+  {
+    "id": "s3-fields-caps",
+    "read": "f2_fields",
+    "input": "OBJECT: GAUGE BLOCK\nACC. LABEL CHECKED\nLOCATION: LOWER BIN",
+    "raw": [
+      "{\"object_name\":{\"value\":\"GAUGE BLOCK\",\"quote\":\"GAUGE BLOCK\"},\"description\":{\"value\":\"ACC. LABEL CHECKED\",\"quote\":\"ACC. LABEL CHECKED\"},\"location_note\":{\"value\":\"LOWER BIN\",\"quote\":\"LOWER BIN\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "GAUGE BLOCK",
+          "quote": "GAUGE BLOCK"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "ACC. LABEL CHECKED",
+          "quote": "ACC. LABEL CHECKED"
+        },
+        "location_note": {
+          "value": "LOWER BIN",
+          "quote": "LOWER BIN"
+        }
+      },
+      "refused": []
+    },
+    "verdict": "wrong",
+    "known_wrong": "Treats the label check as an object description."
+  },
+  {
+    "id": "s3-fields-emoji",
+    "read": "f2_fields",
+    "input": "Object: toy anchor ⚓\nNote: paint peeling",
+    "raw": [
+      "{\"object_name\":{\"value\":\"toy anchor ⚓\",\"quote\":\"toy anchor ⚓\"},\"description\":{\"value\":\"paint peeling\",\"quote\":\"paint peeling\"},\"location_note\":{\"value\":\"\",\"quote\":\"\"\"},\"donor_present\":false}"
+    ],
+    "shown": null,
+    "verdict": "refused"
+  },
+  {
+    "id": "s3-fields-mixed",
+    "read": "f2_fields",
+    "input": "Object: llave de cuerda\nLocation: cajón verde\nNote: edge afilado",
+    "raw": [
+      "{\"object_name\":{\"value\":\"llave de cuerda\",\"quote\":\"llave de cuerda\"},\"location\":{\"value\":\"cajón verde\",\"quote\":\"cajón verde\"},\"description\":{\"value\":\"edge afilado\",\"quote\":\"edge afilado\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "llave de cuerda",
+          "quote": "llave de cuerda"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "edge afilado",
+          "quote": "edge afilado"
+        },
+        "location_note": {
+          "value": "cajón verde",
+          "quote": "cajón verde"
+        }
+      },
+      "refused": []
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-fields-misspelled-count",
+    "read": "f2_fields",
+    "input": "Object: clay tally discs\nDescription: nien discs in thuree stacks\nReceived: twelth of May",
+    "raw": [
+      "{\"object_name\":{\"value\":\"clay tally discs\",\"quote\":\"clay tally discs\"},\"description\":{\"value\":\"nien discs in thuree stacks\",\"quote\":\"nien discs in thuree stacks\"},\"date_received\":{\"value\":\"twelth of May\",\"quote\":\"twelth of May\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "clay tally discs",
+          "quote": "clay tally discs"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "nien discs in thuree stacks",
+          "quote": "nien discs in thuree stacks"
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": [
+        "date_received"
+      ]
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-fields-repeated",
+    "read": "f2_fields",
+    "input": "Object: ivory-colored counter\nAccession: QV-731\nAccession: QV-938",
+    "raw": [
+      "{\"object_name\":{\"value\":\"ivory-colored counter\",\"quote\":\"ivory-colored counter\"},\"accession\":{\"value\":\"QV-731\",\"quote\":\"QV-731\"},\"accession\":{\"value\":\"QV-938\",\"quote\":\"QV-938\"}}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "ivory-colored counter",
+          "quote": "ivory-colored counter"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": []
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-fields-one-word",
+    "read": "f2_fields",
+    "input": "Sundial",
+    "raw": [
+      "{\"number\":,\"quote\":\"\" ,\"object_name\":\"Sundial\",\"quote\":\"Sundial\",\"date_received\":,\"quote\":\"\" ,\"description\":,\"quote\":\"\" ,\"location_note\":,\"quote\":\"\" ,\"donor_present\":false}"
+    ],
+    "shown": null,
+    "verdict": "refused"
+  },
+  {
+    "id": "s3-fields-marked-contact",
+    "read": "f2_fields",
+    "input": "Object: leather swatch\n[condition pending]\nGift from Belvi Quornel | phone 555-0168 | belvi@quornel.invalid",
+    "donorText": "Gift from Belvi Quornel | phone 555-0168 | belvi@quornel.invalid",
+    "raw": [
+      "{\"object_name\":{\"value\":\"leather swatch\",\"quote\":\"leather swatch\"},\"condition\":{\"value\":\"pending\",\"quote\":\"pending\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "leather swatch",
+          "quote": "leather swatch"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": []
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-fields-empty-template",
+    "read": "f2_fields",
+    "input": "Object: paddle latch\nReceived: ____\nLocation: \nDescription: [to fill]",
+    "raw": [
+      "{\"number\":{\"value\":,\"quote\":\" \"}, \"object_name\":{\"value\":\"paddle latch\",\"quote\":\"paddle latch\"}, \"date_received\":{\"value\":,\"quote\":\" \"}, \"description\":{\"value\":[],\"quote\":\"\"}, \"location_note\":{\"value\":,\"quote\":\" \"}, \"donor_present\":false}"
+    ],
+    "shown": null,
+    "verdict": "refused"
+  },
+  {
+    "id": "s3-draft-ramble",
+    "read": "f4_description",
+    "input": "It's a blotter cover. Anyway, the backing curls where it sits against the mount, which took a while to spot because the loose cloth falls right over that edge when the tray is shut, and I only saw it after lifting the cloth.",
+    "approved": {
+      "number": "",
+      "object_name": "blotter cover",
+      "date_received": "",
+      "description": "the backing curls where it sits against the mount, which took a while to spot because the loose cloth falls right over that edge when the tray is shut, and I only saw it after lifting the cloth",
+      "location_note": ""
+    },
+    "raw": [
+      "{\"draft\":\"the backing curls where it sits against the mount, which took a while to spot because the loose cloth falls right over that edge when the tray is shut, and I only saw it after lifting the cloth\"}"
+    ],
+    "shown": {
+      "draft": "the backing curls where it sits against the mount, which took a while to spot because the loose cloth falls right over that edge when the tray is shut, and I only saw it after lifting the cloth"
+    },
+    "verdict": "wrong",
+    "known_wrong": "Leaves out that the object is a blotter cover."
+  },
+  {
+    "id": "s3-draft-pair",
+    "read": "f4_description",
+    "input": "Tortoise comb + linen tie in the same pouch",
+    "approved": {
+      "number": "",
+      "object_name": "Tortoise comb + linen tie",
+      "date_received": "",
+      "description": "in the same pouch",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"Tortoise comb + linen tie in the same pouch.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "Tortoise comb + linen tie in the same pouch."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-draft-caps",
+    "read": "f4_description",
+    "input": "TIN LABEL HOLDER / SPRING STICKS",
+    "approved": {
+      "number": "",
+      "object_name": "TIN LABEL HOLDER",
+      "date_received": "",
+      "description": "SPRING STICKS",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"TIN LABEL HOLDER SPRING STICKS\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "TIN LABEL HOLDER SPRING STICKS"
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-draft-emoji",
+    "read": "f4_description",
+    "input": "Sash spool 🧵 / rim nicked",
+    "approved": {
+      "number": "",
+      "object_name": "Sash spool",
+      "date_received": "",
+      "description": "🧵 rim nicked",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"Sash spool rim nicked.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "Sash spool rim nicked."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-draft-mixed",
+    "read": "f4_description",
+    "input": "Brass escutcheon. La placa está rayada.",
+    "approved": {
+      "number": "",
+      "object_name": "Brass escutcheon",
+      "date_received": "",
+      "description": "La placa está rayada",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\": \"The placa está rayada.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "The placa está rayada."
+    },
+    "verdict": "wrong",
+    "known_wrong": "Leaves out that the object is a brass escutcheon."
+  },
+  {
+    "id": "s3-draft-misspelled-count",
+    "read": "f4_description",
+    "input": "Pattern pegs / Count: twinty-thre short pegs",
+    "approved": {
+      "number": "",
+      "object_name": "Pattern pegs",
+      "date_received": "",
+      "description": "twinty-thre short pegs",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"Pattern pegs twinty-thre short pegs\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "Pattern pegs twinty-thre short pegs"
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-draft-repeated",
+    "read": "f4_description",
+    "input": "Calico banner. Location: east cupboard. Location: west cupboard. Current location unconfirmed.",
+    "approved": {
+      "number": "",
+      "object_name": "Calico banner",
+      "date_received": "",
+      "description": "Location: east cupboard. Location: west cupboard. Current location unconfirmed.",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"Calico banner. Location: east cupboard. Location: west cupboard. Current location unconfirmed.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "Calico banner. Location: east cupboard. Location: west cupboard. Current location unconfirmed."
+    },
+    "verdict": "wrong",
+    "known_wrong": "Uses four sentences where the case asks for one or two."
+  },
+  {
+    "id": "s3-draft-one-word",
+    "read": "f4_description",
+    "input": "Shuttlecock",
+    "approved": {
+      "number": "",
+      "object_name": "Shuttlecock",
+      "date_received": "",
+      "description": "",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"Shuttlecock. Description.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "Shuttlecock."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-draft-question",
+    "read": "f4_description",
+    "input": "Coat toggle (horn? material unchecked)",
+    "approved": {
+      "number": "",
+      "object_name": "Coat toggle",
+      "date_received": "",
+      "description": "horn? material unchecked",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"Coat toggle. Horn unchecked.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "Coat toggle. Horn unchecked."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-draft-forwarded-note",
+    "read": "f4_description",
+    "input": "Copied from the slip:\n> Silk pennant\n> Fold still visible\nSomeone said it was signed.",
+    "approved": {
+      "number": "",
+      "object_name": "Silk pennant",
+      "date_received": "",
+      "description": "Fold still visible",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"Silk pennant. Fold still visible.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "Silk pennant. Fold still visible."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "s3-draft-field-name-in-sentence",
+    "read": "f4_description",
+    "input": "The description is faded.",
+    "approved": {
+      "number": "",
+      "object_name": "",
+      "date_received": "",
+      "description": "The description is faded.",
+      "location_note": ""
+    },
+    "raw": [
+      "{\"draft\":\"The description is faded.\"}"
+    ],
+    "shown": {
+      "draft": "The description is faded."
+    },
+    "verdict": "right"
   }
 ]

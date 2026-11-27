@@ -59,9 +59,15 @@ const yearWord = /\d\d\d\d/.source;
 const dayFirst = new RegExp(`^(?<day>${dayWord})\\s+(?<month>${monthWord})\\.?\\s+(?<year>${yearWord})$`, 'iu');
 const monthFirst = new RegExp(`^(?<month>${monthWord})\\.?\\s+(?<day>${dayWord})[\\s,]+(?<year>${yearWord})$`, 'iu');
 const isoDate = /^(?<year>\d\d\d\d)-(?<month>\d\d?)-(?<day>\d\d?)$/u;
+const dottedDateText = '\\d{4}\\.\\d{2}\\.\\d{2}';
+const dottedDate = new RegExp(`^${dottedDateText}$`, 'u');
 
-function normalizeDate(value: string): string {
+function normalizeDate(value: string): string | null {
   const text = value.trim();
+  if (dottedDate.test(text)) {
+    const normalized = text.replace(/\./gu, '-');
+    return isDate(normalized) ? normalized : null;
+  }
   const parts = (dayFirst.exec(text) ?? monthFirst.exec(text) ?? isoDate.exec(text))?.groups;
   if (!parts) return text;
 
@@ -103,21 +109,33 @@ export function checkF2(answer: unknown, transcript: string): CheckedFields {
   return checkCardFields(answer, transcript, accessionEvidence(transcript));
 }
 
+const foldWhitespace = (text: string) => text.replace(/[\s\u0085]+/gu, ' ');
+
 function checkCardFields(answer: unknown, transcript: string, numberSource: string): CheckedFields {
   const supplied = record(answer);
+  const fieldEvidence = foldWhitespace(transcript);
+  const numberEvidence = foldWhitespace(numberSource);
   const checked = Object.fromEntries(fieldNames.map(name => {
     const proposed = supplied[name];
     let result: Field = { value: '', quote: '' };
-    if (validField(proposed) && proposed.value.trim() &&
-        (name === 'number' ? exactQuote(numberSource, proposed.quote, true) : exactQuote(transcript, proposed.quote))) {
+    const isNumber = name === 'number';
+    if (validField(proposed) && foldWhitespace(proposed.value).trim()) {
       const { value, quote } = proposed;
-      const matches = name === 'date_received' ? normalizeDate(value) === normalizeDate(quote)
-        : name === 'number' ? value === quote.trim().replace(/^(?:No\.|#)\s*/iu, '')
-        : value === quote;
-      if (matches) result = { value, quote };
-      else if (name === 'date_received') {
+      const exact = exactQuote(isNumber ? numberSource : transcript, quote, isNumber);
+      const foldedQuote = foldWhitespace(quote);
+      if (!exact && !exactQuote(isNumber ? numberEvidence : fieldEvidence, foldedQuote, isNumber)) {
+        return [name, result];
+      }
+      const date = name === 'date_received' ? normalizeDate(value) : null;
+      const foldedValue = foldWhitespace(value);
+      const matches = name === 'date_received' ? date !== null && date === normalizeDate(quote)
+        : isNumber ? value === quote.trim().replace(/^(?:No\.|#)\s*/iu, '')
+        : foldedValue === foldedQuote;
+      const shownValue = isNumber || name === 'date_received' || (exact && value === quote) ? value : foldedValue;
+      if (matches) result = { value: shownValue, quote };
+      else if (date !== null) {
         const written = onlyDate(quote);
-        if (written && normalizeDate(value) === normalizeDate(written)) result = { value, quote: written };
+        if (written && date === normalizeDate(written)) result = { value, quote: written };
       }
     }
     return [name, result];
@@ -125,17 +143,24 @@ function checkCardFields(answer: unknown, transcript: string, numberSource: stri
   return { ...checked, donor_present: supplied.donor_present === true && transcript.trim() !== '' };
 }
 
-const datePattern = new RegExp([
+const dateParts = [
   `\\b${yearWord}[-/]\\d\\d?[-/]\\d\\d?\\b`,
   `\\b\\d\\d?[-/]\\d\\d?[-/](?:${yearWord}|\\d\\d)\\b`,
   `\\b${dayWord}\\s+(?:${monthWord})(?:\\.?[\\s,]+${yearWord})?\\b`,
   `\\b(?:${monthWord})\\.?\\s+(?:${yearWord}|${dayWord}(?:[\\s,]+${yearWord})?)\\b`,
+];
+const datePattern = new RegExp(dateParts.join('|'), 'giu');
+const receivedDatePattern = new RegExp([
+  ...dateParts,
+  `(?<!\\d\\.)\\b${dottedDateText}\\b(?!\\.\\d)`,
 ].join('|'), 'giu');
 
 /** The one date a quote holds, as written. A model may keep the words around it: "Received 20 November 2026". */
-function onlyDate(quote: string): string | null {
-  const found = [...quote.matchAll(datePattern)];
-  return found.length === 1 ? found[0]![0] : null;
+function onlyDate(quote: string, pattern = receivedDatePattern): string | null {
+  const found = quote.match(pattern);
+  if (found?.length !== 1) return null;
+  const written = found[0]!;
+  return dottedDate.test(written) && normalizeDate(written) === null ? null : written;
 }
 // A label must start a line or follow a clear divider. Copy the whole code after it.
 const accessionLabel = new RegExp(String.raw`(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:(?:accession[ \t]+)?no\.|accession(?:[ \t]+number)?[ \t]*:|cat\.|#)[ \t]*((?:[A-Z]{1,8}[ \t]+)?[A-Z0-9]+(?:[./|-][A-Z0-9]+)*)(?![\p{L}\p{M}\p{N}_./-]|\|[\p{L}\p{M}\p{N}])`, 'giu');
@@ -165,12 +190,12 @@ export function checkDeviceCardFields(answer: unknown, transcript: string, leftO
   };
   const canRecover = (name: FieldName) => !!original[name].value || !wasProposed(name);
   const codes = [...accessionEvidence(transcript).matchAll(accessionLabel)].map(match => match[1]!)
-    .filter(code => /\d/.test(code) && !onlyDate(code));
+    .filter(code => /\d/.test(code) && !onlyDate(code, datePattern));
   const labelledCode = writtenOnce(codes);
   let number: Field | null = null;
   if (labelledCode && canRecover('number')) {
     number = labelledCode === original.number.value ? original.number : verbatim(labelledCode);
-  } else if (!codes.length && exactQuote(transcript.replace(datePattern, ' '), original.number.quote)) {
+  } else if (!codes.length && exactQuote(foldWhitespace(transcript.replace(datePattern, ' ')), foldWhitespace(original.number.quote))) {
     number = original.number;
   }
   const received = writtenOnce([...transcript.matchAll(receivedLabel)].flatMap(match => {
@@ -222,9 +247,13 @@ function facts(values: readonly string[], ...patterns: RegExp[]): Set<string> {
 
 export function checkF4(answer: unknown, fields: ApprovedFields): DraftCheck {
   if (!validDraft(answer) || !answer.draft.trim()) return { reason: 'invalid_answer' };
-  const { draft } = answer;
+  const pieces = answer.draft.split(/(?<=[.!?])(?=\s)/u);
+  const kept = pieces.filter(piece => !fieldNamesOnly.test((piece.match(wordPattern) ?? []).join(' ')));
+  const removedFieldName = kept.length !== pieces.length;
+  const draft = removedFieldName ? kept.join('').trim() : answer.draft;
+  const draftWords = (draft.match(wordPattern) ?? []).join(' ');
   const input = fieldNames.map(name => fields[name]);
-  if (input.every(value => !value.trim()) || fieldNamesOnly.test((draft.match(wordPattern) ?? []).join(' '))) {
+  if ((removedFieldName && !draftWords) || fieldNamesOnly.test(draftWords) || input.every(value => !value.trim())) {
     return { reason: 'invalid_answer' };
   }
   const dateSources = input.map(factKey);
