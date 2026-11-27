@@ -21,7 +21,11 @@ it.each(bank)('$id', async (entry) => {
   const start = model.calls.length;
   const shown = await replay(entry);
   expect(script.steps).toHaveLength(0);
-  expect(model.calls.slice(start).map(call => call.source)).toEqual(entry.raw.map(() => 'device'));
+  const calls = model.calls.slice(start);
+  // The web can retry a refused read after the phone recording has ended.
+  const retriesAfterRefusal = entry.read === 'f2_fields' && entry.shown === null && entry.raw.length === 1;
+  expect(calls).toHaveLength(retriesAfterRefusal ? 2 : entry.raw.length);
+  expect(calls.every(call => call.source === 'device')).toBe(true);
   expect(shown).toStrictEqual(entry.shown);
 });
 
@@ -36,6 +40,7 @@ async function replay(entry: typeof bank[number]) {
       } : null;
     }
     case 'f2_fields': {
+      if (entry.input === undefined) throw new Error('Missing card text');
       const card = await core.app.repo.saveCard({
         transcript: entry.input, side: 'typed', donor_text: entry.donorText,
       });

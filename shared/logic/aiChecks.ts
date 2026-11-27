@@ -77,13 +77,22 @@ function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
 
-function exactQuote(source: string, quote: string): boolean {
+function exactQuote(source: string, quote: string, wholeCode = false): boolean {
   if (!quote.trim()) return false;
   const escaped = quote.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const edge = /[\p{L}\p{M}\p{N}]/u.source;
-  const left = /^[\p{L}\p{M}\p{N}]/u.test(quote) ? `(?<!${edge})` : '';
-  const right = /[\p{L}\p{M}\p{N}]$/u.test(quote) ? `(?!${edge})` : '';
+  const leftEdge = wholeCode ? `${edge}|${edge}\\|` : edge;
+  const rightEdge = wholeCode ? `${edge}|\\|${edge}` : edge;
+  const left = /^[\p{L}\p{M}\p{N}]/u.test(quote) ? `(?<!${leftEdge})` : '';
+  const right = /[\p{L}\p{M}\p{N}]$/u.test(quote) ? `(?!${rightEdge})` : '';
   return new RegExp(`${left}${escaped}${right}`, 'u').test(source);
+}
+
+const nonAccession = new RegExp(String.raw`\b(?:packing[ \t]+slip|not[ \t]+(?:accessioned|(?:an?[ \t]+|the[ \t]+)?accession(?:[ \t]+(?:number|no\.?))?)|crossed[ \t]+out)\b|(?:^|[ \t]{2,}|[\u2022|])[ \t]*(?:received|recieved|rec['\u2019]?d|recv\.?|receipt(?:[ \t]+date)?)(?=[ \t:]|$)`, 'iu');
+
+function accessionEvidence(transcript: string) {
+  return transcript.split(/([;\r\n\u0085\u2028\u2029]|[ \t]+\|[ \t]+)/u)
+    .map(part => nonAccession.test(part) ? '\n' : part).join('');
 }
 
 export function checkF1(answer: unknown): { proposal: CardText } | null {
@@ -91,11 +100,16 @@ export function checkF1(answer: unknown): { proposal: CardText } | null {
 }
 
 export function checkF2(answer: unknown, transcript: string): CheckedFields {
+  return checkCardFields(answer, transcript, accessionEvidence(transcript));
+}
+
+function checkCardFields(answer: unknown, transcript: string, numberSource: string): CheckedFields {
   const supplied = record(answer);
   const checked = Object.fromEntries(fieldNames.map(name => {
     const proposed = supplied[name];
     let result: Field = { value: '', quote: '' };
-    if (validField(proposed) && proposed.value.trim() && exactQuote(transcript, proposed.quote)) {
+    if (validField(proposed) && proposed.value.trim() &&
+        (name === 'number' ? exactQuote(numberSource, proposed.quote, true) : exactQuote(transcript, proposed.quote))) {
       const { value, quote } = proposed;
       const matches = name === 'date_received' ? normalizeDate(value) === normalizeDate(quote)
         : name === 'number' ? value === quote.trim().replace(/^(?:No\.|#)\s*/iu, '')
@@ -124,7 +138,7 @@ function onlyDate(quote: string): string | null {
   return found.length === 1 ? found[0]![0] : null;
 }
 // A label must start a line or follow a clear divider. Copy the whole code after it.
-const accessionLabel = new RegExp(String.raw`(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:(?:accession[ \t]+)?no\.|accession(?:[ \t]+number)?[ \t]*:|cat\.|#)[ \t]*([A-Z]{1,8}[ \t]+[A-Z0-9]+(?:[./-][A-Z0-9]+)*|[A-Z0-9]+(?:[./-][A-Z0-9]+)*)(?![\w./-])`, 'gi');
+const accessionLabel = new RegExp(String.raw`(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:(?:accession[ \t]+)?no\.|accession(?:[ \t]+number)?[ \t]*:|cat\.|#)[ \t]*((?:[A-Z]{1,8}[ \t]+)?[A-Z0-9]+(?:[./|-][A-Z0-9]+)*)(?![\p{L}\p{M}\p{N}_./-]|\|[\p{L}\p{M}\p{N}])`, 'giu');
 const receivedLabel = new RegExp(String.raw`(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:received|rec['\u2019]?d)[ \t:]+([^\r\n;|]+?)(?=[ \t]{2,}|[|;\r\n]|$)`, 'gi');
 const locationLabel = new RegExp(String.raw`(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:location|storage(?:[ \t]+location)?)[ \t]*:[ \t]*([^\r\n;|]+?)(?=[ \t]{2,}|[|;\r\n]|$)`, 'gi');
 const numericSlash = new RegExp(String.raw`^(?:(\d{4})\/(\d{1,2})\/(\d{1,2})|(\d{1,2})\/(\d{1,2})\/\d{2,4})$`);
@@ -144,13 +158,13 @@ const verbatim = (value: string) => ({ value, quote: value });
 
 export function checkDeviceCardFields(answer: unknown, transcript: string, leftOut: readonly string[]) {
   const submitted = record(answer);
-  const original = checkF2(submitted, transcript);
+  const original = checkCardFields(submitted, transcript, transcript);
   const wasProposed = (name: FieldName) => {
     const field = record(submitted[name]);
     return leftOut.includes(name) || !!(field.value || field.quote);
   };
   const canRecover = (name: FieldName) => !!original[name].value || !wasProposed(name);
-  const codes = [...transcript.matchAll(accessionLabel)].map(match => match[1]!)
+  const codes = [...accessionEvidence(transcript).matchAll(accessionLabel)].map(match => match[1]!)
     .filter(code => /\d/.test(code) && !onlyDate(code));
   const labelledCode = writtenOnce(codes);
   let number: Field | null = null;
@@ -193,6 +207,7 @@ const numberWords = [
 const numberWord = `(?:${numberWords.join('|')})`;
 const writtenNumberPattern = new RegExp(`\\b${numberWord}(?:[\\s-]+${numberWord})*\\b`, 'giu');
 const wordPattern = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu;
+const fieldNamesOnly = /^(?:(?:number|object name|date received|description|location note)(?: |$))+$/iu;
 const sentences = new Intl.Segmenter('en', { granularity: 'sentence' });
 
 function factKey(value: string): string {
@@ -209,6 +224,9 @@ export function checkF4(answer: unknown, fields: ApprovedFields): DraftCheck {
   if (!validDraft(answer) || !answer.draft.trim()) return { reason: 'invalid_answer' };
   const { draft } = answer;
   const input = fieldNames.map(name => fields[name]);
+  if (input.every(value => !value.trim()) || fieldNamesOnly.test((draft.match(wordPattern) ?? []).join(' '))) {
+    return { reason: 'invalid_answer' };
+  }
   const dateSources = input.map(factKey);
   if ([...facts([draft], datePattern)].some(date => !dateSources.some(source => exactQuote(source, date)))) {
     return { reason: 'new_date' };

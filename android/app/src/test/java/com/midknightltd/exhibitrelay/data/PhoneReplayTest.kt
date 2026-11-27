@@ -14,11 +14,15 @@ import com.midknightltd.hybridkit.gate.DeviceStatus
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.*
 import org.junit.runner.RunWith
+import org.junit.rules.ErrorCollector
+import org.junit.Rule
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.*
 
 @RunWith(RobolectricTestRunner::class)
 class PhoneReplayTest {
+    @get:Rule val mismatches = ErrorCollector()
+
     @BeforeTest fun setup() = TestShared.install()
 
     @Test fun phoneReplies() = runTest {
@@ -51,7 +55,7 @@ class PhoneReplayTest {
             }
             assertEquals(attempts.size, world.engine.calls.size, id)
             assertTrue(world.engine.calls.all { it.spec.feature == read && it.spec.mode == Mode.ONLY_ON_DEVICE }, id)
-            assertEquals(entry.getValue("shown"), shown, id)
+            mismatches.checkSucceeds { assertEquals(entry.getValue("shown"), shown, id) }
         }
     }
 

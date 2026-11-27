@@ -49,6 +49,20 @@ describe('F2 card fields', () => {
     expect(checkF2(answer, transcript)).toEqual({ ...emptyFields, donor_present: false });
   });
 
+  it.each([
+    ['XY/4 is not an accession number', 'XY/4'],
+    ['Accession: XY/4 / crossed out', 'XY/4'],
+    ['Received: 12 .. ?', '12 .. ?'],
+    ['Accession: Rn/1|I', 'Rn/1'],
+  ])('leaves the accession blank on %s', (source, value) => {
+    expect(checkF2({ number: { value, quote: value } }, source).number).toEqual(blank);
+  });
+
+  it('keeps a full accession on a card that also lists a packing slip', () => {
+    const code = { value: 'Rn/1|I', quote: 'Rn/1|I' };
+    expect(checkF2({ number: code }, 'Packing slip 88/4; Accession: Rn/1|I').number).toEqual(code);
+  });
+
   it('checks the 30 card transcripts and model answers', () => {
     const cases = readCases<{ name: string; transcript: string; answer: unknown; expected: unknown }>('f2_cards');
     expect(cases).toHaveLength(30);
@@ -57,6 +71,15 @@ describe('F2 card fields', () => {
 });
 
 describe('F4 catalogue draft', () => {
+  it('refuses a draft made of field names even when the source has facts', () => {
+    expect(checkF4({ draft: 'Object name, description.' }, fields)).toEqual({ reason: 'invalid_answer' });
+  });
+
+  it('refuses prose from an empty source', () => {
+    const empty = { number: '', object_name: '', date_received: '', description: '', location_note: '' };
+    expect(checkF4({ draft: 'Glazed rim.' }, empty)).toEqual({ reason: 'invalid_answer' });
+  });
+
   it('refuses a new number', () => {
     expect(checkF4({ draft: 'The glazed rim has 9 chips.' }, fields)).toEqual({ reason: 'new_number' });
   });

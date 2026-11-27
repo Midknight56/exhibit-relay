@@ -103,6 +103,28 @@ class DevicePromptTest {
         assertEquals(0f, call.spec.temperature)
     }
 
+    @Test fun markingCardLinesCanLeaveAnEmptyDraftSource() = runTest {
+        val world = phone(backgroundScope, FakeAnswer(F4, text = """{"draft":"Kept with the register."}"""))
+        val id = record(world)
+        val text = "2026.1.1\nBlue bowl"
+        val card = assertNotNull(world.core.saveCard(text))
+        assertTrue(world.core.editCard(card.id, text, text))
+
+        val draft = world.core.draftRegisterDescription(id)
+        assertNull(draft.text)
+        assertEquals("invalid_answer", draft.reason)
+        val prompt = world.engine.calls.single().prompt
+        assertTrue(prompt.contains("\"number\":\"\""))
+        assertTrue(prompt.contains("\"object_name\":\"\""))
+    }
+
+    @Test fun fieldNamesAloneAreRefusedWhenTheSourceHasFacts() = runTest {
+        val world = phone(backgroundScope, FakeAnswer(F4, text = """{"draft":"object_name description"}"""))
+        val draft = world.core.draftRegisterDescription(record(world))
+        assertNull(draft.text)
+        assertEquals("invalid_answer", draft.reason)
+    }
+
     /** Zero is for the phone read only: after it, and for the cloud, the feature keeps its own setting. */
     @Test fun theFeatureKeepsItsOwnTemperatureAfterAPhoneRead() = runTest {
         val world = phone(backgroundScope, FakeAnswer(F2, text = bowl))

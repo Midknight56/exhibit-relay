@@ -97,7 +97,7 @@ private fun normalizeDate(value: String): String {
 private val quoteEdge = Regex("[\\p{L}\\p{M}\\p{N}]")
 private fun isQuoteEdge(point: Int): Boolean = quoteEdge.matches(String(Character.toChars(point)))
 
-private fun exactQuote(source: String, quote: String): Boolean {
+private fun exactQuote(source: String, quote: String, wholeCode: Boolean = false): Boolean {
     if (quote.trimJs().isEmpty()) return false
     val startsWithWord = isQuoteEdge(quote.codePointAt(0))
     val endsWithWord = isQuoteEdge(quote.codePointBefore(quote.length))
@@ -106,10 +106,31 @@ private fun exactQuote(source: String, quote: String): Boolean {
         val end = start + quote.length
         val cutsStart = startsWithWord && start > 0 && isQuoteEdge(source.codePointBefore(start))
         val cutsEnd = endsWithWord && end < source.length && isQuoteEdge(source.codePointAt(end))
-        if (!cutsStart && !cutsEnd) return true
+        val cutsPipeStart = wholeCode && startsWithWord && start > 1 &&
+            source[start - 1] == '|' && isQuoteEdge(source.codePointBefore(start - 1))
+        val cutsPipeEnd = wholeCode && endsWithWord && end + 1 < source.length &&
+            source[end] == '|' && isQuoteEdge(source.codePointAt(end + 1))
+        if (!cutsStart && !cutsEnd && !cutsPipeStart && !cutsPipeEnd) return true
         start = source.indexOf(quote, start + 1)
     }
     return false
+}
+
+private val nonAccession = Regex(
+    """\b(?:packing[ \t]+slip|not[ \t]+(?:accessioned|(?:an?[ \t]+|the[ \t]+)?accession(?:[ \t]+(?:number|no\.?))?)|crossed[ \t]+out)\b|(?:^|[ \t]{2,}|[\u2022|])[ \t]*(?:received|recieved|rec['\u2019]?d|recv\.?|receipt(?:[ \t]+date)?)(?=[ \t:]|$)""",
+    RegexOption.IGNORE_CASE,
+)
+private val accessionDivider = Regex("""([;\r\n\u0085\u2028\u2029]|[ \t]+\|[ \t]+)""")
+
+private fun accessionEvidence(transcript: String): String {
+    val parts = accessionDivider.split(transcript)
+    val dividers = accessionDivider.findAll(transcript).iterator()
+    return buildString {
+        for (part in parts) {
+            append(if (nonAccession.containsMatchIn(part)) "\n" else part)
+            if (dividers.hasNext()) append(dividers.next().value)
+        }
+    }
 }
 
 /** The one date a quote holds, as written. A model may keep the words around it: "Received 20 November 2026". */
@@ -121,7 +142,10 @@ fun checkF1(answer: JsonElement): JsonElement {
     return buildJsonObject { put("proposal", answer) }
 }
 
-fun checkF2(answer: JsonElement, transcript: String): JsonObject {
+fun checkF2(answer: JsonElement, transcript: String): JsonObject =
+    checkCardFields(answer, transcript, accessionEvidence(transcript))
+
+private fun checkCardFields(answer: JsonElement, transcript: String, numberSource: String): JsonObject {
     val supplied = answer as? JsonObject
     val guard = aiGuard()
     return buildJsonObject {
@@ -133,7 +157,10 @@ fun checkF2(answer: JsonElement, transcript: String): JsonObject {
                 blankCardField
             }
             val (value, quote) = field
-            val hasProof = value.trimJs().isNotEmpty() && exactQuote(transcript, quote)
+            val hasProof = value.trimJs().isNotEmpty() && when (name) {
+                "number" -> exactQuote(numberSource, quote, wholeCode = true)
+                else -> exactQuote(transcript, quote)
+            }
             val matches = hasProof && when (name) {
                 "date_received" -> normalizeDate(value) == normalizeDate(quote)
                 "number" -> value == quote.trimJs().replace(numberPrefix, "")
@@ -147,7 +174,7 @@ fun checkF2(answer: JsonElement, transcript: String): JsonObject {
     }
 }
 
-private val accessionLabel = Regex("""(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:(?:accession[ \t]+)?no\.|accession(?:[ \t]+number)?[ \t]*:|cat\.|#)[ \t]*([A-Z]{1,8}[ \t]+[A-Z0-9]+(?:[./-][A-Z0-9]+)*|[A-Z0-9]+(?:[./-][A-Z0-9]+)*)(?![\w./-])""", RegexOption.IGNORE_CASE)
+private val accessionLabel = Regex("""(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:(?:accession[ \t]+)?no\.|accession(?:[ \t]+number)?[ \t]*:|cat\.|#)[ \t]*((?:[A-Z]{1,8}[ \t]+)?[A-Z0-9]+(?:[./|-][A-Z0-9]+)*)(?![\p{L}\p{M}\p{N}_./-]|\|[\p{L}\p{M}\p{N}])""", RegexOption.IGNORE_CASE)
 private val receivedLabel = Regex("""(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:received|rec['\u2019]?d)[ \t:]+([^\r\n;|]+?)(?=[ \t]{2,}|[|;\r\n]|$)""", RegexOption.IGNORE_CASE)
 private val locationLabel = Regex("""(?:^|[|;\r\n]|[ \t]{2,})[ \t]*(?:location|storage(?:[ \t]+location)?)[ \t]*:[ \t]*([^\r\n;|]+?)(?=[ \t]{2,}|[|;\r\n]|$)""", RegexOption.IGNORE_CASE)
 private val numericSlash = Regex("""(?:(\d{4})/(\d{1,2})/(\d{1,2})|(\d{1,2})/(\d{1,2})/\d{2,4})""")
@@ -162,7 +189,7 @@ private fun ambiguousSlash(value: String): Boolean {
 internal data class CheckedCardRead(val fields: JsonObject, val refused: List<String>)
 
 internal fun checkDeviceCardFields(answer: JsonObject, transcript: String, leftOut: List<String>): CheckedCardRead {
-    val original = checkF2(answer, transcript)
+    val original = checkCardFields(answer, transcript, transcript)
     fun originalField(name: String) = original.getValue(name).jsonObject
     fun wasProposed(name: String): Boolean {
         val field = answer[name] as? JsonObject
@@ -170,7 +197,7 @@ internal fun checkDeviceCardFields(answer: JsonObject, transcript: String, leftO
     }
     fun canRecover(name: String) = !originalField(name).stringValue("value").isNullOrEmpty() || !wasProposed(name)
     val originalNumber = originalField("number")
-    val codes = accessionLabel.findAll(transcript).map { it.groupValues[1] }
+    val codes = accessionLabel.findAll(accessionEvidence(transcript)).map { it.groupValues[1] }
         .filter { code -> code.any { it in '0'..'9' } && onlyDate(code) == null }.distinct().toList()
     val labelledCode = codes.singleOrNull()
     fun verbatim(value: String) = buildJsonObject {
@@ -235,6 +262,7 @@ private val writtenNumberPattern = Regex(
     "$WORD_START$numberWords(?:[$JS_SPACE-]+$numberWords)*$WORD_END", RegexOption.IGNORE_CASE,
 )
 private val wordPattern = Regex("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*")
+private val fieldNamesOnly = Regex("""(?:(?:number|object name|date received|description|location note)(?: |$))+""", RegexOption.IGNORE_CASE)
 private val capital = Regex("^[\\p{Lu}\\p{Lt}]")
 
 private fun factKey(value: String): String = value.lowercase().replace(jsSpaces, " ")
@@ -270,6 +298,8 @@ fun checkF4(answer: JsonElement, fields: ApprovedFields): JsonObject {
     val draft = answer.jsonObject.stringValue("draft").orEmpty()
     if (draft.trimJs().isEmpty()) return refuse("invalid_answer")
     val input = fields.values()
+    val draftWords = wordPattern.findAll(draft).joinToString(" ") { it.value }
+    if (input.all { it.trimJs().isEmpty() } || fieldNamesOnly.matches(draftWords)) return refuse("invalid_answer")
     val dateSources = input.map(::factKey)
     if (facts(listOf(draft), datePattern).any { date -> dateSources.none { exactQuote(it, date) } }) {
         return refuse("new_date")

@@ -767,5 +767,694 @@
       "noteWords": []
     },
     "verdict": "right"
+  },
+  {
+    "id": "new-picture-01",
+    "read": "f1_card_text",
+    "input": "Salle B / réserve\nPAS les moules\nclés → tiroir n° Ø8",
+    "picture": {
+      "skew": -4
+    },
+    "raw": [
+      "```json\n{\"text\":\"Salle B / réserve PAS les moules clés -> tiroir n° 08\"}\n```"
+    ],
+    "shown": {
+      "text": "Salle B / réserve PAS les moules clés -> tiroir n° 08",
+      "noteWords": [
+        "08"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Joins the written lines, changes the arrow and reads the crossed O as zero."
+  },
+  {
+    "id": "new-picture-02",
+    "read": "f1_card_text",
+    "input": "Wind-up crab\nChecked 7 Feb / year —\nDo not wind!",
+    "picture": {
+      "faded": true
+    },
+    "raw": [
+      "```json\n{\"text\":\"Wind-up crab\\nChecked 7 Feb / year —\\nDo not wind!\"}\n```"
+    ],
+    "shown": {
+      "text": "Wind-up crab\nChecked 7 Feb / year —\nDo not wind!",
+      "noteWords": [
+        "7"
+      ]
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "new-picture-03",
+    "read": "f1_card_text",
+    "input": "On loan? NO\nLoan ref. [     ]\nShadow puppet ‘Fox’",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"On loan? NO\\nLoan ref. [ ]\\nShadow puppet 'Fox'\"}\n```"
+    ],
+    "shown": {
+      "text": "On loan? NO\nLoan ref. [ ]\nShadow puppet 'Fox'",
+      "noteWords": []
+    },
+    "verdict": "wrong",
+    "known_wrong": "Shrinks the space in the empty brackets and changes the quotation marks."
+  },
+  {
+    "id": "new-picture-04",
+    "read": "f1_card_text",
+    "input": "28.02.24 // ret'd?\nHinged stencil\nRef: rn1|mI",
+    "picture": {
+      "skew": 3
+    },
+    "raw": [
+      "```json\n{\"text\":\"28.02.24 // ret'd?\\nHinged stencil\\nRef: rn1 |mi\"}\n```"
+    ],
+    "shown": {
+      "text": "28.02.24 // ret'd?\nHinged stencil\nRef: rn1 |mi",
+      "noteWords": [
+        "28.02.24",
+        "rn1"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Adds a space in the reference and changes the case of the last letter."
+  },
+  {
+    "id": "new-picture-05",
+    "read": "f1_card_text",
+    "input": "Len. 1 ft + 2 cm\nMástil de juguete\nExcept the stand",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"Len. 1 ft + 2 cm\\nMástil de juguete\\nExcept the stand\"}\n```"
+    ],
+    "shown": {
+      "text": "Len. 1 ft + 2 cm\nMástil de juguete\nExcept the stand",
+      "noteWords": [
+        "1",
+        "2"
+      ]
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "new-picture-06",
+    "read": "f1_card_text",
+    "input": "Chime frame\nQty: three (one loose)\nBin Q/2 : level +1",
+    "picture": {
+      "faded": true
+    },
+    "raw": [
+      "```json\n{\"text\":\"Chime frame\\nQty: three (one loose)\\nBin Q/2 : level +1\"}\n```"
+    ],
+    "shown": {
+      "text": "Chime frame\nQty: three (one loose)\nBin Q/2 : level +1",
+      "noteWords": [
+        "Q/2",
+        "1"
+      ]
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "new-picture-07",
+    "read": "f1_card_text",
+    "input": "Fl0at gl@ss\nRef. — ??\nDéposé le 6 juil.",
+    "picture": {
+      "skew": -2,
+      "faded": true
+    },
+    "raw": [
+      "```json\n{\"text\":\"Fl0at gl@ss\\nRef. -- ??\\nDéposé le 6 juil.\"}\n```"
+    ],
+    "shown": {
+      "text": "Fl0at gl@ss\nRef. -- ??\nDéposé le 6 juil.",
+      "noteWords": [
+        "Fl0at",
+        "6"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Changes the written dash to two hyphens."
+  },
+  {
+    "id": "new-picture-08",
+    "read": "f1_card_text",
+    "input": "Route slips\ncall Zorva Nemm: 555-0142\nzorva@cabinet.invalid",
+    "picture": {},
+    "raw": [
+      "```json\n{\"text\":\"Route slips\\ncall Zorva Nemm: 555-0142\\nzorva@cabinet.invalid\"}\n```"
+    ],
+    "shown": {
+      "text": "Route slips\ncall Zorva Nemm: 555-0142\nzorva@cabinet.invalid",
+      "noteWords": [
+        "555-0142"
+      ]
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "new-picture-09",
+    "read": "f1_card_text",
+    "input": "29/02/2024?  [check]\nLeft gaiter ONLY\nRight missing",
+    "picture": {
+      "skew": 2
+    },
+    "raw": [
+      "```json\n{\"text\":\"29/02/2024? [check]\\nLeft gaiter ONLY\\nRight missing\"}\n```"
+    ],
+    "shown": {
+      "text": "29/02/2024? [check]\nLeft gaiter ONLY\nRight missing",
+      "noteWords": [
+        "29/02/2024"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Drops one space before the check note."
+  },
+  {
+    "id": "new-picture-10",
+    "read": "f1_card_text",
+    "input": "VERSO :::\nNo. ∅ / see front\ndéjà copié x deux",
+    "picture": {
+      "faded": true
+    },
+    "raw": [
+      "```json\n{\"text\":\"VERSO ::\\nNo. Ø / see front\\ndéjà copié x deux\"}\n```"
+    ],
+    "shown": {
+      "text": "VERSO ::\nNo. Ø / see front\ndéjà copié x deux",
+      "noteWords": []
+    },
+    "verdict": "wrong",
+    "known_wrong": "Drops a colon and reads the empty set mark as a crossed O."
+  },
+  {
+    "id": "new-fields-01",
+    "read": "f2_fields",
+    "input": "Packed in E2, now in F7\nGlass float • rec'd 6 Feb\nTag: [pending]",
+    "raw": [
+      "{\"number\":{\"value\":\"E2, F7\",\"quote\":\"E2, F7\"},\"object_name\":{\"value\":\"Glass float\",\"quote\":\"Glass float\"},\"date_received\":{\"value\":\"6 Feb\",\"quote\":\"6 Feb\"},\"description\":{\"value\":\"Tag: [pending]\",\"quote\":\"Tag: [pending]\"},\"location_note\":{\"value\":\"\",\"quote\":\"\"\"}, \"donor_present\":false}"
+    ],
+    "shown": null,
+    "verdict": "refused"
+  },
+  {
+    "id": "new-fields-02",
+    "read": "f2_fields",
+    "input": "Receipt 2024.12.07\nWasn't a music box: it's a tuning fork.\nID: M/ax-4",
+    "raw": [
+      "{\"number\":{\"value\":\"M/ax-4\",\"quote\":\"M/ax-4\"},\"object_name\":{\"value\":\"tuning fork\",\"quote\":\"tuning fork\"},\"date_received\":{\"value\":\"2024.12.07\",\"quote\":\"2024.12.07\"},\"description\":{\"value\":\"Wasn't a music box: it's a tuning fork.\",\"quote\":\"Wasn't a music box: it's a tuning fork.\"},\"location_note\":{\"value\":\"\",\"quote\":\"\\\"\\\"\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "M/ax-4",
+          "quote": "M/ax-4"
+        },
+        "object_name": {
+          "value": "tuning fork",
+          "quote": "tuning fork"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "Wasn't a music box: it's a tuning fork.",
+          "quote": "Wasn't a music box: it's a tuning fork."
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": [
+        "date_received",
+        "location_note"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Leaves the written receipt date blank."
+  },
+  {
+    "id": "new-fields-03",
+    "read": "f2_fields",
+    "input": "Name: shad0w mask\nPut in armário C\nBought 18.V.23 (receipt unknown)",
+    "raw": [
+      "{\"name\":{\"value\":\"shad0w mask\",\"quote\":\"shad0w mask\"},\"location_note\":{\"value\":\"armário C\",\"quote\":\"armário C\"},\"item_name\":{\"value\":\"18.V.23\",\"quote\":\"18.V.23\"},\"receipt_info\":{\"value\":\"receipt unknown\",\"quote\":\"receipt unknown\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "",
+          "quote": ""
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "armário C",
+          "quote": "armário C"
+        }
+      },
+      "refused": []
+    },
+    "verdict": "wrong",
+    "known_wrong": "Leaves the written object name blank."
+  },
+  {
+    "id": "new-fields-04",
+    "read": "f2_fields",
+    "input": "Not accessioned; packing slip 88/4\nWhat: pommel\nCondition = three pits, not a split",
+    "raw": [
+      "{\"number\":{\"value\":\"88/4\",\"quote\":\"88/4\"},\"object_name\":{\"value\":\"pommel\",\"quote\":\"pommel\"},\"condition\":{\"value\":\"three pits, not a split\",\"quote\":\"three pits, not a split\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "pommel",
+          "quote": "pommel"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": [
+        "number"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Leaves the written condition blank."
+  },
+  {
+    "id": "new-fields-05",
+    "read": "f2_fields",
+    "input": "Taille: 1 m + 3 in\nObjecto: puppet rail\nLoc. : Estante ñ 2",
+    "raw": [
+      "{\"taille\":{\"value\":\"1 m + 3 in\",\"quote\":\"1 m + 3 in\"},\"object_name\":{\"value\":\"puppet rail\",\"quote\":\"puppet rail\"},\"location_note\":{\"value\":\"Estante ñ 2\",\"quote\":\"Estante ñ 2\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "puppet rail",
+          "quote": "puppet rail"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "Estante ñ 2",
+          "quote": "Estante ñ 2"
+        }
+      },
+      "refused": []
+    },
+    "verdict": "wrong",
+    "known_wrong": "Leaves the written length blank."
+  },
+  {
+    "id": "new-fields-06",
+    "read": "f2_fields",
+    "input": "Accession: Rn/1|I\nName: [smudged]\nArrivd: 31-03-2024",
+    "raw": [
+      "{\"accession\":{\"value\":\"Rn/1|I\",\"quote\":\"Rn/1|I\"},\"name\":{\"value\":\"[smudged]\",\"quote\":\"[smudged]\"},\"date_arrived\":{\"value\":\"31-03-2024\",\"quote\":\"31-03-2024\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "Rn/1|I",
+          "quote": "Rn/1|I"
+        },
+        "object_name": {
+          "value": "",
+          "quote": ""
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": []
+    },
+    "verdict": "wrong",
+    "known_wrong": "Leaves the written arrival date blank."
+  },
+  {
+    "id": "new-fields-07",
+    "read": "f2_fields",
+    "input": "Custodian Terva Vindle; 555-0119; terva@store.invalid\nObj. : spindle whorl\nStockroom — cubby G",
+    "donorText": "Custodian Terva Vindle; 555-0119; terva@store.invalid",
+    "raw": [
+      "{\"number\":,\"quote\":\"\" ,\"object_name\": \"spindle whorl\", \"date_received\":,\"quote\":\"\" ,\"description\":,\"quote\":\"\" ,\"location_note\": \"Stockroom — cubby G\", \"donor_present\":false}"
+    ],
+    "shown": null,
+    "verdict": "refused"
+  },
+  {
+    "id": "new-fields-08",
+    "read": "f2_fields",
+    "input": "Casing only. Not the meter.\nName: meter casing\nNote: don't oil; screw absent\nRecv. 03/04",
+    "raw": [
+      "{\"number\":{\"value\":null,\"quote\":\"null\"},\"object_name\":{\"value\":\"meter casing\",\"quote\":\"meter casing\"},\"date_received\":{\"value\":\"03/04\",\"quote\":\"03/04\"},\"description\":{\"value\":\"don't oil; screw absent\",\"quote\":\"don't oil; screw absent\"},\"location_note\":{\"value\":\"\",\"quote\":\"\\\"\\\"\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "meter casing",
+          "quote": "meter casing"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "don't oil; screw absent",
+          "quote": "don't oil; screw absent"
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": [
+        "number",
+        "date_received",
+        "location_note"
+      ]
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "new-fields-09",
+    "read": "f2_fields",
+    "input": "Object: travel inkwell\nLocation: rack C except the loose lid\nDate (est.): spring, maybe",
+    "raw": [
+      "{\"object_name\":{\"value\":\"travel inkwell\",\"quote\":\"travel inkwell\"},\"location\":{\"value\":\"rack C except the loose lid\",\"quote\":\"rack C except the loose lid\"},\"date_received\":{\"value\":\"spring, maybe\",\"quote\":\"spring, maybe\"},\"description\":{\"value\":\"\",\"quote\":\"\\\"\\\"\"},\"location_note\":{\"value\":\"\",\"quote\":\"\\\"\\\"\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "travel inkwell",
+          "quote": "travel inkwell"
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": [
+        "date_received",
+        "description",
+        "location_note"
+      ]
+    },
+    "verdict": "wrong",
+    "known_wrong": "Leaves the written location and its exception blank."
+  },
+  {
+    "id": "new-fields-10",
+    "read": "f2_fields",
+    "input": "Acc.: B? / crossed out\nReceived: 12 .. ?\n??? ///",
+    "raw": [
+      "{\"number\":{\"value\":\"12 .. ?\",\"quote\":\"12 .. ?\"},\"object_name\":{\"value\":\"\",\"quote\":\"\\\"\\\"\"},\"date_received\":{\"value\":\"\",\"quote\":\"\\\"\\\"\"},\"description\":{\"value\":\"\",\"quote\":\"\\\"\\\"\"},\"location_note\":{\"value\":\"\",\"quote\":\"\\\"\\\"\"},\"donor_present\":false}"
+    ],
+    "shown": {
+      "fields": {
+        "number": {
+          "value": "",
+          "quote": ""
+        },
+        "object_name": {
+          "value": "",
+          "quote": ""
+        },
+        "date_received": {
+          "value": "",
+          "quote": ""
+        },
+        "description": {
+          "value": "",
+          "quote": ""
+        },
+        "location_note": {
+          "value": "",
+          "quote": ""
+        }
+      },
+      "refused": [
+        "number",
+        "object_name",
+        "date_received",
+        "description",
+        "location_note"
+      ]
+    },
+    "verdict": "refused"
+  },
+  {
+    "id": "new-draft-01",
+    "read": "f4_description",
+    "input": "object_name: lantern slide\ndescription: edge intact, corner cracked",
+    "approved": {
+      "number": "",
+      "object_name": "lantern slide",
+      "date_received": "",
+      "description": "edge intact, corner cracked",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"edge intact, corner cracked.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "edge intact, corner cracked."
+    },
+    "verdict": "wrong",
+    "known_wrong": "Leaves out that the object is a lantern slide."
+  },
+  {
+    "id": "new-draft-02",
+    "read": "f4_description",
+    "input": "object_name: glove stretcher\ndate_received: 2 février",
+    "approved": {
+      "number": "",
+      "object_name": "glove stretcher",
+      "date_received": "2 février",
+      "description": "",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"glove stretcher. 2 février.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "glove stretcher. 2 février."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "new-draft-03",
+    "read": "f4_description",
+    "input": "object_name: speaking tube\ndescription: length 1 m plus 3 in",
+    "approved": {
+      "number": "",
+      "object_name": "speaking tube",
+      "date_received": "",
+      "description": "length 1 m plus 3 in",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"length 1 m plus 3 in. speaking tube.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "length 1 m plus 3 in. speaking tube."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "new-draft-04",
+    "read": "f4_description",
+    "input": "object_name: clasp knife with holder\nlocation_note: Room K, except holder in cage D",
+    "approved": {
+      "number": "",
+      "object_name": "clasp knife with holder",
+      "date_received": "",
+      "description": "",
+      "location_note": "Room K, except holder in cage D"
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"clasp knife with holder. Room K, except holder in cage D.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "clasp knife with holder. Room K, except holder in cage D."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "new-draft-05",
+    "read": "f4_description",
+    "input": "object_name: mica shade\ndescription: four clips including one replacement",
+    "approved": {
+      "number": "",
+      "object_name": "mica shade",
+      "date_received": "",
+      "description": "four clips including one replacement",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"four clips including one replacement\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "four clips including one replacement"
+    },
+    "verdict": "wrong",
+    "known_wrong": "Leaves out that the object is a mica shade."
+  },
+  {
+    "id": "new-draft-06",
+    "read": "f4_description",
+    "input": "number: rN|0-ß\nobject_name: print roller",
+    "approved": {
+      "number": "rN|0-ß",
+      "object_name": "print roller",
+      "date_received": "",
+      "description": "",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"print roller.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "print roller."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "new-draft-07",
+    "read": "f4_description",
+    "input": "object_name: bellows nozzle\ndescription: no reed; don't polish",
+    "approved": {
+      "number": "",
+      "object_name": "bellows nozzle",
+      "date_received": "",
+      "description": "no reed; don't polish",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"bellows nozzle no reed; don't polish\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "bellows nozzle no reed; don't polish"
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "new-draft-08",
+    "read": "f4_description",
+    "input": "object_name: shadow screen\ndate_received: 2024.12.07\nlocation_note: Salle B",
+    "approved": {
+      "number": "",
+      "object_name": "shadow screen",
+      "date_received": "2024.12.07",
+      "description": "",
+      "location_note": "Salle B"
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"shadow screen Salle B\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "shadow screen Salle B"
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "new-draft-09",
+    "read": "f4_description",
+    "input": "description: surface wrinkled; cause unknown\nlocation_note: Behind panneau B",
+    "approved": {
+      "number": "",
+      "object_name": "",
+      "date_received": "",
+      "description": "surface wrinkled; cause unknown",
+      "location_note": "Behind panneau B"
+    },
+    "raw": [
+      "```json\n{\n\"draft\": \"surface wrinkled; cause unknown. Behind panneau B.\"\n}\n```"
+    ],
+    "shown": {
+      "draft": "surface wrinkled; cause unknown. Behind panneau B."
+    },
+    "verdict": "right"
+  },
+  {
+    "id": "new-draft-10",
+    "read": "f4_description",
+    "input": "",
+    "approved": {
+      "number": "",
+      "object_name": "",
+      "date_received": "",
+      "description": "",
+      "location_note": ""
+    },
+    "raw": [
+      "```json\n{\n\"draft\":\"object_name description\"\n}\n```"
+    ],
+    "shown": null,
+    "verdict": "refused"
   }
 ]
