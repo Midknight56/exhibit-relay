@@ -74,10 +74,13 @@ private const val YEAR_WORD = "[0-9]{4}"
 private val dayFirst = Regex("($DAY_WORD)[$JS_SPACE]+($monthWord)\\.?[$JS_SPACE]+($YEAR_WORD)", RegexOption.IGNORE_CASE)
 private val monthFirst = Regex("($monthWord)\\.?[$JS_SPACE]+($DAY_WORD)[$JS_SPACE,]+($YEAR_WORD)", RegexOption.IGNORE_CASE)
 private val shortIso = Regex("($YEAR_WORD)-([0-9]{1,2})-([0-9]{1,2})")
+private const val DOTTED_DATE = "$YEAR_WORD\\.[0-9]{2}\\.[0-9]{2}"
+private val dottedDate = Regex(DOTTED_DATE)
 private val ordinal = Regex("(?:st|nd|rd|th)$", RegexOption.IGNORE_CASE)
 
-private fun normalizeDate(value: String): String {
+private fun normalizeDate(value: String): String? {
     val text = value.trimJs()
+    if (dottedDate.matches(text)) return text.replace('.', '-').takeIf(::validIsoDate)
     val dayMatch = dayFirst.matchEntire(text)?.destructured
     val monthMatch = monthFirst.matchEntire(text)?.destructured
     val isoMatch = shortIso.matchEntire(text)?.destructured
@@ -134,7 +137,9 @@ private fun accessionEvidence(transcript: String): String {
 }
 
 /** The one date a quote holds, as written. A model may keep the words around it: "Received 20 November 2026". */
-private fun onlyDate(quote: String): String? = datePattern.findAll(quote).map { it.value }.singleOrNull()
+private fun onlyDate(quote: String, pattern: Regex = receivedDatePattern): String? =
+    pattern.findAll(quote).map { it.value }.singleOrNull()
+        ?.takeUnless { dottedDate.matches(it) && normalizeDate(it) == null }
 
 fun checkF1(answer: JsonElement): JsonElement {
     if (!aiGuard().check(CARD_TEXT_SCHEMA, answer).ok) return JsonNull
@@ -145,9 +150,14 @@ fun checkF1(answer: JsonElement): JsonElement {
 fun checkF2(answer: JsonElement, transcript: String): JsonObject =
     checkCardFields(answer, transcript, accessionEvidence(transcript))
 
+private val fieldWhitespace = Regex("[$JS_SPACE\\u0085]+")
+private fun foldWhitespace(text: String): String = text.replace(fieldWhitespace, " ")
+
 private fun checkCardFields(answer: JsonElement, transcript: String, numberSource: String): JsonObject {
     val supplied = answer as? JsonObject
     val guard = aiGuard()
+    val fieldEvidence = foldWhitespace(transcript)
+    val numberEvidence = foldWhitespace(numberSource)
     return buildJsonObject {
         for (name in cardFieldNames) {
             val proposal = supplied?.get(name)
@@ -157,18 +167,22 @@ private fun checkCardFields(answer: JsonElement, transcript: String, numberSourc
                 blankCardField
             }
             val (value, quote) = field
-            val hasProof = value.trimJs().isNotEmpty() && when (name) {
-                "number" -> exactQuote(numberSource, quote, wholeCode = true)
-                else -> exactQuote(transcript, quote)
-            }
+            val isNumber = name == "number"
+            val exact = exactQuote(if (isNumber) numberSource else transcript, quote, wholeCode = isNumber)
+            val foldedValue = foldWhitespace(value)
+            val foldedQuote = foldWhitespace(quote)
+            val shownValue = if (isNumber || name == "date_received" || (exact && value == quote)) value else foldedValue
+            val hasProof = foldedValue.trimJs().isNotEmpty() &&
+                (exact || exactQuote(if (isNumber) numberEvidence else fieldEvidence, foldedQuote, wholeCode = isNumber))
+            val date = if (hasProof && name == "date_received") normalizeDate(value) else null
             val matches = hasProof && when (name) {
-                "date_received" -> normalizeDate(value) == normalizeDate(quote)
+                "date_received" -> date != null && date == normalizeDate(quote)
                 "number" -> value == quote.trimJs().replace(numberPrefix, "")
-                else -> value == quote
+                else -> foldedValue == foldedQuote
             }
-            val dated = if (matches || !hasProof || name != "date_received") null else
-                onlyDate(quote)?.takeIf { normalizeDate(value) == normalizeDate(it) }?.let { field.copy(quote = it) }
-            put(name, Json.encodeToJsonElement(if (matches) field else dated ?: blankCardField))
+            val dated = if (matches || date == null) null else
+                onlyDate(quote)?.takeIf { date == normalizeDate(it) }?.let { field.copy(quote = it) }
+            put(name, Json.encodeToJsonElement(if (matches) field.copy(value = shownValue) else dated ?: blankCardField))
         }
         put("donor_present", supplied?.get("donor_present") == JsonPrimitive(true) && transcript.trimJs().isNotEmpty())
     }
@@ -198,7 +212,7 @@ internal fun checkDeviceCardFields(answer: JsonObject, transcript: String, leftO
     fun canRecover(name: String) = !originalField(name).stringValue("value").isNullOrEmpty() || !wasProposed(name)
     val originalNumber = originalField("number")
     val codes = accessionLabel.findAll(accessionEvidence(transcript)).map { it.groupValues[1] }
-        .filter { code -> code.any { it in '0'..'9' } && onlyDate(code) == null }.distinct().toList()
+        .filter { code -> code.any { it in '0'..'9' } && onlyDate(code, datePattern) == null }.distinct().toList()
     val labelledCode = codes.singleOrNull()
     fun verbatim(value: String) = buildJsonObject {
         put("value", value)
@@ -207,7 +221,10 @@ internal fun checkDeviceCardFields(answer: JsonObject, transcript: String, leftO
     val number = when {
         labelledCode != null && canRecover("number") ->
             if (labelledCode == originalNumber.stringValue("value")) originalNumber else verbatim(labelledCode)
-        codes.isNotEmpty() || !exactQuote(transcript.replace(datePattern, " "), originalNumber.stringValue("quote").orEmpty()) -> JsonNull
+        codes.isNotEmpty() || !exactQuote(
+            foldWhitespace(transcript.replace(datePattern, " ")),
+            foldWhitespace(originalNumber.stringValue("quote").orEmpty()),
+        ) -> JsonNull
         else -> originalNumber
     }
     val received = receivedLabel.findAll(transcript).map { it.groupValues[1].trim() }
@@ -237,12 +254,17 @@ internal fun checkDeviceCardFields(answer: JsonObject, transcript: String, leftO
 
 private const val WORD_START = "(?<![A-Za-z0-9_])"
 private const val WORD_END = "(?![A-Za-z0-9_])"
-private val datePattern = Regex(listOf(
+private val dateParts = listOf(
     "$YEAR_WORD[-/][0-9]{1,2}[-/][0-9]{1,2}",
     "[0-9]{1,2}[-/][0-9]{1,2}[-/](?:$YEAR_WORD|[0-9]{2})",
     "$DAY_WORD[$JS_SPACE]+(?:$monthWord)(?:\\.?[$JS_SPACE,]+$YEAR_WORD)?",
     "(?:$monthWord)\\.?[$JS_SPACE]+(?:$YEAR_WORD|$DAY_WORD(?:[$JS_SPACE,]+$YEAR_WORD)?)",
-).joinToString("|", "$WORD_START(?:", ")$WORD_END"), RegexOption.IGNORE_CASE)
+)
+private fun dateRegex(parts: List<String>) =
+    Regex(parts.joinToString("|", "$WORD_START(?:", ")$WORD_END"), RegexOption.IGNORE_CASE)
+
+private val datePattern = dateRegex(dateParts)
+private val receivedDatePattern = dateRegex(dateParts + "(?<![0-9]\\.)$DOTTED_DATE(?!\\.[0-9])")
 
 private val numberPattern = Regex(
     "[+\\-−]?(?:\\p{N}+(?:[.,/:-]\\p{N}+)*|[.,]\\p{N}+)(?:e[+\\-]?[0-9]+)?",

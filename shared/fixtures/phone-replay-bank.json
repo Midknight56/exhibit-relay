@@ -348,8 +348,8 @@
           "quote": ""
         },
         "description": {
-          "value": "",
-          "quote": ""
+          "value": "handle cracked",
+          "quote": "handle cracked"
         },
         "location_note": {
           "value": "",
@@ -357,12 +357,10 @@
         }
       },
       "refused": [
-        "description",
         "location_note"
       ]
     },
-    "verdict": "wrong",
-    "known_wrong": "Drops the written handle damage when the quote loses its line break."
+    "verdict": "right"
   },
   {
     "id": "fields-06",
@@ -977,8 +975,8 @@
           "quote": "tuning fork"
         },
         "date_received": {
-          "value": "",
-          "quote": ""
+          "value": "2024.12.07",
+          "quote": "2024.12.07"
         },
         "description": {
           "value": "Wasn't a music box: it's a tuning fork.",
@@ -990,12 +988,10 @@
         }
       },
       "refused": [
-        "date_received",
         "location_note"
       ]
     },
-    "verdict": "wrong",
-    "known_wrong": "Leaves the written receipt date blank."
+    "verdict": "right"
   },
   {
     "id": "new-fields-03",

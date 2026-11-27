@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkF1, checkF2, checkF4, checkF5, type ApprovedFields, type BatchRecord } from './aiChecks';
+import { checkDeviceCardFields, checkF1, checkF2, checkF4, checkF5, type ApprovedFields, type BatchRecord } from './aiChecks';
 
 const blank = { value: '', quote: '' };
 const emptyFields = {
@@ -47,6 +47,26 @@ describe('F2 card fields', () => {
   it('blanks a value that differs from its quote', () => {
     const answer = { ...emptyFields, number: { ...number, value: '1987.4.9' }, donor_present: false };
     expect(checkF2(answer, transcript)).toEqual({ ...emptyFields, donor_present: false });
+  });
+
+  it('keeps a description across runs of spaces, tabs and line breaks', () => {
+    const description = { value: 'handle  cracked', quote: 'handle\t cracked' };
+    const { checked, refused } = checkDeviceCardFields({ description }, 'Note: handle\n\tcracked', []);
+    expect(checked.description).toEqual({ value: 'handle cracked', quote: description.quote });
+    expect(refused).toEqual([]);
+  });
+
+  it.each(['2024.12.07', '2024-12-07'])('accepts %s for a written year-first dotted date', value => {
+    const date_received = { value, quote: '2024.12.07' };
+    const { checked, refused } = checkDeviceCardFields({ date_received }, 'Receipt 2024.12.07', []);
+    expect(checked.date_received).toEqual(date_received);
+    expect(refused).toEqual([]);
+  });
+
+  it.each(['2023.02.29', '07.12.2024', '07/12/2024'])('blanks the device date %s', value => {
+    const { checked, refused } = checkDeviceCardFields({ date_received: { value, quote: value } }, `Receipt ${value}`, []);
+    expect(checked.date_received).toEqual(blank);
+    expect(refused).toEqual(['date_received']);
   });
 
   it.each([
