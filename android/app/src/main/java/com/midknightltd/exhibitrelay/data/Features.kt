@@ -94,8 +94,10 @@ private val copiedShape = Regex("<(every word on the card|one or two plain sente
 private fun Core.canSend(payload: Payload): Boolean =
     cloudOpen() && inFront.value && whatGoesUp.deny.findings(payload).isEmpty()
 
-private suspend fun Core.approvePayload(payload: Payload): Boolean {
-    if (!canSend(payload)) return false
+private suspend fun Core.approvePayload(payload: Payload, offerCloudHelp: Boolean = false): Boolean {
+    // The card sheet can collect Cloud help and eligibility before Send. The release and privacy checks still apply.
+    val canAsk = offerCloudHelp && inFront.value && config.cloudOn(true) && allowedListMatches()
+    if (!canAsk && !canSend(payload)) return false
     return try {
         whatGoesUp.ask(payload, alwaysAsk = true) == Decision.SEND && canSend(payload)
     } catch (_: PersonalDataLeak) {
@@ -167,7 +169,7 @@ internal suspend fun Core.proposeCardFields(id: String): FieldProposal? {
         put("donor_text", donor)
     })
     val payload = Payload(F2, prompt(F2, "transcript" to body.getValue("transcript").toString()))
-    if (!approvePayload(payload) || !online || !unchanged()) return null
+    if (!approvePayload(payload, offerCloudHelp = true) || !online || !unchanged()) return null
     val currentDonor = registerRecords().cards.mapNotNull { it.donor_text }.joinToString("\n")
     if (removeDonorLines(card.transcript, currentDonor) != clean) return null
     return checked(router.text(F2, KitPrompt(payload.text), Side.CLOUD), clean, Side.CLOUD)

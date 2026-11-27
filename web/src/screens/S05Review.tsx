@@ -7,7 +7,7 @@ import { checkF2 } from '@shared/logic/aiChecks';
 import { removeDonorLines } from '@shared/logic/donorLines';
 import { ReadModelNotice } from '../ui/modelCard';
 import { proposeCardFields } from '../ai/features';
-import { app, guarded, useApp } from '../app/core';
+import { app, cardReviewOwner, guarded, useApp } from '../app/core';
 import { cardRoute, go, sourceRoute } from '../app/route';
 import { usePhotoUrl } from '../data/registerView';
 import { cardFields, type FieldName, lineBreaks, transcriptLines } from '../logic/desk';
@@ -63,7 +63,7 @@ export function Review({ id, rows }: { id?: string; rows: WorkspaceRecords }) {
   if (card) {
     const index = rows.cards.indexOf(card);
     const object = rows.objects.find((row) => row.card_ids.includes(card.id));
-    return <ReviewCard key={`${app.store.ownerKey}:${card.id}`} card={card} object={object}
+    return <ReviewCard key={`${cardReviewOwner().ownerKey}:${card.id}`} card={card} object={object}
       previous={rows.cards[index - 1]?.id} next={rows.cards[index + 1]?.id} />;
   }
   const waiting = rows.cards.filter((row) => row.state !== 'approved');

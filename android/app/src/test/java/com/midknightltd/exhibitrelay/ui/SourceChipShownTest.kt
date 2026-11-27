@@ -45,7 +45,7 @@ class SourceChipShownTest {
         """"description":{"value":"","quote":""},"location_note":{"value":"","quote":""},"donor_present":false}"""
 
     /** The review screen of one typed card, with the phone's model or only the cloud. */
-    private fun review(onDevice: Boolean): Core {
+    private fun review(onDevice: Boolean, cloudHelpOn: Boolean = !onDevice): Core {
         val world = DebugWorld(
             scope,
             device = FakeDeviceControl(if (onDevice) DeviceStatus.AVAILABLE else DeviceStatus.UNAVAILABLE),
@@ -57,7 +57,7 @@ class SourceChipShownTest {
         scope.launch { core.start() }
         rule.waitForIdle()
         Seed.workspace(core)
-        if (!onDevice) {
+        if (cloudHelpOn) {
             core.answerEligibility(true, "US")
             core.setCloudHelp(true)
         }
@@ -92,6 +92,21 @@ class SourceChipShownTest {
         proposed()
         rule.onNodeWithText(S("chip.cloud")).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(S("chip.device")).assertDoesNotExist()
+    }
+
+    @Test fun firstSendFindsFieldsAfterEnablingCloudHelpInTheSheet() {
+        review(onDevice = false, cloudHelpOn = false)
+        findFields()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("up-blocked").fetchSemanticsNodes().isNotEmpty() }
+        val sheet = hasAnyAncestor(hasTestTag("up-sheet"))
+        rule.onNode(sheet and hasText(S("more.cloud")) and hasClickAction()).performScrollTo().performClick()
+        rule.onNode(sheet and hasText(S("common.yes")) and hasClickAction()).performScrollTo().performClick()
+        rule.onNodeWithTag("country-CA").performScrollTo().performClick()
+        rule.onNode(sheet and hasText(S("up.continue")) and hasClickAction()).performScrollTo().performClick()
+        rule.onNodeWithTag("up-payload").assertTextContains("Blue bowl", substring = true)
+        rule.onNodeWithTag("up-send").performScrollTo().performClick()
+        proposed()
+        rule.onNodeWithText(S("chip.cloud")).performScrollTo().assertIsDisplayed()
     }
 
     @Test fun aReadCardPictureSaysTheDeviceReadIt() {

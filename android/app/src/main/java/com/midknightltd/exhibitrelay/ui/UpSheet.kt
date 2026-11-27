@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.midknightltd.exhibitrelay.data.Consent
 import com.midknightltd.exhibitrelay.data.Core
 import com.midknightltd.exhibitrelay.data.modelKeyOf
 import com.midknightltd.exhibitrelay.data.answerEligibility
@@ -42,8 +43,7 @@ import com.midknightltd.hybridkit.preview.Decision
 private val OTHER = listOf("GB", "IE", "FR", "DE", "MX", "BS", "BB", "TT", "ZZ")
 
 /** Why the cloud is closed, the same names as web closedReason(); null when it is open. */
-fun Core.closedReason(): String? {
-    val c = consent
+fun Core.closedReason(c: Consent = consent): String? {
     return when {
         !c.cloudHelpOn -> "off"
         c.adult == "unknown" || c.currentCountry == null -> "questions"
@@ -120,6 +120,7 @@ fun CloudQuestions(core: Core, onDone: () -> Unit) {
 fun UpSheetHost(core: Core) {
     val req by core.sheetFlow.collectAsState()
     val r = req ?: return
+    val privateData by core.privateData.collectAsState()
     val p = r.payload
     val isPhoto = p.attachments.any { it.kind == "image" }
     val isText = p.attachments.isEmpty()
@@ -162,7 +163,7 @@ fun UpSheetHost(core: Core) {
             verticalArrangement = Arrangement.spacedBy(Tokens.gap),
         ) {
             SectionTitle(S("up.title"))
-            val why = core.closedReason()
+            val why = core.closedReason(privateData.consent ?: core.consent)
             when {
                 why == "questions" -> CloudQuestions(core) { }
                 why != null -> {

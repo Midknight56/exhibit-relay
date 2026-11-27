@@ -7,7 +7,7 @@ import picturePrompt from '@shared/prompts/f1_card_text.txt?raw';
 import fieldsPrompt from '@shared/prompts/f2_fields.txt?raw';
 import descriptionPrompt from '@shared/prompts/f4_description.txt?raw';
 import pairsPrompt from '@shared/prompts/f5_pairs.txt?raw';
-import { app, askUp, cloudOpen } from '../app/core';
+import { app, askUp, cardReviewOwner, cloudOpen, settleConsent } from '../app/core';
 import { blobBase64 } from '../data/photos';
 import { fieldMap, reviewFields } from '../logic/desk';
 
@@ -54,7 +54,10 @@ const fieldsInput = (transcript: string) => ({ prompt: promptFor('f2_fields').re
 
 export async function proposeCardFields(card: CardRecord, signal?: AbortSignal) {
   const { router, config, preview } = app.hybrid;
-  const owner = app.store;
+  const store = app.store;
+  const owner = cardReviewOwner();
+  const workspace = app.repo.snap().workspace?.id;
+  const current = () => owner === cardReviewOwner() && workspace === app.repo.snap().workspace?.id && !signal?.aborted;
   const donor_text = card.donor_text ?? null;
   const transcript = removeDonorLines(card.transcript, donor_text);
   if (!transcript.trim()) return null;
@@ -64,7 +67,7 @@ export async function proposeCardFields(card: CardRecord, signal?: AbortSignal) 
     model: answer.sourceReported ? answer.modelName : null,
   });
   const answer = await router.runChecked('f2_fields', input, { opts: { mode: 'ONLY_ON_DEVICE', signal } });
-  if (owner !== app.store || signal?.aborted) return null;
+  if (!current()) return null;
   if (answer.ok) {
     const { checked, refused } = checkDeviceCardFields(answer.value, transcript,
       (answer.leftOut ?? []).map(entry => entry.path.split('/')[1] ?? ''));
@@ -76,13 +79,21 @@ export async function proposeCardFields(card: CardRecord, signal?: AbortSignal) 
   try {
     await preview.assertClean?.(input.prompt);
     const desc = router.describe('f2_fields', input, { mode: 'ONLY_IN_CLOUD' });
-    if (await askUp({ ...desc, canRemember: false }) !== 'send' || owner !== app.store ||
-        signal?.aborted || !app.signal.online() || !cloudOpen()) return null;
+    if (await askUp({ ...desc, canRemember: false }) !== 'send') return null;
+    await settleConsent();
+    if (!current()) return null;
+    if (store !== app.store) {
+      const { cards } = await app.repo.registerRecords();
+      const copied = cards.find(row => row.id === card.id);
+      if (!copied || copied.state === 'approved' || copied.transcript !== card.transcript ||
+          copied.donor_text !== card.donor_text) return null;
+    }
+    if (!current() || !app.signal.online() || !cloudOpen()) return null;
     const body = cloudBody('F2', { transcript: card.transcript, donor_text, consent: true });
     const cloud = await router.run('f2_fields', fieldsInput(body.transcript), {
       mode: 'ONLY_IN_CLOUD', consentGiven: true, signal,
     });
-    return owner === app.store && !signal?.aborted ? { ...reviewFields(cloud.value, transcript), ...origin(cloud) } : null;
+    return current() ? { ...reviewFields(cloud.value, transcript), ...origin(cloud) } : null;
   } catch {
     return null;
   }

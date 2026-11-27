@@ -1,12 +1,27 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { app } from '../../src/app/core';
+
+type FakeWindow = Window & { __shell: typeof app; finishSignIn?: () => void };
 
 // With no model, a person types the fields from the card and approves them. A typed value that is not on the card
 // is refused before anything is saved, the same as on Android.
 const main = (page: Page) => page.getByRole('main');
 const press = (page: Page, name: string) => main(page).getByRole('button', { name, exact: true }).first().click();
 
-async function start(page: Page, text: string) {
-  await page.goto('/?fake=1&device=unavailable#/setup');
+async function start(page: Page, text: string, answer?: string) {
+  const fakeAnswer = answer ? '&answer=' + encodeURIComponent(answer) : '';
+  await page.goto('/?fake=1&device=unavailable' + fakeAnswer + '#/setup');
+  if (answer) {
+    await page.waitForFunction(() => (window as unknown as FakeWindow).__shell?.state.ready);
+    // Hold the new account's workspace lookup until the first send preview is on screen.
+    await page.evaluate(() => {
+      const fake = window as unknown as FakeWindow;
+      const { remote } = fake.__shell;
+      const tree = remote.tree.bind(remote);
+      const signIn = new Promise<void>(resolve => { fake.finishSignIn = resolve; });
+      remote.tree = async (uid) => { await signIn; return tree(uid); };
+    });
+  }
   await page.getByLabel('Workspace name', { exact: true }).fill('Harbour museum');
   await press(page, 'Start');
   await press(page, 'Add cards');
@@ -14,6 +29,47 @@ async function start(page: Page, text: string) {
   await page.getByLabel('Card text', { exact: true }).fill(text);
   await press(page, 'Save card');
 }
+
+test('the first Send fills fields after enabling Cloud help in the preview sheet', async ({ page }) => {
+  const number = '2026.14.3';
+  const name = 'Brass ship compass';
+  const blank = { value: '', quote: '' };
+  await start(page, `${number}\n${name}`, JSON.stringify({
+    number: { value: number, quote: number }, object_name: { value: name, quote: name },
+    date_received: blank, description: blank, location_note: blank, donor_present: false,
+  }));
+
+  await press(page, 'Find fields in card text');
+  const sheet = page.getByRole('dialog', { name: 'What goes up' });
+  await expect(sheet.getByText('The cloud is closed: Cloud help is off')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Cloud help', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Yes', exact: true }).click();
+  await sheet.getByLabel('Where do you live?').selectOption({ label: 'Canada' });
+  await sheet.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(sheet.locator('[data-payload]')).toContainText(name);
+  await page.evaluate(() => (window as unknown as FakeWindow).finishSignIn!());
+  await page.waitForFunction(() => (window as unknown as FakeWindow).__shell.state.account === 'anonymous');
+  await sheet.getByRole('button', { name: 'Send', exact: true }).click();
+
+  await expect(page.getByLabel('Number', { exact: true })).toHaveValue(number);
+  await expect(page.getByLabel('Object name', { exact: true })).toHaveValue(name);
+  const sides = await page.evaluate(() => (window as unknown as FakeWindow).__shell.demo!.calls.map(call => call.source));
+  expect(sides).toEqual(['cloud']);
+});
+
+test('Not now and Close dismiss the card sheet without sending', async ({ page }) => {
+  await start(page, '2026.14.3\nBrass ship compass');
+  const sheet = page.getByRole('dialog', { name: 'What goes up' });
+  const find = main(page).getByRole('button', { name: 'Find fields in card text', exact: true });
+  for (const name of ['Not now', 'Close']) {
+    await find.click();
+    await sheet.getByRole('button', { name, exact: true }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(find).toBeEnabled();
+  }
+  await expect(page.getByLabel('Number', { exact: true })).toHaveValue('');
+  expect(await page.evaluate(() => (window as unknown as FakeWindow).__shell.demo!.calls.length)).toBe(0);
+});
 
 test('a card typed by hand is approved with the words on the card', async ({ page }) => {
   await start(page, '2026.14.3\nBrass ship compass\nShelf B2');

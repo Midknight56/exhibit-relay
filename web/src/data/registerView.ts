@@ -1,22 +1,23 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { WorkspaceRecords } from '@shared/logic/records';
-import { app, guarded, useApp } from '../app/core';
+import { app, cardReviewOwner, guarded, useApp } from '../app/core';
 import { photoFor } from './photos';
 
 const empty: WorkspaceRecords = { settings: [], cards: [], objects: [], places: [], history: [] };
 
-export function useRegisterRecords() {
+export function useRegisterRecords(review = false) {
   const { snap } = useApp();
   const repo = app.repo;
-  const [view, setView] = useState({ repo, rows: empty });
+  const owner = review ? cardReviewOwner() : app.store;
+  const [view, setView] = useState({ owner, rows: empty });
   useEffect(() => {
     let current = true;
     void guarded(() => repo.registerRecords()).then((rows) => {
-      if (rows && current) setView({ repo, rows });
+      if (rows && current) setView({ owner, rows });
     });
     return () => { current = false; };
-  }, [repo, snap]);
-  return view.repo === repo ? view.rows : empty;
+  }, [owner, repo, snap]);
+  return view.owner === owner ? view.rows : empty;
 }
 
 export function usePhotoUrl(photo: Blob | string | null | undefined) {

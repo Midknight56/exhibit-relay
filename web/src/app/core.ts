@@ -135,15 +135,32 @@ export async function savePrefs(patch: Partial<Prefs>) {
   set({ prefs });
 }
 
-export async function saveConsent(patch: Partial<Consent>) {
+// Keep consent writes and the local-to-account copy in order so the copy includes the latest answers.
+let consentTurn: Promise<unknown> = Promise.resolve();
+function withConsentTurn<T>(action: () => Promise<T>): Promise<T> {
+  const result = consentTurn.then(action);
+  consentTurn = result.catch(() => undefined);
+  return result;
+}
+
+export function saveConsent(patch: Partial<Consent>) {
+  const owner = cardReviewOwner();
+  return withConsentTurn(async () => {
+    if (owner === cardReviewOwner()) await writeConsent(patch);
+  });
+}
+
+async function writeConsent(patch: Partial<Consent>) {
+  const store = app.store;
   const previous = app.state.consent;
-  const consent: Consent = { ...previous, ...patch, owner_key: app.store.ownerKey, updated_at: nowIso() };
+  const consent: Consent = { ...previous, ...patch, owner_key: store.ownerKey, updated_at: nowIso() };
   // Turning Cloud help off takes back every Send for queued work (16.A2): a later yes does not revive them.
   if (!consent.cloud_help_on) {
     consent.file_grants = [];
     consent.text_features = [];
   }
-  await app.store.put('private', 'consent', consent);
+  await store.put('private', 'consent', consent);
+  if (store !== app.store) return;
   set({ consent });
   for (const feature of previous.text_features) if (!consent.text_features.includes(feature)) await app.hybrid.preview.setDontAsk(feature, false);
   if (!consent.cloud_help_on) await cancelUnsent();
@@ -258,10 +275,15 @@ export async function duringOwnerChange<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-export async function activateOwner(next: OwnerStore, repo: Repo, account: AppState["account"]) {
+let copiedReviewOwner: OwnerStore | undefined;
+export const cardReviewOwner = () => copiedReviewOwner ?? app.store;
+export const settleConsent = () => consentTurn;
+
+export async function activateOwner(next: OwnerStore, repo: Repo, account: AppState["account"], copiedFrom?: OwnerStore) {
   await app.boot.set('owner', next.ownerKey);
   app.store.close();
   app.store = next;
+  copiedReviewOwner = copiedFrom;
   app.repo = repo;
   repo.subscribe((snap) => { if (app.repo === repo) set({ snap }); });
   await loadPrivate();
@@ -292,7 +314,14 @@ export async function adoptAccountInside(uid: string, opts: { copyLocal?: boolea
       if (remote) {
         if (oldWorkspace) await rememberArchive(old.ownerKey);
         await repo.pullTree(remote);
-      } else if (canMove && oldWorkspace && remote === null) await copyStore(old, next);
+      } else if (canMove && oldWorkspace && remote === null) {
+        await withConsentTurn(async () => {
+          await copyStore(old, next);
+          await repo.load();
+          await activateOwner(next, repo, account, old);
+        });
+        return;
+      }
       else if (oldWorkspace) await rememberArchive(old.ownerKey);
       await repo.load();
     }
@@ -361,6 +390,7 @@ export async function start(): Promise<void> {
   app.hybrid = null as unknown as Hybrid;
   memoryOwners.clear();
   app.state = emptyState(fake);
+  copiedReviewOwner = undefined;
   const params = new URLSearchParams(location.search);
   app.boot = globalThis.indexedDB ? createIdbStore(fake ? 'exhibit-relay-test-boot' : 'exhibit-relay-boot', 'kv') : createMemoryStore();
   let install = await app.boot.get<string>('install');
