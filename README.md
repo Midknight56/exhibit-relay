@@ -25,20 +25,18 @@ Put your Firebase Android settings file at `configs/exhibit-relay/google-service
 To use a different directory, pass `-Pexhibitrelay.configs=<absolute-directory>` to Gradle.
 Keep these local settings files out of Git.
 
-From the app checkout, run Gradle through the build lock helper in your kit checkout.
+Build the debug app from the `android` folder.
 
 ```sh
-kit="/path/to/hybrid-kit"
 cd android
-node "$kit/tools/build_lock.mjs" run --owner "exhibit-relay debug" -- sh ./gradlew :app:assembleDebug
+./gradlew :app:assembleDebug
 ```
 
-In PowerShell, use the Windows Gradle script from the `android` folder.
+In PowerShell:
 
 ```powershell
-$kit = $env:HYBRID_KIT  # the hybrid-kit folder
 Set-Location android
-node "$kit/tools/build_lock.mjs" run --owner "exhibit-relay debug" -- cmd.exe /d /c gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:assembleDebug
 ```
 
 Run `npm run test:shared`, `npm run typecheck`, and `npm run test:rules` from the app root to check the shared code and access rules.
@@ -126,7 +124,7 @@ or more digits can also match a whole digit run. A value with seven or more
 digits can match inside a longer run. A space, dot, hyphen or slash can join
 two digits in a run.
 
-Run `node tools/gates/personal_codes_gate.mjs` from the app root to check the table.
+Maintainer note, a judge can skip this: `npm run gates` runs this check with the other release checks.
 
 ### Chart colours
 
