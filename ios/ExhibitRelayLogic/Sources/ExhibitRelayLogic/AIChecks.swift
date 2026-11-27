@@ -150,11 +150,17 @@ public struct AIChecks: Sendable {
 
   public func checkF4(_ answer: LogicJSON, fields: ApprovedFields) -> LogicJSON {
     func refusal(_ reason: String) -> LogicJSON { .object(["reason": .string(reason)]) }
+    func words(_ text: String) -> String { wordPattern.matchedText(in: text).joined(separator: " ") }
     guard schemas.isValid(answer, schema: draftSchema),
-          let draft = answer["draft"]?.text, !LogicText.isBlank(draft) else { return refusal("invalid_answer") }
+          let original = answer["draft"]?.text, !LogicText.isBlank(original) else { return refusal("invalid_answer") }
 
+    let pieces = draftPieces(in: original)
+    let kept = pieces.filter { !fieldNamesOnly.hasMatch(in: words($0)) }
+    let removedFieldName = kept.count != pieces.count
+    let draft = removedFieldName ? LogicText.trim(kept.joined()) : original
+    let draftWords = words(draft)
     let input = fields.all
-    if input.allSatisfy(LogicText.isBlank) || fieldNamesOnly.hasMatch(in: wordPattern.matchedText(in: draft).joined(separator: " ")) {
+    if (removedFieldName && draftWords.isEmpty) || fieldNamesOnly.hasMatch(in: draftWords) || input.allSatisfy(LogicText.isBlank) {
       return refusal("invalid_answer")
     }
     let dateSources = input.map(factKey)
@@ -267,6 +273,17 @@ private func sentences(in text: String) -> [String] {
 }
 
 private let space = "[\(LogicText.space)]"
+private let draftSentenceBreak = try! NSRegularExpression(pattern: "(?<=[.!?])(?=\(space))")
+
+private func draftPieces(in draft: String) -> [String] {
+  let source = draft as NSString
+  let range = NSRange(location: 0, length: source.length)
+  let boundaries = draftSentenceBreak.matches(in: draft, range: range).map { $0.range.location }
+  return zip([0] + boundaries, boundaries + [source.length]).map { start, end in
+    source.substring(with: NSRange(location: start, length: end - start))
+  }
+}
+
 private let monthWord = (calendarMonths + calendarMonths.map { String($0.prefix(3)) } + ["Sept"]).joined(separator: "|")
 private let dayWord = "[0-9]+(?:st|nd|rd|th)?"
 private let yearWord = "[0-9]{4}"
