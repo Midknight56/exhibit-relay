@@ -68,7 +68,16 @@ private let records = [
   let refused: LogicJSON = .object(["reason": .string("invalid_answer")])
   #expect(ai.checkF4(answer, fields: empty) == refused)
   #expect(ai.checkF4(answer, fields: draftFields) == refused)
+  let labels = try LogicJSON(json: #"{"draft":"Number. object_name. Date received? description! Location note."}"#)
+  #expect(ai.checkF4(labels, fields: draftFields) == refused)
   #expect(ai.checkF4(.object(["draft": .string("Glazed rim.")]), fields: empty) == refused)
+}
+
+@Test func dropsFieldNameSentencesBeforeBetweenAndAfterApprovedFacts() throws {
+  let ai = try Fixtures.ai()
+  let draft = "Number. Rim dish. object_name. Date received? Glazed rim. description! Location note."
+  let expected: LogicJSON = .object(["draft": .string("Rim dish. Glazed rim."), "state": .string("draft")])
+  #expect(ai.checkF4(.object(["draft": .string(draft)]), fields: draftFields) == expected)
 }
 
 @Test func refusesCutCodesAndReceiptDateFragments() throws {
