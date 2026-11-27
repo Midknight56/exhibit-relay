@@ -33,7 +33,7 @@ export interface AppState {
   online: boolean;
   waiting: number;
   account: 'none' | 'anonymous' | 'google';
-  gate: GateState;
+  gate: AppGateState;
   freshFetch: boolean;
   conflicts: Array<{ key: string; change: Change }>;
   jobs: Job[];
@@ -377,10 +377,18 @@ async function cancelUnsent() {
 
 // ---------- start ----------
 
+export type AppGateState = GateState | { kind: 'checking' };
+let initialGateCheck: Promise<GateState>;
+
+export async function checkedGate() {
+  if (app.state.gate.kind === 'checking') await initialGateCheck;
+  return app.hybrid.gate.current();
+}
+
 const emptyState = (fake: boolean): AppState => ({
   ready: false, snap: emptySnapshot,
   prefs: { schema_version: 1, device_id: crypto.randomUUID(), tour_done: false, private_device: 'unknown' },
-  consent: defaultConsent('pending', nowIso()), online: navigator.onLine, offline: { ready: false, noShell: false, updateReady: false }, waiting: 0, account: 'none', gate: { kind: 'no_api' },
+  consent: defaultConsent('pending', nowIso()), online: navigator.onLine, offline: { ready: false, noShell: false, updateReady: false }, waiting: 0, account: 'none', gate: { kind: 'checking' },
   freshFetch: false, conflicts: [], jobs: [], ask: null, toast: null, storageError: false, fake,
 });
 
@@ -471,7 +479,11 @@ export async function start(): Promise<void> {
   });
   await app.hybrid.preview.load();
   app.hybrid.gate.subscribe((g) => set({ gate: g }));
-  set({ gate: await app.hybrid.gate.refresh() });
+  initialGateCheck = app.hybrid.gate.refresh();
+  // The first result may match the gate's default and emit no update.
+  void initialGateCheck.then((gate) => {
+    if (app.state.gate.kind === 'checking') set({ gate });
+  });
   app.hybrid.jobs.subscribe(() => { refreshWaiting(); });
 
   const deletion = await app.boot.get('deletion');

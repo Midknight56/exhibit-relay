@@ -7,7 +7,7 @@ import picturePrompt from '@shared/prompts/f1_card_text.txt?raw';
 import fieldsPrompt from '@shared/prompts/f2_fields.txt?raw';
 import descriptionPrompt from '@shared/prompts/f4_description.txt?raw';
 import pairsPrompt from '@shared/prompts/f5_pairs.txt?raw';
-import { app, askUp, cardReviewOwner, cloudOpen, settleConsent } from '../app/core';
+import { app, askUp, cardReviewOwner, checkedGate, cloudOpen, settleConsent } from '../app/core';
 import { blobBase64 } from '../data/photos';
 import { fieldMap, reviewFields } from '../logic/desk';
 
@@ -128,8 +128,8 @@ export async function draftDescription(approved: ApprovedFields, signal?: AbortS
       }
     }
   }
+  const gate = await checkedGate();
   if (owner !== app.store || signal?.aborted) return null;
-  const gate = app.hybrid.gate.current();
   if (gate.kind === 'downloadable' || gate.kind === 'downloading' || gate.kind === 'error') {
     return { model: gate.kind } as const;
   }

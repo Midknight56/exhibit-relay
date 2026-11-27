@@ -3,6 +3,7 @@
   "app.tour.1.line": "Link each intake card to its object and its shelf, and check the register.",
   "app.tour.2.title": "Donor names stay here.",
   "app.tour.2.line": "Cards are read on this device. Donor lines never leave it.",
+  "gate.checking": "Checking this device.",
   "app.tour.3.title": "Find what is wrong.",
   "app.tour.3.line": "See a number used twice and the proof that is missing.",
 

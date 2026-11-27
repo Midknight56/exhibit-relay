@@ -5,6 +5,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,7 +15,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.midknightltd.exhibitrelay.debug.DebugWorld
+import com.midknightltd.exhibitrelay.debug.FakeDeviceControl
 import com.midknightltd.exhibitrelay.logic.TestShared
+import com.midknightltd.hybridkit.core.DeviceOption
+import com.midknightltd.hybridkit.gate.DeviceModelControl
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,6 +50,30 @@ class ModelCheckAgainTest {
         rule.onNodeWithTag("gate-still-none")
             .assertTextEquals(LINE)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
+
+    @Test fun checkAgainShowsFeedbackUntilTheCheckEnds() {
+        val base = FakeDeviceControl()
+        val release = CompletableDeferred<Unit>()
+        var hold = false
+        val device = object : DeviceModelControl by base {
+            override suspend fun status(option: DeviceOption) =
+                base.status(option).also { if (hold) release.await() }
+        }
+        val core = DebugWorld(scope, deviceControl = device).core
+        rule.setContent { ScreensModel(core, onBack = {}) }
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Check again").fetchSemanticsNodes().isNotEmpty() }
+        val check = rule.onNodeWithText("Check again")
+        rule.runOnIdle { hold = true }
+        try {
+            check.performScrollTo().performClick()
+            check.assertIsNotEnabled()
+            rule.onNodeWithTag("gate-words").assertTextEquals("Checking this device.")
+        } finally {
+            release.complete(Unit)
+        }
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("gate-still-none").fetchSemanticsNodes().isNotEmpty() }
+        check.assertIsEnabled()
     }
 }
 

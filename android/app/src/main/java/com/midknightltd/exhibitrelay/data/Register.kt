@@ -212,6 +212,27 @@ private fun Workspace.nextRevision(key: String, revision: Int): Int {
 
 internal data class ObjectApproval(val record: ObjectRecord? = null, val reason: String? = null)
 
+internal fun Core.approveRegisterDescription(id: String, draft: DescriptionDraft): ObjectApproval {
+    val snapshot = workspace.value
+    val records = snapshot.registerRecords()
+    val record = records.objects.find { it.id == id && it.status != DRAFT } ?: return ObjectApproval()
+    val description = draft.text?.trim()?.takeIf(String::isNotEmpty) ?: return ObjectApproval()
+    if (record.description != draft.previousDescription || record.description_state != draft.previousState ||
+        records.descriptionFields(record) != draft.fields) return ObjectApproval(reason = "err.save")
+    objectIssue(record.number, record.name, description)?.let { return ObjectApproval(reason = it) }
+    val revision = snapshot.nextRevision("objects/$id", record.revision)
+    if (revision > RegisterRules.registerLimit("object_revision_max")) return ObjectApproval(reason = "revision_limit")
+    val at = now()
+    val next = record.copy(description = description, description_state = APPROVED, status = APPROVED,
+        updated_at = at, revision = revision)
+    val saved = editRegister(snapshot, records) {
+        put(next)
+        append(history(id, "approve_description", record.description, description, at))
+    }
+    if (saved) telemetry.log("object_approve")
+    return ObjectApproval(next.takeIf { saved })
+}
+
 internal fun Core.saveApprovedObject(
     id: String?,
     number: String,

@@ -69,6 +69,7 @@ class DebugWorld(
     val account: LocalOnlyAccount = LocalOnlyAccount(
         if (signedIn) SignInState.SignedIn("uid-test", null) else SignInState.NeedsSignal, acceptWrites = signedIn,
     ),
+    deviceControl: DeviceModelControl = device,
 ) {
     val engine = FakeEngine(world, answers)
     val signal = FixedSignal(online)
@@ -81,7 +82,7 @@ class DebugWorld(
         derivedFields = derivedFields,
         account = account,
         engine = engine,
-        deviceControl = device,
+        deviceControl = deviceControl,
         prefs = MemoryKeyValueStore(),
         signal = signal,
         configValue = { config[it] },

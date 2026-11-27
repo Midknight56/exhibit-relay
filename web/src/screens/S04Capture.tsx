@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import cardSchema from '@shared/schemas/card.schema.json';
 import { readCardPicture } from '../ai/features';
-import { app, guarded, useApp } from '../app/core';
+import { app, guarded, useApp, type AppGateState } from '../app/core';
 import { cardRoute, go } from '../app/route';
 import { preparePhoto, removePhoto, savePhoto } from '../data/photos';
 import { usePhotoUrl } from '../data/registerView';
@@ -19,9 +19,9 @@ export function Capture() {
   const reading = useRef<AbortController | undefined>(undefined);
   const saving = useRef(false);
   const firstSaved = useRef<string | undefined>(undefined);
-  const [pictureGate, setPictureGate] = useState<import('@kit').GateState>(gate);
+  const [pictureGate, setPictureGate] = useState<AppGateState>(gate);
   const available = pictureGate.kind === 'available';
-  const showModelNotice = pictureGate.kind === 'downloadable' || pictureGate.kind === 'downloading' || pictureGate.kind === 'error';
+  const showModelNotice = pictureGate.kind === 'checking' || pictureGate.kind === 'downloadable' || pictureGate.kind === 'downloading' || pictureGate.kind === 'error';
   const [readingNow, setReadingNow] = useState(false);
   const [savingNow, setSavingNow] = useState(false);
   const [pending, setPending] = useState<CaptureItem[]>([]);
@@ -33,6 +33,7 @@ export function Capture() {
   const url = usePhotoUrl(current?.photo);
 
   useEffect(() => {
+    if (gate.kind === 'checking') return;
     const ctl = new AbortController();
     const inputs = app.hybrid.router.feature('f1_card_text').expectedInputs!;
     if (gate.kind === 'downloading' || gate.kind === 'error') setPictureGate(gate);

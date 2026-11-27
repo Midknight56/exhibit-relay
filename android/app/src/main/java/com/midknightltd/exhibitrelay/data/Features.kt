@@ -177,16 +177,14 @@ internal suspend fun Core.proposeCardFields(id: String): FieldProposal? {
 
 internal suspend fun Core.proposeFields(id: String): CardFields? = proposeCardFields(id)?.fields
 
-private fun Core.descriptionFields(id: String): ApprovedFields? {
-    val records = registerRecords()
-    val record = records.objects.find { it.id == id && it.status != "draft" } ?: return null
-    val cards = records.cards.filter { it.state == "approved" && it.id in record.card_ids }.map(CardRecord::publicCard)
-    val donor = records.cards.mapNotNull { it.donor_text }.joinToString("\n")
+internal fun WorkspaceRecords.descriptionFields(record: ObjectRecord): ApprovedFields {
+    val linked = cards.filter { it.state == "approved" && it.id in record.card_ids }.map(CardRecord::publicCard)
+    val donor = cards.mapNotNull { it.donor_text }.joinToString("\n")
     fun clean(value: String) = removeDonorLines(value, donor)
     return ApprovedFields(
-        clean(record.number), clean(record.name), clean(cards.firstNotNullOfOrNull {
+        clean(record.number), clean(record.name), clean(linked.firstNotNullOfOrNull {
             it.fields.date_received.value.takeIf(String::isNotBlank)
-        }.orEmpty()), clean(record.description), clean(cards.firstNotNullOfOrNull {
+        }.orEmpty()), clean(record.description), clean(linked.firstNotNullOfOrNull {
             it.fields.location_note.value.takeIf(String::isNotBlank)
         }.orEmpty()),
     )
@@ -199,13 +197,29 @@ private fun JsonElement.plainDraft(): JsonElement {
     return JsonObject(row + ("draft" to JsonPrimitive(plainAnswer(draft))))
 }
 
-/** [side]: which side wrote the draft, for its label. */
-internal data class DescriptionDraft(val text: String? = null, val reason: String? = null, val side: String? = null)
+@kotlinx.serialization.Serializable
+internal data class DescriptionDraft(
+    val text: String? = null,
+    val reason: String? = null,
+    val side: String? = null,
+    val fields: ApprovedFields? = null,
+    val previousDescription: String? = null,
+    val previousState: String? = null,
+)
 
 internal suspend fun Core.draftRegisterDescription(id: String): DescriptionDraft {
-    val workspaceId = workspace.value.record?.id
-    val fields = descriptionFields(id) ?: return DescriptionDraft(reason = "invalid_answer")
-    fun unchanged() = workspace.value.record?.id == workspaceId && descriptionFields(id) == fields
+    val snapshot = workspace.value
+    val records = snapshot.registerRecords()
+    val record = records.objects.find { it.id == id && it.status != "draft" }
+        ?: return DescriptionDraft(reason = "invalid_answer")
+    val fields = records.descriptionFields(record)
+    fun unchanged(): Boolean {
+        val current = workspace.value
+        val rows = current.registerRecords()
+        val latest = rows.objects.find { it.id == id && it.status != "draft" } ?: return false
+        return current.record?.id == snapshot.record?.id && rows.descriptionFields(latest) == fields &&
+            latest.description == record.description && latest.description_state == record.description_state
+    }
     val body = cloudBody("F4", StoreJson.encodeToJsonElement(fields).jsonObject)
     val payload = Payload(F4, prompt(F4, "fields" to body.toString()))
     val cloud = if (online && approvePayload(payload) && online && unchanged()) {
@@ -230,7 +244,8 @@ internal suspend fun Core.draftRegisterDescription(id: String): DescriptionDraft
     }
     telemetry.log("description_draft", mapOf("outcome" to if (safe == null) "refused" else "kept"))
     return DescriptionDraft(safe, if (safe == null) checked.stringValue("reason") ?: "invalid_answer" else null,
-        side = if (safe == null) null else if (cloud is RunResult.Ok) "cloud" else "device")
+        side = if (safe == null) null else if (cloud is RunResult.Ok) "cloud" else "device",
+        fields = fields, previousDescription = record.description, previousState = record.description_state)
 }
 
 private data class Batch(

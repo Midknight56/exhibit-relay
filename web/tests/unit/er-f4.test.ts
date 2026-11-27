@@ -42,6 +42,10 @@ it('marks a checked answer Draft and appends approval after the person approves 
   expect(saved.history).toEqual(expect.arrayContaining([...history, expect.objectContaining({
     target: object.id, new: example.answer.draft,
   })]));
+  expect(await approveDescription(object.id, { text: 'A later edit.', revision: saved.objects[0]!.revision }))
+    .toEqual({ ok: true });
+  expect(await approveDescription(object.id, checked)).toEqual({ ok: false, reason: 'err.save' });
+  expect((await app.repo.registerRecords()).objects[0]?.description).toBe('A later edit.');
 });
 
 function approvedCardFields(values: (typeof drafts.cases)[number]['fields']): CardRecord['fields'] {

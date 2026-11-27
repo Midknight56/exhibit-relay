@@ -53,7 +53,7 @@ function ObjectDetails({ object, rows }: { object: ObjectRecord; rows: Workspace
   const place = rows.places.find((row) => row.id === object.place_id);
   const linked = rows.cards.filter((card) => object.card_ids.includes(card.id));
   const available = rows.cards.filter((card) => card.state === 'approved' && !object.card_ids.includes(card.id));
-  const draft = proposal && 'draft' in proposal && proposal.revision === object.revision ? proposal : undefined;
+  const draft = proposal && 'draft' in proposal ? proposal : undefined;
   useEffect(() => () => call?.abort(), [call]);
 
   async function request() {

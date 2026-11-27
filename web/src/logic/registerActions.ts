@@ -81,7 +81,9 @@ export async function requestDescription(id: string, signal?: AbortSignal) {
   const fields = approvedFields(object, cards);
   const checked = await draftDescription(fields, signal);
   if (!checked || repo !== app.repo || signal?.aborted) return { reason: 'invalid_answer' } as const;
-  return 'draft' in checked ? { ...checked, fields, revision: object.revision } : checked;
+  return 'draft' in checked ? {
+    ...checked, fields, previousDescription: object.description, previousState: object.description_state,
+  } : checked;
 }
 
 type Draft = Extract<Awaited<ReturnType<typeof requestDescription>>, { draft: string }>;
@@ -89,14 +91,18 @@ type Draft = Extract<Awaited<ReturnType<typeof requestDescription>>, { draft: st
 export function approveDescription(id: string, draft: Draft | { text: string; revision: number }) {
   return registerEdit(async (db) => {
     const object = await db.get('objects', id);
-    if (!object || object.status !== 'approved' || object.revision !== draft.revision) return refuse('err.save');
+    if (!object || object.status !== 'approved') return refuse('err.save');
     if (object.revision >= rules.object_revision_max.value) return refuse('reason.revision_limit');
     let description: string;
     if ('text' in draft) {
+      if (object.revision !== draft.revision) return refuse('err.save');
       description = draft.text.trim();
       if (!description) return refuse('err.save');
       if ([...description].length > rules.object_description_max.value) return refuse('reason.description_too_long');
     } else {
+      if (object.description !== draft.previousDescription || object.description_state !== draft.previousState) {
+        return refuse('err.save');
+      }
       const fields = approvedFields(object, await db.list('cards'));
       if (canonical(fields) !== canonical(draft.fields)) return refuse('reason.invalid_answer');
       const checked = checkF4({ draft: draft.draft }, fields);

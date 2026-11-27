@@ -1,27 +1,40 @@
 // The judge steps say a drafted description shows which side answered ("On this device" / "In the cloud"), as every other
 // model answer does. It showed only "Draft".
 import { expect, test, type Page } from '@playwright/test';
+import type { app } from '../../src/app/core';
 
 const words = 'Folded paper fan kept with the register.';
+const compassDraft = 'A brass ship compass is located on shelf B2.';
+type TestWindow = Window & { __shell: typeof app };
 
 /** One approved object with the fake model's next answer, and the draft asked for. */
-async function askDraft(page: Page, query: string) {
-  await page.goto(`/?fake=1&seed=workspace&device=available${query}#/object`);
+async function askDraft(page: Page, query: string, sync = false) {
+  await page.goto(`/?fake=1&device=available${query}${sync ? '#/setup' : '&seed=workspace#/object'}`);
+  if (sync) {
+    await page.getByLabel('Workspace name').fill('Harbour museum');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => {
+      const { state } = (window as TestWindow).__shell;
+      return { account: state.account, sync: state.consent.sync_on };
+    })).toEqual({ account: 'anonymous', sync: true });
+  }
   await page.waitForSelector('main [data-screen]');
-  await page.evaluate(async () => {
-    const repo = (window as any).__shell.repo;
-    const card = await repo.saveCard({ transcript: '2026.13.1\nFolded paper fan', side: 'typed' });
+  await page.evaluate(async (withShelf) => {
+    const { repo } = (window as TestWindow).__shell;
+    const name = withShelf ? 'Brass ship compass' : 'Folded paper fan';
+    const card = await repo.saveCard({ transcript: `2026.13.1\n${name}${withShelf ? '\nShelf B2' : ''}`, side: 'typed' });
     const blank = { value: '', quote: '' };
     const object = await repo.approveCard(card.id, { number: { value: '2026.13.1', quote: '2026.13.1' },
-      object_name: { value: 'Folded paper fan', quote: 'Folded paper fan' }, date_received: blank, description: blank,
-      location_note: blank }, false);
+      object_name: { value: name, quote: name }, date_received: blank, description: blank,
+      location_note: withShelf ? { value: 'Shelf B2', quote: 'Shelf B2' } : blank }, false);
+    if (!object) throw new Error('Card approval failed');
     location.hash = '#/object/' + object.id;
-  });
+  }, sync);
   const object = page.locator('[data-screen="S6"] article');
   await expect(object.getByRole('button', { name: 'Draft description', exact: true })).toBeVisible();
   await page.evaluate((text) => {
     (window as any).__shell.demo.scripts.push({ match: '', steps: [{ text: JSON.stringify({ draft: text }) }] });
-  }, words);
+  }, sync ? compassDraft : words);
   await object.getByRole('button', { name: 'Draft description', exact: true }).click();
   return object;
 }
@@ -56,13 +69,55 @@ test('a draft written on the device says so', async ({ page }) => {
   await expect(object.locator('[data-chip]')).toHaveCount(0);
 });
 
-test('a draft written in the cloud says so', async ({ page }) => {
-  const object = await askDraft(page, '');
+test('a guest can approve a cloud draft with sync on', async ({ page }) => {
+  const object = await askDraft(page, '', true);
   await send(page);
-  const draft = object.locator('.card', { hasText: words });
+  const draft = object.locator('.card', { hasText: compassDraft });
   await expect(draft).toBeVisible();
   await expect(draft.locator('[data-chip="cloud"]')).toHaveText('In the cloud');
   await expect(draft.locator('[data-chip="device"]')).toHaveCount(0);
+  await page.evaluate(async () => {
+    const { repo, remote, store } = (window as TestWindow).__shell;
+    const { workspace, register } = repo.snap();
+    const record = register.objects[0]!;
+    const path = `workspaces/${workspace!.id}/objects/${record.id}`;
+    const waitForRemote = async () => {
+      const end = Date.now() + 4000;
+      while (Date.now() < end) {
+        const saved = await remote.read(path);
+        if (saved) return saved;
+        await new Promise(resolve => setTimeout(resolve, 25));
+      }
+      throw new Error('The object did not reach sync');
+    };
+    const saved = await waitForRemote();
+    const updated = { ...saved, revision: record.revision + 1, updated_at: new Date().toISOString() };
+    const hash = async (value: Record<string, unknown>) => {
+      const data = JSON.stringify(value, Object.keys(value).sort());
+      return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data))),
+        part => part.toString(16).padStart(2, '0')).join('');
+    };
+    if (await remote.apply(path, await hash(saved), updated, await hash(updated)) !== 'ok') {
+      throw new Error('Could not set up a concurrent record update');
+    }
+    const tx = store.tx.bind(store);
+    store.tx = async (tables, write) => {
+      if (tables.includes('private') && tables.includes('changes')) {
+        store.tx = tx;
+        await repo.pullChildren(remote);
+      }
+      return tx(tables, write);
+    };
+  });
+  const approve = object.getByRole('button', { name: 'Approve', exact: true });
+  await approve.click();
+  await expect.poll(() => page.evaluate(async () => {
+    const { objects } = await (window as TestWindow).__shell.repo.registerRecords();
+    return objects.map(({ description, description_state, revision }) => ({ description, description_state, revision }));
+  })).toEqual([{ description: compassDraft, description_state: 'approved', revision: 3 }]);
+  await expect(approve).toHaveCount(0);
+  await expect(object.getByText('Draft', { exact: true })).toHaveCount(0);
+  await expect(object.getByText(compassDraft, { exact: true })).toBeVisible();
 });
 
 for (const scheme of ['light', 'dark'] as const) {

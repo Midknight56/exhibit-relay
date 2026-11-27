@@ -1,10 +1,11 @@
 // The "model missing" card (3a) and the waiting card for a used up cloud limit.
 import { t, Button } from './parts';
-import { app, useApp, cloudOpen } from '../app/core';
+import { app, useApp, cloudOpen, type AppGateState } from '../app/core';
 import { time } from '../app/format';
 import { useHasCloudUser, waitMessageKey } from './waitMessage';
 
 export function gateReason(kind: string): string {
+  if (kind === 'checking') return t('gate.checking');
   if (kind === 'no_api') return t('gate.no_api');
   if (kind === 'unavailable') return t('gate.unavailable');
   if (kind === 'downloadable' || kind === 'downloading') return t('gate.downloadable');
@@ -14,6 +15,7 @@ export function gateReason(kind: string): string {
 
 export function ModelMissing({ onType, onCloud }: { onType?: () => void; onCloud?: () => void }) {
   const s = useApp();
+  if (s.gate.kind === 'checking') return <p role="status">{t('gate.checking')}</p>;
   // Downloading shows the bar under the top bar instead (3a); manual work stays available.
   if (s.gate.kind === 'available' || s.gate.kind === 'downloading') return null;
   const checkFailed = s.gate.kind === 'error' && s.gate.reason === 'check_failed';
@@ -42,7 +44,7 @@ export function WaitCard({ next, saved }: { next?: number; saved?: boolean }) {
 }
 
 export function ReadModelNotice({ gate, onGet }: {
-  gate: import('@kit').GateState;
+  gate: AppGateState;
   onGet: () => void;
 }) {
   if (gate.kind === 'available') return null;

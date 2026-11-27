@@ -9,7 +9,7 @@ import { ModelMissing } from '../ui/modelCard';
 import { ScreenHead } from '../ui/frame';
 import { plainAnswer } from '@kit';
 
-const WORDS: Record<string, string> = { no_api: 'gate.no_api', unavailable: 'gate.unavailable', downloadable: 'gate.downloadable', downloading: 'gate.downloading', available: 'gate.available', error: 'gate.error' };
+const WORDS: Record<string, string> = { checking: 'gate.checking', no_api: 'gate.no_api', unavailable: 'gate.unavailable', downloadable: 'gate.downloadable', downloading: 'gate.downloading', available: 'gate.available', error: 'gate.error' };
 
 export function ModelScreen() {
   const s = useApp();
@@ -18,14 +18,22 @@ export function ModelScreen() {
   const [help, setHelp] = useState(false);
   const [out, setOut] = useState<{ text: string; side: 'device' | 'cloud' | 'unknown'; ms: number } | { error: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
   // After a press of Check again that still finds no model, say so by the button (and to screen readers).
   const [stillNone, setStillNone] = useState(false);
   const checkAgain = async () => {
+    setChecking(true);
     setStillNone(false);
-    const st = await app.hybrid.gate.refresh();
-    setStillNone(st.kind === 'no_api' || st.kind === 'unavailable' || (st.kind === 'error' && st.reason !== 'check_failed'));
+    try {
+      const st = await app.hybrid.gate.refresh();
+      setStillNone(st.kind === 'no_api' || st.kind === 'unavailable' || (st.kind === 'error' && st.reason !== 'check_failed'));
+    } finally {
+      setChecking(false);
+    }
   };
-  useEffect(() => { app.telemetry.log('model_state', { platform: 'web', state: g.kind }); }, [g.kind]);
+  useEffect(() => {
+    if (g.kind !== 'checking') app.telemetry.log('model_state', { platform: 'web', state: g.kind });
+  }, [g.kind]);
   const pct = g.kind === 'downloading' ? Math.round(g.progress * 100) : 0;
   const get = async () => {
     app.telemetry.log('model_get_start', { platform: 'web' });
@@ -49,12 +57,12 @@ export function ModelScreen() {
     <section data-screen="S20" class="stack">
       <ScreenHead title={t('more.model')} back={() => go('more')} />
       <div class="card" data-gate={g.kind}>
-        <strong id="gate-words">{t(checkFailed ? 'gate.check_failed' : WORDS[g.kind] ?? 'gate.error', { pct })}</strong>
+        <strong id="gate-words" role="status">{t(checking ? 'gate.checking' : checkFailed ? 'gate.check_failed' : WORDS[g.kind] ?? 'gate.error', { pct })}</strong>
         {g.kind === 'downloading' && <div class="bar" role="progressbar" aria-labelledby="gate-words" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ '--fill': `${pct}%` }} /></div>}
         {g.kind === 'no_api' && <Button onClick={() => setHelp(true)}>{t('gate.how')}</Button>}
         {g.kind === 'unavailable' && <ModelMissing />}
         {g.kind === 'downloadable' && <Button kind="main" onClick={get}>{t('gate.get')}</Button>}
-        {(g.kind === 'no_api' || g.kind === 'unavailable' || g.kind === 'error') && <Button onClick={checkAgain}>{t('gate.check')}</Button>}
+        {(checking || g.kind === 'no_api' || g.kind === 'unavailable' || g.kind === 'error') && <Button disabled={checking} onClick={checkAgain}>{t('gate.check')}</Button>}
         {checkFailed && <Button onClick={() => go('capture')}>{t('gate.type_it')}</Button>}
         {/* Read out by screen readers: the region is always there, so a new line in it is announced. */}
         <p class="sr-only" role="status" data-live="gate-check">{stillNone && !checkFailed && (g.kind === 'no_api' || g.kind === 'unavailable' || g.kind === 'error') ? t('gate.still_none') : ''}</p>

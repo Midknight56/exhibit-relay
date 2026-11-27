@@ -40,7 +40,7 @@ internal fun HistoryScreen(core: Core, nav: NavState) {
 
 private fun historyAction(action: String): String = when (action) {
     "field_approve" -> S("card_review.approve_card")
-    "object_approve" -> S("object.approve")
+    "object_approve", "approve_description" -> S("object.approve")
     "link_card" -> S("object.link_card")
     "renumber" -> S("duplicates.renumber")
     "name" -> S("field.object_name")

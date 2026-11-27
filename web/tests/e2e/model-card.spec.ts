@@ -1,4 +1,45 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+test.use({ channel: 'chrome' });
+
+function stallModelCheck(page: Page) {
+  return page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'LanguageModel', {
+      value: { availability: () => new Promise(() => {}), create: () => new Promise(() => {}) },
+    });
+  });
+}
+
+test.describe('a device that never answers', () => {
+  test('the first tour card opens within 1500 ms', async ({ page }) => {
+    await stallModelCheck(page);
+    await page.goto('/', { waitUntil: 'commit' });
+    const heading = page.getByRole('heading', { name: 'From a box to a register.', exact: true });
+    const start = Date.now();
+    try {
+      await expect(heading).toBeVisible({ timeout: 1500 });
+    } finally {
+      await heading.waitFor({ timeout: 7000 });
+      console.log(`First tour card visible after ${Date.now() - start} ms`);
+    }
+  });
+
+  test('Check again shows feedback and disables the button while checking', async ({ page }) => {
+    await stallModelCheck(page);
+    await page.goto('/#/setup');
+    await page.getByLabel('Workspace name').fill('Harbour museum');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('navigation').getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('button', { name: 'On device model', exact: true }).click();
+    const screen = page.locator('[data-screen="S20"]');
+    const check = screen.getByRole('button', { name: 'Check again', exact: true });
+    await check.click();
+    await expect(screen.getByText('Checking this device.', { exact: true })).toBeVisible({ timeout: 1500 });
+    await expect(check).toBeDisabled();
+    await expect(check).toBeEnabled({ timeout: 7000 });
+    await expect(screen.getByText('Checking this device.', { exact: true })).toHaveCount(0);
+  });
+});
 
 test('the unavailable model shows its reason and status', async ({ page }) => {
   await page.goto('/?fake=1&seed=workspace&device=unavailable#/model');

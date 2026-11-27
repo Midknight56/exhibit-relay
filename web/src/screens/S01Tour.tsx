@@ -10,7 +10,10 @@ export function Tour() {
   const [n, setN] = useState(0);
   useEffect(() => { app.telemetry.log('tour_start', { skipped: '0' }); }, []);
   const hasModel = s.gate.kind === 'available' || s.gate.kind === 'downloadable' || s.gate.kind === 'downloading';
-  const cards = [tourCopy(1), tourCopy(2, hasModel), tourCopy(3)];
+  const second = tourCopy(2, hasModel);
+  const cards = [tourCopy(1), {
+    ...second, line: s.gate.kind === 'checking' ? t('app.tour.2.line') : second.line,
+  }, tourCopy(3)];
   const finish = async () => { await savePrefs({ tour_done: true }); app.telemetry.log('tour_end', { skipped: n < 2 ? '1' : '0' }); go('setup'); };
   const c = cards[n]!;
   const x0 = useRef(0);

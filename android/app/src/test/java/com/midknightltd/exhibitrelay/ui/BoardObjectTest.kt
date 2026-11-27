@@ -91,7 +91,7 @@ class BoardObjectTest {
             tag("object-status-rule"), words("object.location"), sources, field("field.number"),
             field("field.object_name"), button("object.draft_description"), field("field.description"),
             words("object.links"), rule.onNode(hasText(name) and hasClickAction() and !hasSetTextAction()),
-            button("object.link_card"), button("object.approve"))
+            button("object.link_card"), button("common.save"))
         rule.onNode(hasText(S("object.approved")) and hasAnyAncestor(hasTestTag("object-summary-status")),
             useUnmergedTree = true).assertExists()
         val card = tag("object-summary").fetchSemanticsNode().boundsInRoot

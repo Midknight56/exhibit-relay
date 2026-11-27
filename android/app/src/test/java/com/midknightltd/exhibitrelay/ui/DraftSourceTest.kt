@@ -22,6 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -39,7 +40,7 @@ class DraftSourceTest {
     @After fun tearDown() { LinearFont.off(); scope.cancel() }
 
     /** The record screen of one approved object, after "Draft description", with the phone's model or only the cloud. */
-    private fun askDraft(onDevice: Boolean) {
+    private fun askDraft(onDevice: Boolean): Core {
         val world = DebugWorld(
             scope,
             device = FakeDeviceControl(if (onDevice) DeviceStatus.AVAILABLE else DeviceStatus.UNAVAILABLE),
@@ -68,6 +69,7 @@ class DraftSourceTest {
         }
         // The draft is on screen: only then is a missing label the label's own fault.
         rule.waitUntil(10_000) { rule.onAllNodesWithText(words, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        return core
     }
 
     @Test fun aDraftWrittenOnTheDeviceSaysSo() {
@@ -80,9 +82,20 @@ class DraftSourceTest {
     }
 
     @Test fun aDraftWrittenInTheCloudSaysSo() {
-        askDraft(onDevice = false)
+        val core = askDraft(onDevice = false)
         rule.onNodeWithText(S("chip.cloud")).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(S("chip.device")).assertDoesNotExist()
+        val record = core.registerRecords().objects.single()
+        val place = assertNotNull(core.addPlace("Shelf B2"))
+        rule.runOnIdle { assertEquals(null, core.moveRegisterObject(record.id, place.id)) }
+        rule.onNodeWithText(S("object.approve")).performScrollTo().performClick()
+        rule.onNodeWithText(S("object.approve")).assertDoesNotExist()
+        rule.onNodeWithText(S("object.draft")).assertDoesNotExist()
+        rule.onNode(hasText(words) and hasSetTextAction()).assertExists()
+        val approved = core.registerRecords().objects.single()
+        assertEquals(words, approved.description)
+        assertEquals("approved", approved.description_state)
+        assertEquals(place.id, approved.place_id)
     }
 
     @Test fun aDownloadableModelIsOfferedWhenDraftingWithoutCloud() {

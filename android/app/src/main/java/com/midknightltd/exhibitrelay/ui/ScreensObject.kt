@@ -38,8 +38,8 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
     var cardIds by rememberSaveable(id, cardId) { mutableStateOf(ArrayList(record?.card_ids ?: listOfNotNull(card?.id))) }
     var linking by rememberSaveable { mutableStateOf(false) }
     var drafting by remember { mutableStateOf(false) }
-    var draft by rememberSaveable { mutableStateOf(false) }
-    var draftSide by rememberSaveable { mutableStateOf<String?>(null) }
+    var savedDraft by rememberSaveable(id) { mutableStateOf<String?>(null) }
+    val draft = remember(savedDraft) { savedDraft?.let { StoreJson.decodeFromString(DescriptionDraft.serializer(), it) } }
     var issue by rememberSaveable { mutableStateOf<String?>(null) }
     ScreenFrame(title = S("object.title"), onBack = { nav.back() }) {
         if (id != null && record == null) {
@@ -66,8 +66,7 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
                         val result = core.draftRegisterDescription(record.id)
                         if (result.text != null) {
                             description = result.text
-                            draft = true
-                            draftSide = result.side
+                            savedDraft = StoreJson.encodeToString(DescriptionDraft.serializer(), result)
                         } else issue = result.reason
                     } finally { drafting = false }
                 }
@@ -76,7 +75,7 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
         val showModelNotice = issue == "gate.missing" && gate != com.midknightltd.hybridkit.gate.GateState.Missing
         if (showModelNotice) ReadModelNotice(core, gate)
         if (drafting) ReadingMark(S("writing"))
-        val showDraftCard = record != null && draft
+        val showDraftCard = record != null && draft != null
         Column(
             modifier = if (showDraftCard) {
                 Modifier.fillMaxWidth().testTag("object-draft-card")
@@ -87,11 +86,10 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
             if (showDraftCard) {
                 ChipView(S("object.draft"), kind = ChipKind.Waiting)
                 // Which side wrote it, as on the web.
-                draftSide?.let { SourceChip(it) }
+                draft.side?.let { SourceChip(it) }
             }
             HintField(label = S("field.description"), value = description, placeholder = "",
-                onValueChange = { description = it; draft = false })
-            if (record == null && draft) ChipView(S("object.draft"), kind = ChipKind.Waiting)
+                onValueChange = { description = it; savedDraft = null })
         }
         SectionTitle(S("object.links"))
         if (cardIds.isEmpty()) RegisterText(S("object.no_links"))
@@ -108,13 +106,16 @@ internal fun ObjectScreen(core: Core, nav: NavState, id: String?, cardId: String
         }
         issue?.takeUnless { showModelNotice }?.let { ErrorLine(registerReason(if (it == "gate.missing") "invalid_answer" else it)) }
         if (issue == "duplicates.title") RegisterButton(S("duplicates.title")) { nav.to(Screen.Duplicates) }
-        RegisterButton(S("object.approve"), primary = true, enabled = !drafting) {
-            val result = core.saveApprovedObject(id, number, name, description, cardIds)
+        val action = if (draft != null || record?.status != "approved") "object.approve" else "common.save"
+        RegisterButton(S(action), primary = true, enabled = !drafting) {
+            val result = if (draft != null && id != null) core.approveRegisterDescription(id, draft)
+            else core.saveApprovedObject(id, number, name, description, cardIds)
             if (result.record == null) {
                 issue = if (result.reason == "duplicate_in_file") "duplicates.title" else result.reason ?: "setup.save_failed"
             } else {
                 issue = null
-                draft = false
+                savedDraft = null
+                description = result.record.description
                 if (id == null) nav.to(Screen.ObjectDetail(result.record.id))
             }
         }
