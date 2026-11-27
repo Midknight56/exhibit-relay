@@ -12,7 +12,10 @@ let accessionPrefix = try! NSRegularExpression(
 private let accession = try! NSRegularExpression(pattern: #"\A[A-Za-z0-9]+(?:[./-][A-Za-z0-9]+)*\z"#)
 private let digit = try! NSRegularExpression(pattern: "[0-9]")
 private let isoDate = try! NSRegularExpression(pattern: #"\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z"#)
+let dottedDateText = #"[0-9]{4}\.[0-9]{2}\.[0-9]{2}"#
+private let dottedDate = try! NSRegularExpression(pattern: "\\A\(dottedDateText)\\z")
 private let whitespace = try! NSRegularExpression(pattern: "[\(LogicText.space)]")
+private let cardWhitespace = try! NSRegularExpression(pattern: "[\(LogicText.space)\\u0085]+")
 private let cardWord = try! NSRegularExpression(pattern: #"[\p{L}\p{M}\p{N}_]"#)
 
 let calendarMonths = [
@@ -34,9 +37,19 @@ func padDatePart(_ part: String) -> String {
   part.utf8.count == 1 ? "0" + part : part
 }
 
+func dottedDateAsISO(_ text: String) -> String? {
+  guard dottedDate.hasMatch(in: text) else { return nil }
+  return text.replacingOccurrences(of: ".", with: "-")
+}
+
+func foldCardWhitespace(_ text: String) -> String {
+  cardWhitespace.replacingMatches(in: text, with: " ")
+}
+
 private func dateText(_ text: String) -> String? {
   let date = receivedPrefix.replacingMatches(in: text, with: "")
   if isoDate.hasMatch(in: date) { return date }
+  if let dotted = dottedDateAsISO(date) { return dotted }
   guard let match = writtenDate.firstMatch(in: date, range: NSRange(date.startIndex..., in: date)) else { return nil }
   let source = date as NSString
   let name = source.substring(with: match.range(at: 2))
@@ -85,10 +98,17 @@ extension DomainLogic {
     let (value, quote) = (field.value, field.quote)
     guard !LogicText.isBlank(value), !LogicText.isBlank(quote),
           value.unicodeScalars.count <= limit(.cardFieldValueMax),
-          quote.unicodeScalars.count <= limit(.cardFieldQuoteMax),
-          containsCardQuote(transcript, quote) else { return blank }
+          quote.unicodeScalars.count <= limit(.cardFieldQuoteMax) else { return blank }
 
-    if value.utf16.elementsEqual(quote.utf16) { return field }
+    let exact = containsCardQuote(transcript, quote)
+    let foldedQuote = foldCardWhitespace(quote)
+    guard exact || (!LogicText.isBlank(foldedQuote) && containsCardQuote(foldCardWhitespace(transcript), foldedQuote))
+    else { return blank }
+    if exact && value.utf16.elementsEqual(quote.utf16) { return field }
+    let foldedValue = foldCardWhitespace(value)
+    if !LogicText.isBlank(foldedValue), foldedValue.utf16.elementsEqual(foldedQuote.utf16) {
+      return CardField(value: foldedValue, quote: quote)
+    }
     if accessionPrefix.hasMatch(in: quote) { return sameNumber(value, quote) ? field : blank }
     let quotedDate = dateText(quote)
     let valueDate = dateText(value)

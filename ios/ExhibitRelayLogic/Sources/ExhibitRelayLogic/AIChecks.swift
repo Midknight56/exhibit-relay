@@ -93,55 +93,75 @@ public struct AIChecks: Sendable {
 
   public func checkDeviceF2(_ answer: LogicJSON, transcript: String) -> LogicJSON {
     let numberSource = accessionEvidence(transcript)
-    let original = checkCardFields(answer, transcript: transcript, numberSource: transcript)["number"]
-    let submitted = answer["number"]
-    let wasProposed = submitted?["value"]?.text?.isEmpty == false || submitted?["quote"]?.text?.isEmpty == false
-    let canRecover = original?["value"]?.text?.isEmpty == false || !wasProposed
+    let original = checkCardFields(answer, transcript: transcript, numberSource: transcript)
+    func canRecover(_ name: String) -> Bool {
+      let submitted = answer[name]
+      let wasProposed = submitted?["value"]?.text?.isEmpty == false || submitted?["quote"]?.text?.isEmpty == false
+      return original[name]?["value"]?.text?.isEmpty == false || !wasProposed
+    }
+
     let codes = labelledAccessions(in: numberSource)
+    let originalNumber = original["number"]
     let number: LogicJSON?
-    if codes.count == 1, canRecover, let code = codes.first {
-      number = original?["value"]?.text?.utf16.elementsEqual(code.utf16) == true
-        ? original : .object(["value": .string(code), "quote": .string(code)])
-    } else if codes.isEmpty, let quote = original?["quote"]?.text,
-              exactQuote(datePattern.replacingMatches(in: transcript, with: " "), quote: quote) {
-      number = original
+    if codes.count == 1, canRecover("number"), let code = codes.first {
+      number = originalNumber?["value"]?.text?.utf16.elementsEqual(code.utf16) == true
+        ? originalNumber : quotedField(code, quote: code)
+    } else if codes.isEmpty, let quote = originalNumber?["quote"]?.text,
+              exactQuote(foldCardWhitespace(datePattern.replacingMatches(in: transcript, with: " ")),
+                         quote: foldCardWhitespace(quote)) {
+      number = originalNumber
     } else {
       number = nil
     }
+
+    let originalDate = original["date_received"]
+    let date: LogicJSON?
+    if let quote = originalDate?["quote"]?.text, let written = onlyDate(quote), !isAmbiguousSlashDate(written) {
+      date = written.utf16.elementsEqual(quote.utf16) ? originalDate : quotedField(written, quote: written)
+    } else if canRecover("date_received"), let received = labelledReceiptDate(in: transcript) {
+      date = quotedField(received, quote: received)
+    } else {
+      date = nil
+    }
+
     var supplied = answer.object ?? [:]
     supplied["number"] = number
+    supplied["date_received"] = date
     return checkCardFields(.object(supplied), transcript: transcript, numberSource: numberSource)
   }
 
   private func checkCardFields(_ answer: LogicJSON, transcript: String, numberSource: String) -> LogicJSON {
-    let blank: LogicJSON = .object(["value": .string(""), "quote": .string("")])
+    let blank = quotedField("", quote: "")
+    let fieldEvidence = foldCardWhitespace(transcript)
+    let numberEvidence = foldCardWhitespace(numberSource)
     var checked: [String: LogicJSON] = [:]
     for name in Self.fieldNames {
+      checked[name] = blank
       let isNumber = name == "number"
       guard let field = answer[name], schemas.isValid(field, schema: fieldsSchema, definition: "field"),
-            let value = field["value"]?.text, !LogicText.isBlank(value),
-            let quote = field["quote"]?.text,
-            exactQuote(isNumber ? numberSource : transcript, quote: quote, wholeCode: isNumber) else {
-        checked[name] = blank
-        continue
-      }
-      let matches: Bool
+            let value = field["value"]?.text, let quote = field["quote"]?.text else { continue }
+      let foldedValue = foldCardWhitespace(value)
+      guard !LogicText.isBlank(foldedValue) else { continue }
+      let exact = exactQuote(isNumber ? numberSource : transcript, quote: quote, wholeCode: isNumber)
+      let foldedQuote = foldCardWhitespace(quote)
+      guard exact || exactQuote(isNumber ? numberEvidence : fieldEvidence, quote: foldedQuote, wholeCode: isNumber)
+      else { continue }
+
       switch name {
       case "date_received":
-        matches = normalizedDate(value).utf16.elementsEqual(normalizedDate(quote).utf16)
+        guard let date = normalizedDate(value) else { continue }
+        if normalizedDate(quote)?.utf16.elementsEqual(date.utf16) == true {
+          checked[name] = field
+        } else if let written = onlyDate(quote), normalizedDate(written)?.utf16.elementsEqual(date.utf16) == true {
+          checked[name] = quotedField(value, quote: written)
+        }
       case "number":
         let number = accessionPrefix.replacingMatches(in: LogicText.trim(quote), with: "")
-        matches = value.utf16.elementsEqual(number.utf16)
+        if value.utf16.elementsEqual(number.utf16) { checked[name] = field }
       default:
-        matches = value.utf16.elementsEqual(quote.utf16)
-      }
-      if matches {
-        checked[name] = field
-      } else if name == "date_received", let written = onlyDate(quote),
-                normalizedDate(value).utf16.elementsEqual(normalizedDate(written).utf16) {
-        checked[name] = .object(["value": .string(value), "quote": .string(written)])
-      } else {
-        checked[name] = blank
+        guard foldedValue.utf16.elementsEqual(foldedQuote.utf16) else { continue }
+        checked[name] = exact && value.utf16.elementsEqual(quote.utf16)
+          ? field : quotedField(foldedValue, quote: quote)
       }
     }
     checked["donor_present"] = .bool(answer["donor_present"] == .bool(true) && !LogicText.isBlank(transcript))
@@ -199,6 +219,10 @@ public struct AIChecks: Sendable {
   }
 }
 
+private func quotedField(_ value: String, quote: String) -> LogicJSON {
+  .object(["value": .string(value), "quote": .string(quote)])
+}
+
 private let wordEdge = #"[\p{L}\p{M}\p{N}]"#
 private let wordStart = try! NSRegularExpression(pattern: "\\A" + wordEdge)
 private let wordEnd = try! NSRegularExpression(pattern: wordEdge + "\\z")
@@ -250,7 +274,7 @@ private func labelledAccessions(in evidence: String) -> [String] {
   var seen: Set<[UInt16]> = []
   return accessionLabel.matches(in: evidence, range: range).compactMap { match in
     let code = source.substring(with: match.range(at: 1))
-    guard code.utf8.contains(where: { (48...57).contains($0) }), onlyDate(code) == nil,
+    guard code.utf8.contains(where: { (48...57).contains($0) }), onlyDate(code, pattern: datePattern) == nil,
           seen.insert(Array(code.utf16)).inserted else { return nil }
     return code
   }
@@ -301,8 +325,11 @@ private let numericDate = try! NSRegularExpression(
 )
 private let ordinal = try! NSRegularExpression(pattern: #"(?:st|nd|rd|th)\z"#, options: .caseInsensitive)
 
-private func normalizedDate(_ input: String) -> String {
+private func normalizedDate(_ input: String) -> String? {
   let text = LogicText.trim(input)
+  if let dotted = dottedDateAsISO(text) {
+    return validISODate(dotted) ? dotted : nil
+  }
   let range = NSRange(text.startIndex..., in: text)
   guard let match = dayFirst.firstMatch(in: text, range: range)
           ?? monthFirst.firstMatch(in: text, range: range)
@@ -317,16 +344,58 @@ private func normalizedDate(_ input: String) -> String {
 }
 
 private let asciiWord = "[A-Za-z0-9_]"
-private let datePattern = try! NSRegularExpression(pattern: "(?<!\(asciiWord))(?:" + [
+private let dateParts = [
   "\(yearWord)[-/]\(shortNumber)[-/]\(shortNumber)",
   "\(shortNumber)[-/]\(shortNumber)[-/](?:\(yearWord)|[0-9]{2})",
   "\(dayWord)\(space)+(?:\(monthWord))(?:\\.?[\(LogicText.space),]+\(yearWord))?",
   "(?:\(monthWord))\\.?\(space)+(?:\(yearWord)|\(dayWord)(?:[\(LogicText.space),]+\(yearWord))?)",
-].joined(separator: "|") + ")(?!\(asciiWord))", options: .caseInsensitive)
+]
+private func dateRegex(_ parts: [String]) -> NSRegularExpression {
+  let alternatives = parts.joined(separator: "|")
+  return try! NSRegularExpression(pattern: "(?<!\(asciiWord))(?:\(alternatives))(?!\(asciiWord))",
+                                  options: .caseInsensitive)
+}
+private let datePattern = dateRegex(dateParts)
+private let receivedDatePattern = dateRegex(dateParts + ["(?<![0-9]\\.)\(dottedDateText)(?!\\.[0-9])"])
+
 /// The one date a quote holds, as written. A model may keep the words around it: "Received 20 November 2026".
-private func onlyDate(_ quote: String) -> String? {
-  let found = datePattern.matchedText(in: quote)
-  return found.count == 1 ? found[0] : nil
+private func onlyDate(_ quote: String, pattern: NSRegularExpression = receivedDatePattern) -> String? {
+  let found = pattern.matchedText(in: quote)
+  guard found.count == 1, let written = found.first else { return nil }
+  if let dotted = dottedDateAsISO(written), !validISODate(dotted) { return nil }
+  return written
+}
+
+private let receivedLabel = try! NSRegularExpression(
+  pattern: #"(?:\A|[|;\r\n]|[ \t]{2,})[ \t]*(?:received|rec['\u2019]?d)[ \t:]+([^\r\n;|]+?)(?=[ \t]{2,}|[|;\r\n]|\z)"#,
+  options: .caseInsensitive
+)
+private let yearFirstSlash = try! NSRegularExpression(
+  pattern: "\\A\(yearWord)/\(shortNumber)/\(shortNumber)\\z"
+)
+private let yearLastSlash = try! NSRegularExpression(
+  pattern: "\\A\(shortNumber)/\(shortNumber)/[0-9]{2,4}\\z"
+)
+
+private func isAmbiguousSlashDate(_ text: String) -> Bool {
+  let parts = text.split(separator: "/")
+  if yearFirstSlash.hasMatch(in: text) {
+    return parts.suffix(2).compactMap { Int($0) }.allSatisfy { $0 <= calendarMonths.count }
+  }
+  if yearLastSlash.hasMatch(in: text) {
+    return parts.prefix(2).compactMap { Int($0) }.allSatisfy { $0 <= calendarMonths.count }
+  }
+  return false
+}
+
+private func labelledReceiptDate(in transcript: String) -> String? {
+  let source = transcript as NSString
+  let range = NSRange(location: 0, length: source.length)
+  let dates = Set(receivedLabel.matches(in: transcript, range: range).compactMap { match -> String? in
+    let text = LogicText.trim(source.substring(with: match.range(at: 1)))
+    return onlyDate(text) == text && !isAmbiguousSlashDate(text) ? text : nil
+  })
+  return dates.count == 1 ? dates.first : nil
 }
 private let numberPattern = try! NSRegularExpression(
   pattern: #"[+\-−]?(?:\p{N}+(?:[.,/:-]\p{N}+)*|[.,]\p{N}+)(?:e[+\-]?[0-9]+)?"#, options: .caseInsensitive

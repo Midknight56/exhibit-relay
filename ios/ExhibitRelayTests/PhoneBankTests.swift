@@ -22,7 +22,7 @@ struct PhoneBankTests {
     let bank = try JSONDecoder().decode([LogicJSON].self, from: Data(contentsOf: Self.bankURL))
     let rules = try RegisterAI(shared: Rig.sharedURL)
 
-    for id in ["new-fields-04", "new-fields-06", "new-fields-10"] {
+    for id in ["fields-05", "new-fields-02", "new-fields-04", "new-fields-06", "new-fields-10", "s3-fields-misspelled-count"] {
       let row = try #require(bank.first { $0["id"]?.text == id })
       let transcript = try #require(row["input"]?.text)
       let raw = try #require(row["raw"]?.array?.first?.text)
@@ -42,6 +42,16 @@ struct PhoneBankTests {
     let checked = rules.checks.checkF4(answer, fields: fields)
     #expect((checked["draft"] ?? .null) == row["shown"])
     #expect(checked["reason"] == .string("invalid_answer"))
+
+    for id in ["s3-draft-one-word", "s3-draft-field-name-in-sentence"] {
+      let row = try #require(bank.first { $0["id"]?.text == id })
+      let fields = try #require(row["approved"]).decode(ApprovedFields.self)
+      let raw = try #require(row["raw"]?.array?.first?.text)
+      let answer = try #require(RegisterFeature.description.answerJSON(raw))
+      let checked = rules.checks.checkF4(answer, fields: fields)
+      #expect(checked["draft"] == row["shown"]?["draft"], Comment(rawValue: id))
+      #expect(checked["state"] == .string("draft"), Comment(rawValue: id))
+    }
   }
 
   // The iPhone's guided output always includes the five fields and the donor flag.

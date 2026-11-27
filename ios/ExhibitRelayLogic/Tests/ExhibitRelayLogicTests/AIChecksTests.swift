@@ -48,6 +48,47 @@ private let records = [
   #expect(try ai.checkF2(emptyFields.changed(["number": wrongNumber]), transcript: transcript) == emptyFields)
 }
 
+@Test func keepsDescriptionAcrossWhitespaceRuns() throws {
+  let ai = try Fixtures.ai()
+  let description = cardField("handle  cracked", quote: "handle\t cracked")
+  let answer = LogicJSON.object(["description": description])
+  let checked = ai.checkDeviceF2(answer, transcript: "Note: handle\n\tcracked")
+  #expect(checked["description"] == cardField("handle cracked", quote: "handle\t cracked"))
+
+  let exact = cardField("handle\n\tcracked")
+  let exactAnswer = LogicJSON.object(["description": exact])
+  #expect(ai.checkDeviceF2(exactAnswer, transcript: "Note: handle\n\tcracked")["description"] == exact)
+}
+
+@Test(arguments: ["2024.12.07", "2024-12-07"])
+func keepsYearFirstDottedReceiptDates(value: String) throws {
+  let ai = try Fixtures.ai()
+  let date = cardField(value, quote: "2024.12.07")
+  let answer = LogicJSON.object(["date_received": date])
+  #expect(ai.checkDeviceF2(answer, transcript: "Receipt 2024.12.07")["date_received"] == date)
+
+  let contextual = LogicJSON.object(["date_received": cardField(value, quote: "Received 2024.12.07")])
+  #expect(ai.checkF2(contextual, transcript: "Received 2024.12.07")["date_received"] == date)
+}
+
+@Test(arguments: ["2023.02.29", "07.12.2024", "07/12/2024"])
+func blanksInvalidDottedAndAmbiguousSlashReceiptDates(value: String) throws {
+  let ai = try Fixtures.ai()
+  let answer = LogicJSON.object(["date_received": cardField(value)])
+  #expect(ai.checkDeviceF2(answer, transcript: "Receipt \(value)")["date_received"] == blank)
+}
+
+@Test func keepsDottedAccessionAlongsideLabelledDottedReceipt() throws {
+  let ai = try Fixtures.ai()
+  let checked = ai.checkDeviceF2(.object([:]), transcript: "Accession: 2024.12.07\nReceived: 2024.02.29")
+  #expect(checked["number"] == cardField("2024.12.07"))
+  #expect(checked["date_received"] == cardField("2024.02.29"))
+}
+
+private func cardField(_ value: String, quote: String? = nil) -> LogicJSON {
+  .object(["value": .string(value), "quote": .string(quote ?? value)])
+}
+
 @Test func refusesPackingSlipAndNonAccessionNumbers() throws {
   let ai = try Fixtures.ai()
   // new-fields-04
