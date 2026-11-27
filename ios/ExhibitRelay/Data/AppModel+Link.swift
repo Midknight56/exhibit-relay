@@ -156,15 +156,15 @@ extension AppModel {
     } else {
       defaults.removeObject(forKey: Self.ownerKey)
     }
-    await jobStore.load()
-    consent.fileGrants = []
-    saveConsent()
-    await refreshJobs()
+    jobs = []
     syncWaiting = 0
     syncProblems = [:]
     syncConflicts = []
     signedIn = true
-    reload()
+    consent.fileGrants = []
+    if !saveConsent() { reload() }
+    await jobStore.load()
+    await refreshJobs()
     log("link_end", ["provider": .word("google"), "ok": .word("1"), "choice": .word("account")])
     return true
   }

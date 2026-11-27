@@ -80,8 +80,8 @@ struct RootView: View {
         .padding(T.pad)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(T.p.background)
-      } else if let workspace = app.workspace {
-        MainTabs(workspace: workspace)
+      } else if app.workspace != nil {
+        MainTabs()
       } else if !app.prefs.tourDone {
         TourScreen { app.finishTour(skipped: $0) }
       } else {
@@ -113,7 +113,6 @@ struct RootView: View {
 private let testWidth = Launch.value("-width").flatMap(Double.init).map { CGFloat($0) } ?? .infinity
 
 struct MainTabs: View {
-  let workspace: Workspace
   @Environment(Nav.self) private var nav
 
   var body: some View {
@@ -122,7 +121,7 @@ struct MainTabs: View {
       TopBar(title: nil, showStatus: { nav.sheet = .status }, openLedger: { nav.sheet = .ledger })
       ZStack {
         switch nav.tab {
-        case .home: HomeScreen(workspace: workspace)
+        case .home: HomeScreen()
         case .more: MoreScreen()
         }
       }

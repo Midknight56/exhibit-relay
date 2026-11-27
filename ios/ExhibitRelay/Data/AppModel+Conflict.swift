@@ -35,6 +35,7 @@ extension AppModel {
     local["updated_at"] = .string(Dates.stamp())
     do {
       try store.put(json: .object(local), kind: row.kind, id: row.id)
+      reload()
       let same = try await journal.all().filter { $0.path == change.path }
       var first = change
       first.after = cloudShape(path: change.path, .object(local))
@@ -46,7 +47,6 @@ extension AppModel {
       lastError = "Not saved. \(error)"  // words-ok: for logs and tests, no screen shows it
       return false
     }
-    reload()
     await refreshWaiting()
     return true
   }
@@ -65,12 +65,12 @@ extension AppModel {
       } else {
         try store.remove(row.kind, row.id)
       }
+      reload()
       for c in try await journal.all() where c.path == change.path { try await journal.remove(id: c.id) }
     } catch {
       lastError = "Not saved. \(error)"  // words-ok: for logs and tests, no screen shows it
       return false
     }
-    reload()
     await refreshWaiting()
     return true
   }

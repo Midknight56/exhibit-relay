@@ -7,10 +7,15 @@ import Testing
 final class RecordingAccount: AccountRemote, @unchecked Sendable {
   struct Op { var path: String; var op: String; var data: JSONValue? }
   let inner = FakeAccountRemote(uid: "uid-test")
+  private let afterDocuments: @Sendable (String) async -> Void
   private let lock = NSLock()
   private var opsValue: [Op] = []
   var ops: [Op] { lock.withLock { opsValue } }
   private func note(_ op: Op) { lock.withLock { opsValue.append(op) } }
+
+  init(afterDocuments: @escaping @Sendable (String) async -> Void = { _ in }) {
+    self.afterDocuments = afterDocuments
+  }
 
   func signInQuietly() async -> AccountSignIn { await inner.signInQuietly() }
   func write(_ path: String, _ data: JSONValue) async -> RemoteWrite {
@@ -24,7 +29,11 @@ final class RecordingAccount: AccountRemote, @unchecked Sendable {
     return r
   }
   func read(_ path: String) async throws -> JSONValue? { try await inner.read(path) }
-  func documents(_ collection: String) async throws -> [RemoteDocument] { try await inner.documents(collection) }
+  func documents(_ collection: String) async throws -> [RemoteDocument] {
+    let rows = try await inner.documents(collection)
+    await afterDocuments(collection)
+    return rows
+  }
   func markDeletion(_ path: String) async -> RemoteWrite {
     let r = await inner.markDeletion(path)
     if r == .ok { note(Op(path: path, op: "set", data: .object(["schema_version": .number(1), "started_at": .object(["$serverTimestamp": .bool(true)])]))) }

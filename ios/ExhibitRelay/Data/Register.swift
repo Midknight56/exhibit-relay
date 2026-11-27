@@ -21,16 +21,33 @@ nonisolated enum RegisterField: String, CaseIterable, Sendable {
   }
 }
 
+/// The active workspace and its register, published together after the local save or load.
+struct RegisterSnapshot: Equatable {
+  var workspace: Workspace?
+  var records = WorkspaceRecords(settings: [], cards: [], objects: [], places: [], history: [])
+  // Keep the saved descriptions for cloud batches when an object also has a local description draft.
+  var savedObjects: [ObjectRecord] = []
+
+  var tiles: WorkspaceTiles { workspaceTiles(cards: records.cards, objects: records.objects, places: records.places) }
+  var numberGroups: [DuplicateGroup] { duplicateGroups(records.objects.map(\.numbered)) }
+}
+
 extension AppModel {
-  var registerRecords: WorkspaceRecords {
-    WorkspaceRecords(
+  func readRegisterSnapshot() -> RegisterSnapshot {
+    let savedObjects = store.all("objects", as: ObjectRecord.self).sorted { ($0.number, $0.id) < ($1.number, $1.id) }
+    let records = WorkspaceRecords(
       settings: store.all("settings", as: SettingsRecord.self),
       cards: store.all("cards", as: CardRecord.self).sorted { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) },
-      objects: store.all("objects", as: ObjectRecord.self).map(withDescriptionDraft).sorted { ($0.number, $0.id) < ($1.number, $1.id) },
+      objects: savedObjects.map(withDescriptionDraft),
       places: store.all("places", as: PlaceRecord.self).sorted { ($0.label, $0.id) < ($1.label, $1.id) },
       history: store.all("history", as: HistoryRecord.self).sorted { ($0.at, $0.id) > ($1.at, $1.id) }
     )
+    return RegisterSnapshot(workspace: store.get("workspace", Self.workspaceId, as: Workspace.self),
+                            records: records, savedObjects: savedObjects)
   }
+
+  var registerRecords: WorkspaceRecords { registerSnapshot.records }
+  var numberGroups: [DuplicateGroup] { registerSnapshot.numberGroups }
 
   func card(_ id: String) -> CardRecord? { store.get("cards", id, as: CardRecord.self) }
   func savedObject(_ id: String) -> ObjectRecord? { store.get("objects", id, as: ObjectRecord.self) }
@@ -45,8 +62,6 @@ extension AppModel {
   }
 
   var canEditRegister: Bool { workspace != nil && !storeUnreadable && !accountSwitching && !deletingData }
-
-  var numberGroups: [DuplicateGroup] { duplicateGroups(registerRecords.objects.map(\.numbered)) }
 
   func unknowns(for object: ObjectRecord) -> [UnknownKind] {
     objectUnknowns(object.proofLinks, cards: registerRecords.cards, places: registerRecords.places)

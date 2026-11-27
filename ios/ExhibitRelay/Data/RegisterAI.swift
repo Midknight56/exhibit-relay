@@ -311,11 +311,10 @@ extension AppModel {
 
   func batchSend() -> SendRequest? {
     let limit = config.number("batch_max").flatMap { Int(exactly: $0.rounded(.towardZero)) } ?? registerAI.batchLimit
-    let approved = registerRecords.objects.filter { $0.status == .approved }.prefix(max(0, min(limit, registerAI.batchLimit)))
-    let records = approved.compactMap { row -> BatchRecord? in
-      guard let object = savedObject(row.id) else { return nil }
-      return BatchRecord(id: object.id, number: object.number, name: object.name,
-                         description: object.descriptionState == .approved ? object.description : "")
+    let approved = registerSnapshot.savedObjects.filter { $0.status == .approved }.prefix(max(0, min(limit, registerAI.batchLimit)))
+    let records = approved.map { object in
+      BatchRecord(id: object.id, number: object.number, name: object.name,
+                  description: object.descriptionState == .approved ? object.description : "")
     }
     guard records.count >= 2, let input = try? LogicJSON(encoding: records),
           let body = try? registerAI.checks.cloudBody(.f5, input: .object(["records": input])),
@@ -364,14 +363,17 @@ extension AppModel {
     return try rules.checks.checkF5(json, batch: batch).canonicalJSON()
   }
 
-  var batchCandidates: [PairCandidate] {
+  var batchCandidates: [PairCandidate] { batchCandidates(in: registerSnapshot) }
+
+  func batchCandidates(in snapshot: RegisterSnapshot) -> [PairCandidate] {
     let feature = RegisterFeature.pairs.rawValue
     var pairs: Set<Set<String>> = []
-    let history = registerRecords.history
+    let history = snapshot.records.history
+    let objects = Dictionary(snapshot.savedObjects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     return jobs.reversed().filter { $0.kind == feature && $0.status == .done }.flatMap { job -> [PairCandidate] in
       guard let result = job.result, let batch = registerAI.batch(from: job.payload) else { return [] }
       let current = batch.filter { row in
-        guard let object = savedObject(row.id), object.status == .approved else { return false }
+        guard let object = objects[row.id], object.status == .approved else { return false }
         return row.number == object.number && row.name == object.name &&
           row.description == (object.descriptionState == .approved ? object.description : "")
       }

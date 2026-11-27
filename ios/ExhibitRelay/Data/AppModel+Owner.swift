@@ -57,11 +57,11 @@ extension AppModel {
     store.load()
     privateStore.load()
     keepConsent.fileGrants = privateStore.get("consent", "self", as: Consent.self)?.fileGrants ?? []
-    await jobStore.load()
-    commitPrivate([("prefs", "self", keepPrefs), ("consent", "self", keepConsent)])
+    jobs = []
     syncProblems = [:]
     syncConflicts = []
-    reload()
+    if !commitPrivate([("prefs", "self", keepPrefs), ("consent", "self", keepConsent)]) { reload() }
+    await jobStore.load()
     await applyFinishedJobs()
     await refreshJobs()
     await refreshWaiting()

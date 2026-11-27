@@ -15,13 +15,15 @@ struct DuplicatesScreen: View {
   @State private var queuing = false
 
   var body: some View {
+    let snapshot = app.registerSnapshot
     RegisterFrame(title: "duplicates.title") {
-      let groups = app.numberGroups
-      let candidates = app.batchCandidates
+      let groups = snapshot.numberGroups
+      let candidates = app.batchCandidates(in: snapshot)
+      let objectsById = Dictionary(snapshot.records.objects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
       if groups.isEmpty && candidates.isEmpty { Text(S.t("duplicates.empty")).font(T.body) }
       if !groups.isEmpty { SectionTitle(S.t("duplicates.groups")) }
       ForEach(groups, id: \.number) { group in
-        let objects = group.objectIds.compactMap { app.object($0) }
+        let objects = group.objectIds.compactMap { objectsById[$0] }
         if let first = objects.first {
           ForEach(objects.dropFirst(), id: \.id) { other in
             pair(first, other, label: "duplicates.\(group.kind.rawValue)")
@@ -29,7 +31,7 @@ struct DuplicatesScreen: View {
         }
       }
       ForEach(Array(candidates.enumerated()), id: \.offset) { _, row in
-        if let a = app.object(row.a), let b = app.object(row.b) {
+        if let a = objectsById[row.a], let b = objectsById[row.b] {
           pair(a, b, label: "duplicates.candidate", quotes: [row.quoteA, row.quoteB])
         }
       }

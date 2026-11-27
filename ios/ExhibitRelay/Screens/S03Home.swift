@@ -2,22 +2,24 @@ import ExhibitRelayLogic
 import SwiftUI
 
 struct HomeScreen: View {
-  let workspace: Workspace
   @Environment(AppModel.self) private var app
   @Environment(Nav.self) private var nav
 
   var body: some View {
+    let snapshot = app.registerSnapshot
     ScrollView {
       VStack(alignment: .leading, spacing: T.gap) {
-        Text(workspace.name).font(T.title).foregroundStyle(T.p.text).accessibilityAddTraits(.isHeader)
+        if let workspace = snapshot.workspace {
+          Text(workspace.name).font(T.title).foregroundStyle(T.p.text).accessibilityAddTraits(.isHeader)
+        }
         #if DEBUG
         if ShellTestScenario.launched == .tabLayout {
           TabLayoutForm()
         } else {
-          work
+          work(snapshot)
         }
         #else
-        work
+        work(snapshot)
         #endif
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -31,9 +33,9 @@ struct HomeScreen: View {
     #endif
   }
 
-  private var work: some View {
-    let records = app.registerRecords
-    let tiles = workspaceTiles(cards: records.cards, objects: records.objects, places: records.places)
+  private func work(_ snapshot: RegisterSnapshot) -> some View {
+    let records = snapshot.records
+    let tiles = snapshot.tiles
     return VStack(alignment: .leading, spacing: T.gap) {
       if records.cards.isEmpty && records.objects.isEmpty {
         Text(S.t("workspace.empty")).font(T.body).foregroundStyle(T.p.secondText)
