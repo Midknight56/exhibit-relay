@@ -40,9 +40,11 @@ extension AppModel {
   }
 
   func registerCSV() -> String {
-    exportCsv(registerRecords.objects.map {
+    let records = registerRecords
+    let places = Dictionary(records.places.map { ($0.id, $0.label) }, uniquingKeysWith: { first, _ in first })
+    return exportCsv(records.objects.map {
       RegisterRow(number: $0.number, name: $0.name, description: $0.description, placeId: $0.placeId)
-    })
+    }, placeLabel: { places[$0] })
   }
 
   func registerJSON() -> String? {

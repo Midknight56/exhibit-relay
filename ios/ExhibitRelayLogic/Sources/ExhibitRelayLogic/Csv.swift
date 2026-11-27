@@ -81,7 +81,7 @@ public enum CsvReason: String, Codable, Sendable {
   case rowLimit = "row_limit"
 }
 
-public func exportCsv(_ rows: [RegisterRow]) -> String {
+public func exportCsv(_ rows: [RegisterRow], placeLabel: (String) -> String? = { $0 }) -> String {
   let header = "number,name,description,place\r\n"
   func escape(_ cell: String) -> String {
     guard cell.utf8.contains(where: { [UInt8(ascii: "\""), UInt8(ascii: ","), 13, 10].contains($0) }) else {
@@ -90,7 +90,8 @@ public func exportCsv(_ rows: [RegisterRow]) -> String {
     return "\"" + cell.replacingOccurrences(of: "\"", with: "\"\"", options: .literal) + "\""
   }
   return rows.reduce(into: header) { output, row in
-    output += [row.number, row.name, row.description, row.placeId ?? ""].map(escape).joined(separator: ",") + "\r\n"
+    let place = row.placeId.flatMap(placeLabel) ?? ""
+    output += [row.number, row.name, row.description, place].map(escape).joined(separator: ",") + "\r\n"
   }
 }
 

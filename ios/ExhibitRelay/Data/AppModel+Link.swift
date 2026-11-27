@@ -138,7 +138,8 @@ extension AppModel {
       try moveOwnerFiles([(parkedFiles, folder, parked)])
       do {
         let root: [(kind: String, id: String, value: JSONValue)] = record == .null ? [] : [("workspace", Self.workspaceId, record)]
-        try store.replace(kinds: ["workspace", "copy_workspace", "applied_job", "description_draft"] + syncTable.top, with: root + pulledRows(tree))
+        let local = ["workspace", "copy_workspace", "applied_job", "description_draft", "description_model_source"]
+        try store.replace(kinds: local + syncTable.top, with: root + pulledRows(tree))
       } catch {
         try? moveOwnerFiles([(parkedFiles, parked, folder)])
         throw error

@@ -1,0 +1,13 @@
+{
+  "app.tour.2.line": "Mark a donor line to keep it on this device.",
+  "source.no_value": "No value recorded.",
+  "source.model_draft": "Drafted by the model",
+  "ledger.error_rate_limit": "The cloud has reached its request limit. Try again later.",
+  "ledger.error_server_busy": "The cloud is busy. Try again later.",
+  "ledger.error_too_large": "This request is too large.",
+  "ledger.error_device_missing": "The model is unavailable on this device.",
+  "ledger.error_device_busy": "The model on this device is busy. Try again later.",
+  "ledger.error_background": "Keep the app open while the model works.",
+  "ledger.error_timeout": "The request took too long. Try again.",
+  "ledger.error_declined": "Sending was skipped."
+}

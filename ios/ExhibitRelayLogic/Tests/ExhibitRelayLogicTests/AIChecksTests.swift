@@ -161,6 +161,17 @@ private func cardField(_ value: String, quote: String? = nil) -> LogicJSON {
   }
 }
 
+@Test func refusesAnUnsupportedNameAtTheStartOfASentence() throws {
+  let ai = try Fixtures.ai()
+  let fields = ApprovedFields(number: "2026.14.3", objectName: "Brass ship compass",
+                              dateReceived: "", description: "", locationNote: "")
+  for draft in ["Ada owned the compass.", "The record describes a compass. Ada owned it."] {
+    #expect(ai.checkF4(.object(["draft": .string(draft)]), fields: fields)["reason"] == .string("new_name"))
+  }
+  let draft: LogicJSON = .object(["draft": .string("The object is a brass ship compass.")])
+  #expect(ai.checkF4(draft, fields: fields)["state"] == .string("draft"))
+}
+
 @Test func checksSixCandidateBatches() throws {
   let ai = try Fixtures.ai()
   let cases = try Fixtures.cases("ai/f5_batches")

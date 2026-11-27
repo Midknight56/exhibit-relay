@@ -1,7 +1,12 @@
 import Foundation
 
 nonisolated enum S {
-  static let table = DomainFiles.loadForLaunch { try load(shared: AppInfo.sharedURL) }
+  static let table = DomainFiles.loadForLaunch {
+    let shared = try load(shared: AppInfo.sharedURL)
+    guard let url = Bundle.main.url(forResource: "strings.ios.en", withExtension: "json") else { return shared }
+    let ios = WordTable(url: url)
+    return WordTable(table: shared.table.merging(ios.table) { _, local in local })
+  }
 
   static func load(shared: URL) throws -> WordTable {
     let tables = shared.appending(path: "tables")
@@ -35,7 +40,8 @@ nonisolated enum S {
 /// `app.tour.2.line_none` win when given (web `S01Tour.tsx`, Android the tour screen).
 nonisolated enum Tour {
   static func title(_ n: Int, in words: WordTable = S.table) -> String {
-    words.table["app.tour.\(n).title"] ?? words.text("tour.\(n).title")
+    if n == 2, let markDonor = words.table["card_review.mark_donor_line"] { return markDonor }
+    return words.table["app.tour.\(n).title"] ?? words.text("tour.\(n).title")
   }
 
   static func line(_ n: Int, model: Bool, in words: WordTable = S.table) -> String {

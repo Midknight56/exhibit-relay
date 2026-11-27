@@ -1,5 +1,6 @@
 import CoreFoundation
 import Foundation
+import NaturalLanguage
 
 public enum Feature: String, Sendable { case f1 = "F1", f2 = "F2", f4 = "F4", f5 = "F5" }
 
@@ -195,10 +196,20 @@ public struct AIChecks: Sendable {
     }
 
     let inputWords = facts(input, patterns: [wordPattern])
+    func isUnsupportedCapitalizedWord(_ word: String) -> Bool {
+      uppercase.hasMatch(in: word) && !inputWords.contains(Array(word.lowercased().utf16))
+    }
     let newName = sentences(in: draft).contains { sentence in
-      wordPattern.matchedText(in: sentence).dropFirst().contains {
-        uppercase.hasMatch(in: $0) && !inputWords.contains(Array($0.lowercased().utf16))
-      }
+      let words = wordPattern.matchedText(in: sentence)
+      if words.dropFirst().contains(where: isUnsupportedCapitalizedWord) { return true }
+      guard let first = words.first, isUnsupportedCapitalizedWord(first) else { return false }
+      // Regular sentence capitalization is common even when a description starts with a new word.
+      let tagger = NLTagger(tagSchemes: [.nameType])
+      tagger.string = sentence
+      tagger.setLanguage(.english, range: sentence.startIndex..<sentence.endIndex)
+      guard let start = sentence.range(of: first)?.lowerBound else { return false }
+      let tag = tagger.tag(at: start, unit: .word, scheme: .nameType).0
+      return tag == .personalName || tag == .placeName || tag == .organizationName
     }
     return newName ? refusal("new_name") : .object(["draft": .string(draft), "state": .string("draft")])
   }

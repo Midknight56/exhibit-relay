@@ -60,6 +60,26 @@ struct LedgerScreen: View {
     return nil
   }
 
+  static func lastErrorText(_ kind: FailureKind) -> String {
+    let key: String = switch kind {
+    case .rateLimited: "ledger.error_rate_limit"
+    case .serverBusy: "ledger.error_server_busy"
+    case .offline: "chip.offline"
+    case .unauthenticated: "ledger.blocked"
+    case .appCheck, .forbidden, .badRequest, .guardrail, .modeForbidden: "err.cloud_refused"
+    case .tooLarge, .contextTooLong: "ledger.error_too_large"
+    case .deviceMissing: "ledger.error_device_missing"
+    case .deviceBusy, .deviceQuota: "ledger.error_device_busy"
+    case .background: "ledger.error_background"
+    case .badOutput: "gate.no_answer"
+    case .timeout: "ledger.error_timeout"
+    case .cloudOff: "err.cloud_help_off"
+    case .declined: "ledger.error_declined"
+    case .other: "ledger.failed"
+    }
+    return S.t("ledger.last_error", ["error": S.t(key)])
+  }
+
   private func job(_ j: CloudJob) -> some View {
     CardBox {
       VStack(alignment: .leading, spacing: T.pad) {
@@ -70,7 +90,7 @@ struct LedgerScreen: View {
         }
         Text(app.jobState(j)).font(T.small).foregroundStyle(j.status == .failed || j.status == .blocked ? T.p.error : T.p.text)
         if let note = app.jobNote(j) { Text(note).font(T.small).foregroundStyle(T.p.error).accessibilityIdentifier("job.uncertain.\(j.id)") }
-        if let e = j.lastError { Text(S.t("ledger.last_error", ["error": e.rawValue])).font(T.small).foregroundStyle(T.p.secondText) }
+        if let error = j.lastError { Text(Self.lastErrorText(error)).font(T.small).foregroundStyle(T.p.secondText) }
         if j.deviceId == app.prefs.deviceId {
           if app.canTryNow(j) {
             MainButton(title: S.t("ledger.try_now"), id: "ledger.try_now.\(j.id)", why: tryNowWhy(j)) { Task { await app.tryNow(j.id) } }

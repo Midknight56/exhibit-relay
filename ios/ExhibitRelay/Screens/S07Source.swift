@@ -27,19 +27,22 @@ struct SourceScreen: View {
     case .description: object.description
     case .dateReceived, .locationNote: nil
     }
-    let matches = cards.filter {
+    let sources = cards.filter {
       let words = $0.fields[keyPath: field.path]
-      return !words.quote.isEmpty && (objectValue == nil || words.value == objectValue)
+      return !words.value.isEmpty && (objectValue == nil || words.value == objectValue)
     }
+    let hasValue = objectValue.map { !$0.isEmpty } ?? !sources.isEmpty
     return CardBox {
       VStack(alignment: .leading, spacing: T.gap) {
         SectionTitle(S.t("field.\(field.rawValue)"))
         if let objectValue, !objectValue.isEmpty { Text(objectValue).font(T.bodyBold) }
-        if matches.isEmpty {
-          Text(S.t("source.typed_by_hand")).font(T.small).foregroundStyle(T.p.secondText)
+        if let note = Self.note(hasValue: hasValue, hasQuote: sources.contains { !$0.fields[keyPath: field.path].quote.isEmpty },
+                                modelDraft: field == .description && app.descriptionWasDrafted(object)) {
+          Text(note).font(T.small).foregroundStyle(T.p.secondText)
         }
-        ForEach(matches, id: \.id) { card in
-          Text(card.fields[keyPath: field.path].quote).font(T.body).textSelection(.enabled)
+        ForEach(sources, id: \.id) { card in
+          let words = card.fields[keyPath: field.path]
+          Text(words.quote.isEmpty ? words.value : words.quote).font(T.body).textSelection(.enabled)
           RegisterButton("source.open_card", id: "source.open_card.\(card.id).\(field.rawValue)") {
             nav.show(.review(card.id))
           }
@@ -47,5 +50,11 @@ struct SourceScreen: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
+  }
+
+  static func note(hasValue: Bool, hasQuote: Bool, modelDraft: Bool) -> String? {
+    if !hasValue { return S.t("source.no_value") }
+    if modelDraft { return S.t("source.model_draft") }
+    return hasQuote ? nil : S.t("chip.unknown")
   }
 }

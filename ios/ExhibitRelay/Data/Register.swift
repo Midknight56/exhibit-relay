@@ -170,6 +170,7 @@ extension AppModel {
 
   func approveObject(_ id: String, fields: ApprovedFields? = nil) -> Bool {
     guard canEditRegister, let previous = savedObject(id), var object = object(id) else { return false }
+    let draft = object.descriptionState == .draft ? object.description : nil
     if let fields {
       object.number = fields.number.trimmingCharacters(in: .whitespacesAndNewlines)
       object.name = fields.objectName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -178,10 +179,20 @@ extension AppModel {
     guard !object.number.isEmpty, !object.name.isEmpty, numberAvailable(object.number, for: id) else { return false }
     object.status = .approved
     object.descriptionState = object.description.isEmpty ? .none : .approved
+    let modelDescription = object.description == draft ||
+      (object.description == previous.description && descriptionWasDrafted(previous))
+    let source = (kind: "description_model_source", id: id)
+    let rows: [(String, String, any Encodable)] = modelDescription ? [(source.kind, source.id, object.description)] : []
+    let remove = [("description_draft", id)] + (modelDescription ? [] : [source])
     let history = historyRow(target: id, action: "object_approve", old: previous.description, new: object.description)
-    guard saveObject(object, history: history, remove: [("description_draft", id)]) else { return false }
+    guard saveObject(object, history: history, with: rows, remove: remove) else { return false }
     log("object_approve")
     return true
+  }
+
+  func descriptionWasDrafted(_ object: ObjectRecord) -> Bool {
+    if object.descriptionState == .draft { return true }
+    return store.get("description_model_source", object.id, as: String.self) == object.description
   }
 
   func linkCard(_ cardId: String, to objectId: String) -> Bool {
@@ -217,12 +228,15 @@ extension AppModel {
     keep.cardIds += other.cardIds.filter { !keep.cardIds.contains($0) }
     if keep.status == .draft, other.status != .draft { keep.status = .reviewed }
     if keep.placeId == nil { keep.placeId = other.placeId }
+    var rows: [(String, String, any Encodable)] = []
     if keep.description.isEmpty {
       keep.description = other.description
       keep.descriptionState = other.descriptionState
+      if descriptionWasDrafted(other) { rows.append(("description_model_source", first, other.description)) }
     }
     let row = historyRow(target: first, action: "merge", old: other.number, new: keep.number)
-    guard saveObject(keep, history: row, remove: [("objects", second), ("description_draft", second)]) else { return false }
+    let remove = [("objects", second), ("description_draft", second), ("description_model_source", second)]
+    guard saveObject(keep, history: row, with: rows, remove: remove) else { return false }
     log("duplicate_action", ["action": .word("merge")])
     return true
   }
@@ -232,12 +246,13 @@ extension AppModel {
     return !key.isEmpty && !store.all("objects", as: ObjectRecord.self).contains { $0.id != id && normalise($0.number) == key }
   }
 
-  private func saveObject(_ value: ObjectRecord, history: HistoryRecord, remove: [(String, String)] = []) -> Bool {
+  private func saveObject(_ value: ObjectRecord, history: HistoryRecord, with rows: [(String, String, any Encodable)] = [],
+                          remove: [(String, String)] = []) -> Bool {
     var object = value
     object.revision += 1
     object.updatedAt = history.at
     object.unknowns = nil
-    return appendRegisterHistory(history, with: [("objects", object.id, object)], remove: remove)
+    return appendRegisterHistory(history, with: rows + [("objects", object.id, object)], remove: remove)
   }
 
   func addPlace(label: String, parent: String? = nil) -> String? {

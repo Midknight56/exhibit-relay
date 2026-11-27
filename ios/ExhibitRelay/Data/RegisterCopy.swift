@@ -186,7 +186,8 @@ extension AppModel {
     rows.append(("workspace", Self.workspaceId, .object(local)))
     if workspaceId != Self.workspaceId { rows.append(("copy_workspace", "id", .string(workspaceId))) }
     rows += copy.descriptionDrafts.map { ("description_draft", $0.key, $0.value) }
-    try store.replace(kinds: ["workspace", "copy_workspace", "description_draft"] + Self.registerKinds, with: rows)
+    let localKinds = ["workspace", "copy_workspace", "description_draft", "description_model_source"]
+    try store.replace(kinds: localKinds + Self.registerKinds, with: rows)
     kept = true
     let remove = before.keys.filter { key in
       if restored[key] == nil { return true }
