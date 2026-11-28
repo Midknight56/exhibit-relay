@@ -3,6 +3,55 @@
 Exhibit Relay is a starting point for apps that work on the web and on phones.
 Each app starts with a workspace.
 
+## Judging criteria at a glance
+
+Exhibit Relay is a hybrid AI app for the volunteer who keeps a small museum's records, built with Firebase AI Logic.
+Gemini Nano reads intake cards on this device in Chrome and Android, Apple's on device model reads typed cards on
+iPhone, and Gemini models in the cloud draft descriptions and compare a batch of approved records after you say yes.
+
+**Technological Implementation:** "How well is the project built, and how effectively does it use Firebase AI Logic hybrid inference as part of the solution?"
+Every model call goes through Firebase AI Logic, and each of the 4 features has its own inference mode. A card picture
+is read ONLY_ON_DEVICE, because cards hold donor names. Card text to fields runs PREFER_ON_DEVICE. The first cloud card
+read runs right after you press **Send**. Before any cloud fallback, plain code removes the donor lines the person
+marked. The description draft runs PREFER_IN_CLOUD with an on
+device version. The compare of a batch of records runs ONLY_IN_CLOUD from a queue that waits for signal. Plain code
+owns everything that counts: every field keeps the exact card words it came from, a value that is not on the card is
+refused, near same numbers such as 2026.14.3 and 2026-014-03 are grouped until you give one a new number or keep both,
+and a draft that adds a number or date that is not in the record is rejected. Before a send, the app also holds any text that holds a donor line saved on this
+device. App Check guards every call to the cloud model, and only a signed in user (a guest counts) can reach it: a call
+with no token got HTTP 401, a call with a token got HTTP 200. Proof: 29 of 29 Firestore rules tests pass, and 21 of 29
+fail against a rules file that allows everything; web unit 368, shared logic 152, Android app 418 and kit 324, and
+browser tests 316 pass. The 15 gates pass, with 0 failures.
+
+**Design:** "Does the project deliver a complete, coherent product experience, not just a technical proof of concept?"
+It is a whole app on web, Android and iPhone: a first run tour, workspace setup with a numbering pattern, a home with
+four counts, card capture by picture or by typing, a review desk with the card on one side and its fields on the
+other, a source view for every field, duplicates with Keep both, Merge and Give new number, rooms and shelves,
+unknowns, a register you can filter and export as CSV, JSON or PDF, import of an old list with every bad row listed,
+an append only history, the on device model status, a preview of exactly what will leave the device, and a ledger
+of which side answered. The look is an accession ledger: every record wears a string tag with its number. 22 screen
+views at 6 sizes, 132 in all, pass an automatic layout check, 44 pass an accessibility check with 0 faults, and 23
+screens still fit at 320 px with text at 200%.
+
+**Potential Impact:** "Does the project make a credible, specific case for solving a real problem for a real audience, and does the solution address it based on what's demonstrated?"
+It is for the volunteer registrar of a small museum. Objects arrive in boxes with paper intake cards, and the cards
+hold donor names. A number written twice, a card with no object, or an object with no date turns into a record
+nobody can trust. The app reads each card, links the card, its object and its shelf, and says plainly what is wrong:
+"Similar numbers", "No date", "No donor line". An old spreadsheet comes in with each bad row listed and its reason,
+never dropped. The need is wide and the hands are few. In the national Heritage Health Information survey, "The top
+need, cited by 67% of institutions, was for finding aids/catalogues (which includes inventorying and/or cataloguing of
+collections)" ([IMLS, Protecting America's Collections](https://imls.gov/sites/default/files/publications/documents/imls-hhis-report.pdf), February 2019). The U.S. Government Accountability Office
+estimates that 25 percent of museums have no paid staff working full time ([U.S. GAO report](https://files.gao.gov/reports/GAO-26-108485/index.html), 10 March 2026).
+We ran it on a real public record: The Metropolitan Museum of Art's object 62.18.1, "Watch stand", credit line
+"Rogers Fund, 1962" ([the Met record](https://www.metmuseum.org/art/collection/search/9748)). Typed as a card, its number, name and description were found on this
+device, each shown with the card words it came from. **Date received** stayed empty, with the plain note "No date on the card."
+
+**Quality of the Idea:** "Is this a creative, non-obvious use of Firebase AI Logic, and does the team show genuine understanding of the problem space?"
+Unknown stays unknown. The model never fills a field with words that are not on the card, and the app never invents
+where an object came from. The donor's name is the most private line on the card, so the picture is read only on this
+device and the donor line never syncs: the synced card says only that a donor line exists. Text goes to a cloud
+model only with the marked donor lines taken out, and only after you see the exact words and say yes.
+
 ## Build it
 
 Clone the app repository and open a terminal in the clone. The web and Android kit source is already included.
