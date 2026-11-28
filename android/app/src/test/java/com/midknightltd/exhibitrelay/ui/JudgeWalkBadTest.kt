@@ -5,7 +5,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.midknightltd.exhibitrelay.data.F2
 import com.midknightltd.exhibitrelay.logic.TestShared
+import com.midknightltd.hybridkit.fake.FakeAnswer
 import com.midknightltd.hybridkit.gate.DeviceStatus
 import org.junit.After
 import org.junit.Before
@@ -34,6 +36,34 @@ class JudgeWalkBadTest {
     }
 
     @After fun tearDown() = walk.stop()
+
+    @Test fun findFieldsShowsHintsForEmptyValues() = with(walk) {
+        start(device = DeviceStatus.AVAILABLE, online = true, answers = listOf(
+            FakeAnswer(F2, match = "Watch stand", text = """{
+                "number":{"value":"62.18.1","quote":"62.18.1"},
+                "object_name":{"value":"Watch stand","quote":"Watch stand"},
+                "date_received":{"value":"1962","quote":"Rogers Fund, 1962"},
+                "description":{"value":"Ivory, 1800–1820","quote":"Ivory, 1800–1820"},
+                "location_note":{"value":"","quote":""},
+                "donor_present":false
+            }"""),
+        ))
+        tour()
+        fill(S("register_setup.workspace_name"), "Harbour museum")
+        press(S("register_setup.start"))
+        press(S("workspace.add_cards"))
+        press(S("capture.type"))
+        fill(S("capture.card_text"), "62.18.1\nWatch stand\nIvory, 1800–1820\nRogers Fund, 1962")
+        press(S("capture.save"))
+        see(S("card_review.title"))
+        rule.onNodeWithText("No date on the card.").assertDoesNotExist()
+        press(S("up.feature_f2_fields"))
+        see(S("card_review.proposal"))
+        rule.onNodeWithText("No date on the card.").assertExists()
+        rule.onNodeWithText("Not on the card.").assertExists()
+        rule.onNodeWithText(S("reason.value_refused")).assertDoesNotExist()
+        Unit
+    }
 
     @Test fun offlineWithNoModelATypedValueNotOnTheCardIsRefused() = with(walk) {
         start(device = DeviceStatus.UNAVAILABLE, online = false)

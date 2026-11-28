@@ -139,7 +139,6 @@ function ReviewCard({ card, object, previous, next }: {
       setFailed(!answer);
       if (!answer) return;
       setProposal(answer);
-      setRefused(answer.refused);
       setFields((old) => ({ ...answer.fields, ...Object.fromEntries([...new Set([...edits, ...confirmations])]
         .map((key) => [key, old[key]])) }));
     } finally {
@@ -249,14 +248,17 @@ function ReviewCard({ card, object, previous, next }: {
               const canEdit = !approved && (!entry.quote || edits.includes(field));
               const error = refused.includes(field) && !approved ? t('reason.value_refused')
                 : field === 'number' ? numberError : field === 'object_name' ? nameError : undefined;
+              const hint = !approved && proposal && !entry.value.trim()
+                ? t(field === 'date_received' ? 'card_review.no_date' : 'card_review.no_value') : undefined;
               const confirmed = approved || confirmations.includes(field);
               const state = confirmed ? 'card_review.approved' : edits.includes(field) ? 'card_review.edited'
                 : entry.quote ? 'card_review.proposal' : null;
               const inputId = `review-${field}`;
               return <div key={field} class="stack">
-                <Field id={inputId} label={t(`field.${field}`)} error={error}>
+                <Field id={inputId} label={t(`field.${field}`)} error={error} hint={hint}>
                   <input id={inputId} class="input" value={entry.value} readOnly={!canEdit || busy}
-                    aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `${inputId}-err` : undefined}
+                    aria-invalid={error ? 'true' : undefined}
+                    aria-describedby={error ? `${inputId}-err` : hint ? `${inputId}-hint` : undefined}
                     maxLength={field === 'number' ? objectSchema.properties.number.maxLength : field === 'object_name'
                       ? objectSchema.properties.name.maxLength : enums.$defs.field.properties.value.maxLength}
                     onInput={(e) => edit(field, e.currentTarget.value)}

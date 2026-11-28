@@ -60,6 +60,8 @@
   "card_review.key_tab": "Tab moves to the next control.",
   "card_review.key_enter": "Enter approves the field in focus.",
   "card_review.key_arrows": "Use the arrow keys to move between fields.",
+  "card_review.no_date": "No date on the card.",
+  "card_review.no_value": "Not on the card.",
   "field.number": "Number",
   "field.object_name": "Object name",
   "field.date_received": "Date received",

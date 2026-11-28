@@ -3,6 +3,7 @@ package com.midknightltd.exhibitrelay.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -119,8 +120,12 @@ private fun CardEditor(core: Core, nav: NavState, card: CardRecord) {
                     HintField(label = registerFieldTitle(name), value = value.value, placeholder = "", onValueChange = {
                         values[name] = value.copy(value = it, quote = if (value.quote.isBlank() || value.quote == value.value) it else value.quote)
                     })
-                    if (name in proposal?.refused.orEmpty() && value.value.isBlank()) {
-                        ErrorLine(registerReason("reason.value_refused"))
+                    if (proposal != null && value.value.isBlank()) {
+                        Text(
+                            S(if (name == "date_received") "card_review.no_date" else "card_review.no_value"),
+                            style = Type.small,
+                            color = Tokens.p.secondText,
+                        )
                     }
                     HintField(label = S("card_review.source_words"), value = value.quote, placeholder = "", onValueChange = {
                         values[name] = value.copy(quote = it, value = if (value.value.isBlank() || value.value == value.quote) it else value.value)

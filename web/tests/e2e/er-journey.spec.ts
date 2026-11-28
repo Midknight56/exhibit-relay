@@ -109,10 +109,42 @@ test('offers typing after empty picture text and blanks all refused proposals', 
   await expect(capture(page).getByText(photoCheck)).toHaveCount(0);
   await capture(page).getByRole('button', { name: 'Save card' }).click();
   await review(page).getByRole('button', { name: 'Find fields in card text' }).click();
-  await expect(review(page).getByText('That value does not match the words on the card.')).toHaveCount(5);
+  await expect(review(page).getByText('No date on the card.', { exact: true })).toBeVisible();
+  await expect(review(page).getByText('Not on the card.', { exact: true })).toHaveCount(4);
+  await expect(review(page).getByText('That value does not match the words on the card.')).toHaveCount(0);
   for (const label of ['Number', 'Object name', 'Date received', 'Description', 'Place on the card']) {
     await expect(review(page).getByLabel(label, { exact: true })).toHaveValue('');
   }
+});
+
+test('shows a neutral hint for fields left empty by the reader', async ({ page }) => {
+  await setup(page, 'device=available');
+  await page.evaluate(() => {
+    (window as FakeWindow).__shell.demo!.scripts.push({
+      match: 'Watch stand',
+      steps: [{ text: JSON.stringify({
+        number: { value: '62.18.1', quote: '62.18.1' },
+        object_name: { value: 'Watch stand', quote: 'Watch stand' },
+        date_received: { value: '', quote: '' },
+        description: { value: 'Ivory, 1800–1820', quote: 'Ivory, 1800–1820' },
+        location_note: { value: '', quote: '' },
+        donor_present: false,
+      }) }],
+    });
+  });
+  await typeCard(page, '62.18.1\nWatch stand\nIvory, 1800–1820\nRogers Fund, 1962');
+  const screen = review(page);
+  await expect(screen.getByText('No date on the card.')).toHaveCount(0);
+  await screen.getByRole('button', { name: 'Find fields in card text' }).click();
+  const date = screen.getByLabel('Date received', { exact: true });
+  await expect(date.locator('..').locator('.small')).toHaveText('No date on the card.');
+  await expect(date).toHaveValue('');
+  await expect(date).toHaveAccessibleDescription('No date on the card.');
+  await expect(date).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(screen.getByLabel('Place on the card', { exact: true }).locator('..').locator('.small'))
+    .toHaveText('Not on the card.');
+  await expect(screen.getByLabel('Description', { exact: true })).toHaveValue('Ivory, 1800–1820');
+  await expect(screen.getByText('That value does not match the words on the card.')).toHaveCount(0);
 });
 
 test('checks each photo in a batch next to its card text', async ({ page }) => {

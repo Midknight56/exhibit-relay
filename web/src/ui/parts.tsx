@@ -105,7 +105,7 @@ export function Field({ label, error, children, id, hint }: { label: string; err
     <div class="field">
       <label for={id}>{label}</label>
       {children}
-      {hint && <span class="small">{hint}</span>}
+      {hint && <span class="small" id={`${id}-hint`}>{hint}</span>}
       {error && <span class="err" id={`${id}-err`} role="alert">{error}</span>}
     </div>
   );
