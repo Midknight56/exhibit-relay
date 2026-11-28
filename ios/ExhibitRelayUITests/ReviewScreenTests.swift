@@ -48,6 +48,33 @@ final class ReviewScreenTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Edited"].waitForExistence(timeout: 5), "Approve did not save the field")
   }
 
+  func testEmptyFieldsShowHintsAndAnInvalidEditShowsTheWarning() {
+    let app = launch(["-missingFields"])
+    let noDate = app.staticTexts["No date on the card."]
+    let noValue = app.staticTexts.matching(NSPredicate(format: "label == %@", "Not on the card."))
+    let warning = app.staticTexts["That value does not match the words on the card."]
+    XCTAssertFalse(noDate.exists)
+    XCTAssertEqual(noValue.count, 0)
+
+    app.buttons["up.feature_f2_fields"].tap()
+    XCTAssertTrue(app.staticTexts["card_review.proposal"].waitForExistence(timeout: 15))
+    XCTAssertTrue(noDate.exists, "a refused date should show the missing date hint")
+    XCTAssertEqual(noValue.count, 2, "blank description and place should both show a hint")
+    XCTAssertFalse(warning.exists)
+
+    let edit = app.buttons["card_review.edit.date_received"]
+    for _ in 0..<4 where !edit.isHittable { app.swipeUp() }
+    edit.tap()
+    let input = app.descendants(matching: .any)["field.date_received"]
+    input.tap()
+    input.typeText("1 January 1900")
+    let approve = app.buttons["card_review.approve"]
+    for _ in 0..<4 where !approve.isHittable { app.swipeUp() }
+    approve.tap()
+    XCTAssertTrue(warning.exists, "a typed value missing from the card should still show the warning")
+    XCTAssertFalse(noDate.exists)
+  }
+
   func testTheDonorLineShowsOnTheCard() {
     let app = launch()
     let card = app.descendants(matching: .any)["card_review.index_card"]

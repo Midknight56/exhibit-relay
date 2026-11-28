@@ -237,7 +237,14 @@ struct CardReviewScreen: View {
             }
           }
         }
-        if refused.contains(key) { ErrorLine(text: S.t("reason.value_refused")) }
+        let currentValue = edit == key ? value : field.value
+        if card.state != .approved, proposal != nil,
+           currentValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+          Text(S.t(key == .dateReceived ? "card_review.no_date" : "card_review.no_value"))
+            .font(T.small).foregroundStyle(T.p.secondText)
+        } else if refused.contains(key) {
+          ErrorLine(text: S.t("reason.value_refused"))
+        }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -253,7 +260,6 @@ struct CardReviewScreen: View {
     }
     if let result {
       proposal = result
-      refused = result.refused
       if result.donorPresent && app.card(id)?.donorPresent != true {
         markDonor = true
       }
